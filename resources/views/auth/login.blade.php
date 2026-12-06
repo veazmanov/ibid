@@ -1,6 +1,6 @@
 <x-guest-layout>
 <div class="bas-landing">
-    <h1 class="bas-tagline">Ibid: <em>your close reading partner</em></h1>
+    <h1 class="bas-tagline"><em>Your close reading partner</em></h1>
 
     <div class="bas-login">
         @if (session('status') === 'login-link-sent')
@@ -13,7 +13,7 @@
 
         <form method="POST" action="{{ route('login.link') }}" x-data="{ submitting: false }" @submit="submitting = true">
             @csrf
-            <div style="position:absolute;left:-9999px;" aria-hidden="true">
+            <div style="display: none;" aria-hidden="true">
                 <label for="website">Leave this field empty</label>
                 <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
             </div>
