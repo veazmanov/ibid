@@ -12,7 +12,6 @@
             <span class="bas-part">{{ $discussion->settingsLabel() }}</span>
             Started {{ $discussion->created_at->format('j M Y, H:i') }}
             · <span title="The model Ibid runs on">{{ \App\Bas\Tutor::modelLabel($discussion->modelId()) }}</span>
-            · <a href="{{ route('discussions.export', $discussion) }}" class="bas-link"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-1px;margin-right:4px"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>Export as text</a>
         </div>
     </div>
 
