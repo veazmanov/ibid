@@ -286,9 +286,9 @@ test('a discussion from the free-text version still opens', function () {
         ->assertSee('earlier version of Ibid');
 });
 
-test('every page links to the source code', function () {
-    $this->get('/login')->assertSee('https://github.com/veazmanov/ibid')->assertSee('mailto:victor@azmanov.net', false);
-    $this->actingAs($this->user)->get('/')->assertSee('https://github.com/veazmanov/ibid');
+test('the footer links to About and Privacy; About has the source code and the contact address', function () {
+    $this->get('/login')->assertSee(route('about'))->assertSee(route('privacy'))->assertDontSee('https://github.com/veazmanov/ibid');
+    $this->get(route('about'))->assertSee('https://github.com/veazmanov/ibid')->assertSee('mailto:victor@azmanov.net', false);
 });
 
 test('a discussion can be deleted by its owner, without giving back free credit', function () {
