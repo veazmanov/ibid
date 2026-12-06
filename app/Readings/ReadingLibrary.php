@@ -75,10 +75,16 @@ class ReadingLibrary
 
         return collect(json_decode(file_get_contents($file), true)['quotes'] ?? [])
             ->map(function (array $q) {
+                // A saying from no reading (an adage): shown with its name and note.
+                if (! isset($q['reading'])) {
+                    return isset($q['name'])
+                        ? new Quote(null, null, $q['quote'], null, $q['name'], (bool) ($q['home'] ?? false), $q['note'] ?? null)
+                        : null;
+                }
                 $reading = $this->find($q['reading']);
 
                 return $reading?->isAvailable()
-                    ? new Quote($reading, $q['page'], $q['quote'], $q['source'] ?? null, $q['name'] ?? null, (bool) ($q['home'] ?? false))
+                    ? new Quote($reading, $q['page'], $q['quote'], $q['source'] ?? null, $q['name'] ?? null, (bool) ($q['home'] ?? false), $q['note'] ?? null)
                     : null;
             })
             ->filter()

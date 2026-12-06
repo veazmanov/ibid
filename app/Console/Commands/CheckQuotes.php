@@ -16,7 +16,7 @@ class CheckQuotes extends Command
     public function handle(ReadingLibrary $library, CitationChecker $checker): int
     {
         $failed = 0;
-        foreach ($library->quotes() as $quote) {
+        foreach ($library->quotes()->filter(fn ($q) => $q->reading) as $quote) {
             $result = $checker->check($quote->reading, $quote->page, $quote->text);
             $ok = $result['verified'] && $result['page'] === $quote->page;
             $failed += $ok ? 0 : 1;
