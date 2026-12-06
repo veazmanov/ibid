@@ -113,6 +113,26 @@ Alpine.data('basDraft', (initial, url) => ({
     },
 }));
 
+// The landing page's sample exchange: each message fades in as it scrolls into view.
+Alpine.data('basReveal', () => ({
+    init() {
+        const items = this.$el.querySelectorAll('.bas-reveal');
+        if (!('IntersectionObserver' in window)) {
+            items.forEach((el) => el.classList.add('is-in'));
+            return;
+        }
+        const seen = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-in');
+                    seen.unobserve(entry.target);
+                }
+            });
+        }, { rootMargin: '0px 0px -15% 0px' });
+        items.forEach((el) => seen.observe(el));
+    },
+}));
+
 Alpine.start();
 
 // Ibid writes mathematical notation as TeX: $...$ inline, $$...$$ on its own line.

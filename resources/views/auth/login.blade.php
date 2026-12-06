@@ -37,19 +37,20 @@
             <a href="{{ route('about') }}">How Ibid works</a>
         </p>
     </div>
-    {{-- A sample exchange, written by hand for this page; the quotation is Woodward's own words. Hidden until asked for. --}}
-    <div x-data="{ open: false }" class="bas-example">
-        <div class="bas-chat bas-sample" x-show="open" x-cloak x-transition.opacity aria-label="A sample exchange with Ibid on Woodward">
-            <div class="bas-msg is-bas">
+    {{-- A sample exchange, written by hand for this page; the quotation is Woodward's own words. Below the fold: each message comes in as it scrolls into view. --}}
+    <div class="bas-example">
+        <p class="bas-example-hint">An example exchange <span aria-hidden="true">↓</span></p>
+        <div class="bas-chat bas-sample" x-data="basReveal" aria-label="A sample exchange with Ibid on Woodward">
+            <div class="bas-msg is-bas bas-reveal">
                 <div class="bas-bubble">
                     <div class="bas-who">Question 3 of 5</div>
                     <div class="bas-prose">Woodward ties explanation to manipulation. Why, on his view, doesn't a falling barometer explain a storm, even though it reliably predicts one?</div>
                 </div>
             </div>
-            <div class="bas-msg is-me">
+            <div class="bas-msg is-me bas-reveal">
                 <div class="bas-bubble bas-free-answer">Because moving the barometer needle won't bring on a storm. Both are effects of the drop in air pressure.</div>
             </div>
-            <div class="bas-msg is-bas">
+            <div class="bas-msg is-bas bas-reveal">
                 <div class="bas-bubble bas-feedback is-correct">
                     <div class="bas-who">Right</div>
                     <div class="bas-prose">Yes. Prediction isn't enough: an explanation has to show what would change if you intervened.</div>
@@ -59,9 +60,6 @@
                 </div>
             </div>
         </div>
-        <p class="bas-example-toggle">
-            <button type="button" class="bas-link" @click="open = ! open" x-text="open ? 'Hide the example' : 'See an example exchange'">See an example exchange</button>
-        </p>
     </div>
 </div>
 </x-guest-layout>
