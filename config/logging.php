@@ -34,6 +34,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Every email handed to the mail server (see AppServiceProvider).
+        'mail' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/mail.log'),
+            'level' => 'info',
+            'days' => 30,
+        ],
+
         'stderr' => [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
