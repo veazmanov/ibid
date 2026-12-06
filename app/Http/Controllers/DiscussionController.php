@@ -160,7 +160,7 @@ class DiscussionController extends Controller
             $this->recordChoice($request, $discussion, $question);
         }
 
-        if ($discussion->questionCount() >= Tutor::QUESTIONS) {
+        if ($discussion->lastQuestionAsked()) {
             $discussion->forceFill(['finished_at' => now()])->save();
         }
 

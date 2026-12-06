@@ -34,7 +34,7 @@ class FakeTutor extends Tutor
     }
 
     /** A question with four answers; the one at $correct is right and cites a real Hempel passage. */
-    public static function reply(string $question = 'What does Hempel mean by the explanandum?', int $correct = 1, array $citations = []): array
+    public static function reply(string $question = 'What does Hempel mean by the explanandum?', int $correct = 1, array $citations = [], bool $last = false): array
     {
         $citations = $citations ?: [['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription', 'highlight' => 'stands in for']];
         $options = [];
@@ -47,13 +47,14 @@ class FakeTutor extends Tutor
             ];
         }
 
-        return ['question' => $question, 'options' => $options];
+        return ['question' => $question, 'options' => $options, 'last' => $last];
     }
 
     /** A free-answer reply: an assessment of the last answer (if any) and the next question (if any). */
-    public static function freeReply(string $verdict = 'none', string $feedback = '', string $question = 'What does Hempel mean by the explanandum?'): array
+    public static function freeReply(string $verdict = 'none', string $feedback = '', string $question = 'What does Hempel mean by the explanandum?', bool $last = false): array
     {
         return [
+            'last' => $last,
             'verdict' => $verdict,
             'feedback' => $feedback,
             'citations' => $verdict === 'none' ? [] : [['page' => 'p. 686', 'quote' => 'Placeholder text for page 686', 'highlight' => 'page 686']],

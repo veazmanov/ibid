@@ -30,8 +30,11 @@ use RuntimeException;
  */
 class Tutor
 {
-    /** Questions per part. */
-    public const QUESTIONS = 5;
+    /**
+     * A quiz runs until Ibid has covered the text's terms or steps; this caps
+     * it, for cost and context, in case it never says it is done.
+     */
+    public const MAX_QUESTIONS = 25;
 
     public const PARTS = [
         'terms' => 'Terms',
@@ -153,7 +156,14 @@ class Tutor
             'role' => Turn::BAS,
             'question' => trim($data['question']),
             'options' => $options,
+            'last_question' => $this->isLast($discussion, $data),
         ] + $usage);
+    }
+
+    /** Whether the question just written is the last: Ibid says so, or it reaches the cap. */
+    private function isLast(Discussion $discussion, array $data): bool
+    {
+        return (bool) ($data['last'] ?? false) || $discussion->questionCount() + 1 >= self::MAX_QUESTIONS;
     }
 
     /**
@@ -164,7 +174,7 @@ class Tutor
     {
         $latest = $discussion->quizTurns()->last();
         $answer = $latest?->role === Turn::STUDENT ? $latest : null;
-        $last = $discussion->questionCount() >= self::QUESTIONS;
+        $last = $discussion->lastQuestionAsked();
         $verdict = $data['verdict'] ?? null;
 
         if (! is_array($data)
@@ -179,6 +189,7 @@ class Tutor
             'body' => $answer ? trim($data['feedback']) : '',
             'citations' => $answer ? $this->checkCitations($reading, $data['citations'] ?? []) : [],
             'question' => $last ? '' : trim($data['question']),
+            'last_question' => ! $last && $this->isLast($discussion, $data),
         ] + $usage);
 
         if ($answer && ! $answer->isUnsure()) {
@@ -300,7 +311,6 @@ class Tutor
         $part = $discussion->part;
         $level = $discussion->level ?? 'medium';
         $mode = $discussion->mode ?? 'choice';
-        $n = self::QUESTIONS;
         if ($discussion->isOpenEnded()) {
             // The student asks, Ibid answers: one user message per question.
             return $discussion->turns->map(fn (Turn $turn, int $i) => $turn->role === Turn::BAS
@@ -311,10 +321,13 @@ class Tutor
 
         $messages = [[
             'role' => 'user',
-            'content' => "<part>{$part}</part>\n<level>{$level}</level>\n<mode>{$mode}</mode>\n\nI have read the text. Please ask question 1 of {$n}.",
+            'content' => "<part>{$part}</part>\n<level>{$level}</level>\n<mode>{$mode}</mode>\n\nI have read the text. Please ask question 1.",
         ]];
 
         $asked = 0;
+        $done = false;
+        // Ask for question $k; near the cap, say it must be the last.
+        $ask = fn (int $k) => "Please ask question {$k}.".($k >= self::MAX_QUESTIONS ? ' It must be the last: set `last` to true.' : '');
         foreach ($discussion->turns as $turn) {
             if ($turn->aside && $turn->role === Turn::STUDENT) {
                 $messages[] = ['role' => 'user', 'content' => "<aside>\n{$turn->body}\n</aside>\n\nBefore I answer question {$asked}, a question of my own about the text. Please answer it, and don't ask anything new: I'll come back to question {$asked}."];
@@ -324,13 +337,14 @@ class Tutor
             if ($turn->role === Turn::BAS) {
                 $messages[] = ['role' => 'assistant', 'content' => $turn->content_blocks];
                 $asked += filled($turn->question) ? 1 : 0;
+                $done = $done || (filled($turn->question) && $turn->last_question);
 
                 continue;
             }
 
             if ($mode === 'free') {
-                $then = $asked < $n
-                    ? 'Please assess it and ask question '.($asked + 1)." of {$n}."
+                $then = ! $done && $asked < self::MAX_QUESTIONS
+                    ? 'Please assess it and '.lcfirst($ask($asked + 1))
                     : 'Please assess it. That was the last question, so leave `question` empty.';
                 $messages[] = $turn->isUnsure()
                     ? ['role' => 'user', 'content' => "I don't know this one.\n\n".str_replace('Please assess it', 'Please walk me through it (verdict "none")', $then)]
@@ -340,7 +354,7 @@ class Tutor
             }
 
             if ($turn->isUnsure()) {
-                $messages[] = ['role' => 'user', 'content' => "I didn't know this one.\n\nPlease ask question ".($asked + 1)." of {$n}."];
+                $messages[] = ['role' => 'user', 'content' => "I didn't know this one.\n\n".$ask($asked + 1)];
 
                 continue;
             }
@@ -349,7 +363,7 @@ class Tutor
             $verdict = ($turn->correct ?? false) ? 'the right answer' : 'not the right answer';
             $messages[] = [
                 'role' => 'user',
-                'content' => "I chose {$letter}: \"{$turn->body}\" ({$verdict}).\n\nPlease ask question ".($asked + 1)." of {$n}.",
+                'content' => "I chose {$letter}: \"{$turn->body}\" ({$verdict}).\n\n".$ask($asked + 1),
             ];
         }
 
@@ -380,8 +394,9 @@ class Tutor
                 'feedback' => ['type' => 'string', 'description' => 'Your response to the answer just given (empty before question 1; if the student does not know, a walk-through of the answer instead): what it gets right, what it misses, what it says that the text does not, citing pages inline as (p. 123). Two to five sentences.'],
                 'citations' => self::citationsSchema(),
                 'question' => ['type' => 'string', 'description' => 'The next question, one or two sentences; empty after the last answer.'],
+                'last' => ['type' => 'boolean', 'description' => 'True if the question you ask here covers the last term or step worth asking about, so the quiz ends after it; false while there are more.'],
             ],
-            'required' => ['verdict', 'feedback', 'citations', 'question'],
+            'required' => ['verdict', 'feedback', 'citations', 'question', 'last'],
             'additionalProperties' => false,
         ];
     }
@@ -413,6 +428,7 @@ class Tutor
             'type' => 'object',
             'properties' => [
                 'question' => ['type' => 'string', 'description' => 'The question, one or two sentences.'],
+                'last' => ['type' => 'boolean', 'description' => 'True if this question covers the last term or step worth asking about, so the quiz ends after it; false while there are more.'],
                 'options' => [
                     'type' => 'array',
                     'description' => 'Exactly four answers in the order shown to the student; exactly one is correct.',
@@ -429,27 +445,27 @@ class Tutor
                     ],
                 ],
             ],
-            'required' => ['question', 'options'],
+            'required' => ['question', 'last', 'options'],
             'additionalProperties' => false,
         ];
     }
 
     public static function instructions(): string
     {
-        $n = self::QUESTIONS;
-
         return <<<PROMPT
         You are Ibid, a reading partner for students of History and Philosophy of Science. You quiz a student on exactly one text: the reading given below, transcribed page by page from the printed source (or, where noted, from a manuscript). The student has just read it and wants to check that they understood it. Pitch the questions at a careful first reading, not at an expert: they test whether the student followed what the text says, not whether they can go beyond it.
 
         A discussion has one of two parts, named in the first message:
 
-        <part>terms</part>: the text's key terms. Pick the {$n} terms, distinctions or technical notions that matter most for understanding this text (the author's own vocabulary, such as a coined term, a term of art they define, or an everyday word they use in a special sense), roughly in the order they appear. Each question asks what the author means by one of them, or how two of them differ. The right answer gives the author's meaning as the text states or uses it.
+        <part>terms</part>: the text's key terms. Work through the terms, distinctions and technical notions that matter for understanding this text (the author's own vocabulary, such as a coined term, a term of art they define, or an everyday word they use in a special sense), roughly in the order they appear, until none is left that is worth asking about. Each question asks what the author means by one of them, or how two of them differ. The right answer gives the author's meaning as the text states or uses it.
 
-        <part>arguments</part>: the text's argumentative moves. Walk through the main line of argument in order, {$n} steps. Each question asks what the author is doing at a particular point, such as what claim they are arguing for, what a premise or example is meant to show, which view they are objecting to, how they answer an objection, or what they conclude. Name the place (page, and the example or claim) so the student can find it.
+        <part>arguments</part>: the text's argumentative moves. Walk through the main line of argument in order, step by step, until you reach the author's conclusion. Each question asks what the author is doing at a particular point, such as what claim they are arguing for, what a premise or example is meant to show, which view they are objecting to, how they answer an objection, or what they conclude. Name the place (page, and the example or claim) so the student can find it.
 
         In terms and arguments, the student may step out of the quiz to ask you something about the text, in <aside> tags, while a question is open. Answer it the way you answer in a free discussion (below): strictly from the text, as briefly as the question allows, saying so if the text doesn't settle it. If they ask you to find every passage on a topic, give each one as a quotation with its page. Ask no question of your own in that reply and don't grade anything; the question that was open still stands, and the quiz carries on with the student's next message.
 
         <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it strictly from this text. Fit the length of the answer to the question: a factual or "where" question (where does the author say X, what does this term mean) gets a direct answer in one to three sentences with the page and the one passage that shows it, and nothing more; a question that asks for an explanation or an argument gets as much as it needs, and no more. Don't add background, restate the context or anticipate follow-ups the student didn't ask; they can ask. Back what you say with block quotations as described under "Explaining each answer", but only the passages the answer actually rests on, usually one, and point to them with inline page citations. If the text does not settle the question (it asks about something the author doesn't address, about other authors, or for your own view), say so plainly, say what the text does say that comes nearest, and don't speculate or fill the gap from elsewhere. If a question rests on a misreading, say so and show the passage. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
+
+        How long a quiz runs is up to the text: there is no fixed number of questions. A short text with few terms may need three; a long one may need fifteen. Don't pad it with minor points to make it longer, and don't stop while something that matters is left. Mark the question that covers the last term or step with `last` set to true; the quiz ends after it. The student can also stop at any time.
 
         The first message also names a level, which sets how hard the questions are:
 

@@ -95,7 +95,7 @@ test('starting a part opens the chat at once; the page then has Ibid write quest
 
     $this->get(route('discussions.show', $discussion))
         ->assertSee('What does Hempel mean by &quot;explanans&quot;?', false)
-        ->assertSee('Question 1 of 5')
+        ->assertSee('Question 1')->assertDontSee('Question 1 of')
         ->assertSee('Answer 3');
 });
 
@@ -150,21 +150,21 @@ test('the next question is asked with the student\'s earlier choices in the conv
     $messages = $this->tutor->requests[1]['messages'];
     expect($messages[1]['role'])->toBe('assistant');
     expect($messages[1]['content'][0])->toBe(['type' => 'thinking', 'thinking' => '', 'signature' => 'sig-1']);
-    expect($messages[2]['content'])->toContain('I chose B: "Answer 1" (the right answer)')->toContain('question 2 of 5');
+    expect($messages[2]['content'])->toContain('I chose B: "Answer 1" (the right answer)')->toContain('Please ask question 2.');
 
     // Can't skip ahead while a question is open.
     $this->post(route('discussions.next', $discussion))->assertStatus(409);
 });
 
-test('after five answers the part is finished with a score and pages to reread', function () {
-    $this->tutor->replies = array_map(fn ($i) => FakeTutor::reply("Q{$i}", correct: 0), range(1, Tutor::QUESTIONS));
+test('the part runs until Ibid marks the last question, then ends with a score and pages to reread', function () {
+    $this->tutor->replies = array_map(fn ($i) => FakeTutor::reply("Q{$i}", correct: 0, last: $i === 5), range(1, 5));
     $this->actingAs($this->user);
     start();
     $discussion = Discussion::sole();
 
-    foreach (range(1, Tutor::QUESTIONS) as $i) {
+    foreach (range(1, 5) as $i) {
         $this->post(route('discussions.answer', $discussion), ['choice' => $i <= 3 ? 0 : 1]);
-        if ($i < Tutor::QUESTIONS) {
+        if ($i < 5) {
             $this->post(route('discussions.next', $discussion));
         }
     }
@@ -173,9 +173,10 @@ test('after five answers the part is finished with a score and pages to reread',
     expect($discussion->isFinished())->toBeTrue();
     expect($discussion->score())->toBe(3);
     expect($discussion->pagesToReread())->toBe(['p. 685']);
-    expect(count($this->tutor->requests))->toBe(Tutor::QUESTIONS);
+    expect(count($this->tutor->requests))->toBe(5);
 
     $this->get(route('discussions.show', $discussion))
+        ->assertSee('Question 5 (the last)')
         ->assertSee('3 of 5')
         ->assertSee('Worth rereading: p. 685')
         ->assertSee('Go on to arguments');
@@ -357,7 +358,7 @@ test('a part can be started at a level, which Ibid is told and the page shows', 
 test('free answers: the student writes, Ibid assesses against the text and asks the next question in one reply', function () {
     $this->tutor->replies = [
         FakeTutor::freeReply(question: 'Q1'),
-        ...array_map(fn ($i) => FakeTutor::freeReply($i % 2 ? 'right' : 'partly', "Assessment {$i} (p. 686).", $i < Tutor::QUESTIONS ? 'Q'.($i + 1) : ''), range(1, Tutor::QUESTIONS)),
+        ...array_map(fn ($i) => FakeTutor::freeReply($i % 2 ? 'right' : 'partly', "Assessment {$i} (p. 686).", $i < 5 ? 'Q'.($i + 1) : '', last: $i === 4), range(1, 5)),
     ];
     $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments', 'level' => 'easy', 'mode' => 'free']);
     $discussion = Discussion::sole();
@@ -376,17 +377,17 @@ test('free answers: the student writes, Ibid assesses against the text and asks 
     $this->postJson(route('discussions.next', $discussion))->assertOk()
         ->assertJsonPath('html', fn ($html) => str_contains($html, 'Assessment 1') && str_contains($html, '<mark>page 686</mark>') && str_contains($html, 'Q2'));
     expect($this->tutor->requests[1]['messages'][2]['content'])
-        ->toContain('<answer>')->toContain('It is the sentence describing what is explained.')->toContain('question 2 of 5');
+        ->toContain('<answer>')->toContain('It is the sentence describing what is explained.')->toContain('please ask question 2.');
     expect($discussion->turns()->where('role', Turn::STUDENT)->sole()->verdict)->toBe('right');
 
-    foreach (range(2, Tutor::QUESTIONS) as $i) {
+    foreach (range(2, 5) as $i) {
         $this->postJson(route('discussions.answer', $discussion), ['answer' => "Answer {$i}"]);
         $this->postJson(route('discussions.next', $discussion))->assertOk();
     }
 
     $discussion->refresh()->load('turns');
     expect($discussion->isFinished())->toBeTrue();
-    expect($this->tutor->requests[Tutor::QUESTIONS]['messages'][10]['content'])->toContain('That was the last question');
+    expect($this->tutor->requests[5]['messages'][10]['content'])->toContain('That was the last question');
     expect($discussion->score())->toBe(3);
     expect($discussion->partlyCount())->toBe(2);
     expect($discussion->pagesToReread())->toBe(['p. 686']);
@@ -405,7 +406,7 @@ test('an empty free answer is refused', function () {
 });
 
 test('in a free discussion the student asks and Ibid answers from the text, as long as they like, with no score', function () {
-    $n = Tutor::QUESTIONS + 2;
+    $n = 7;
     $this->tutor->replies = array_map(fn ($i) => ['answer' => "Answer {$i} (p. 686).", 'citations' => [['page' => 'p. 686', 'quote' => 'Placeholder text for page 686', 'highlight' => 'page 686']]], range(1, $n));
     // Answers are free text and the level doesn't apply, whatever the form says.
     $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'discussion', 'mode' => 'choice']);

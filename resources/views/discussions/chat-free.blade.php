@@ -28,7 +28,7 @@
         @php($n++)
         <div class="bas-msg is-bas" id="q{{ $n }}">
             <div class="bas-bubble">
-                <div class="bas-who">Question {{ $n }} of {{ \App\Bas\Tutor::QUESTIONS }}</div>
+                <div class="bas-who">Question {{ $n }}{{ $turn->last_question ? ' (the last)' : '' }}</div>
                 <div class="bas-prose bas-math">{{ $turn->question }}</div>
             </div>
         </div>

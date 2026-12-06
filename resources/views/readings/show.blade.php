@@ -59,7 +59,7 @@
             </div>
         </fieldset>
 
-        <p class="bas-meta mb-4" x-show="part !== 'discussion'">Terms and Arguments are {{ \App\Bas\Tutor::QUESTIONS }} questions each, and every explanation points you to the page.</p>
+        <p class="bas-meta mb-4" x-show="part !== 'discussion'">Terms and Arguments go on until the text's terms or steps are covered (you can stop at any time), and every explanation points you to the page.</p>
         <p class="bas-meta mb-4" x-show="part === 'discussion'" x-cloak>Ask whatever you like about the text. Ibid answers from the text alone, quoting the passages, and says so when the text doesn't settle it.</p>
         <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">Start chat</button>
     </form>

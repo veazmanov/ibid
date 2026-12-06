@@ -189,7 +189,14 @@ class Discussion extends Model
 
         return $this->isFree()
             ? $this->quizTurns()->isEmpty() || $this->quizTurns()->last()->role === Turn::STUDENT
-            : $this->questionCount() < Tutor::QUESTIONS;
+            : ! $this->lastQuestionAsked();
+    }
+
+    /** Ibid has asked the question it marked as the last (the text's terms or steps have run out), or the cap is reached. */
+    public function lastQuestionAsked(): bool
+    {
+        return $this->questionCount() >= Tutor::MAX_QUESTIONS
+            || $this->turns->contains(fn (Turn $t) => $t->role === Turn::BAS && filled($t->question) && $t->last_question);
     }
 
     /** The question waiting for an answer, if the last turn is Ibid's and asks one. */
