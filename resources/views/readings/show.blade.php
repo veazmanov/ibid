@@ -6,7 +6,10 @@
     ]])
     <p class="bas-meta mb-2">Week {{ $reading->week }}: {{ $reading->weekTitle }}</p>
     <h1 class="bas-h1">{{ $reading->author }} ({{ $reading->year }}), <em>{{ $reading->title }}</em></h1>
-    <div class="bas-ref mb-6">{!! $reading->apaHtml() !!} <span class="bas-meta">{{ $reading->pageRange() }}</span></div>
+    <div class="bas-ref {{ $reading->note ? 'mb-2' : 'mb-6' }}">{!! $reading->apaHtml() !!} <span class="bas-meta">{{ $reading->pageRange() }}</span></div>
+    @if ($reading->note)
+        <p class="bas-meta mb-6">{{ $reading->note }}</p>
+    @endif
 
     @include('partials.credit', ['user' => auth()->user()])
 
