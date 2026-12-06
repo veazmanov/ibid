@@ -867,5 +867,5 @@
 .bas-bubble.is-aside .bas-who { margin-bottom: 4px; }
 .bas-aside { margin-top: 12px; align-self: flex-end; width: min(88%, 640px); text-align: right; }
 .bas-aside .bas-compose { text-align: left; }
-.bas-greeting-home .bas-greeting { margin: -8px 0 28px; text-align: left; }
+.bas-greeting-home .bas-greeting { margin: 0 0 32px; text-align: left; }
 .bas-greeting-home .bas-greeting figcaption { align-items: flex-start; }
