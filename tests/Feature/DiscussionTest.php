@@ -669,3 +669,13 @@ test('the reader picks the model when starting a chat; Sonnet is the default and
 test('the logged-out landing page shows a home quote signed with the author\'s name', function () {
     $this->get('/login')->assertSee('Placeholder text for page 80')->assertSee('— Andrea Woody');
 });
+
+test('search finds pages across all readings, with all the words, and leaves out courses the reader cannot open', function () {
+    $this->actingAs($this->user)->get(route('search', ['q' => 'page 686']))->assertOk()
+        ->assertSee('Hempel')->assertSee('p. 686')->assertSee('<mark>page</mark>', false);
+    $this->get(route('search', ['q' => 'placeholder nowhere-to-be-found']))->assertSee('No page of any reading');
+    $this->get(route('search', ['q' => '"page 140"']))->assertSee('Raj');
+
+    $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
+    $this->actingAs($reader)->get(route('search', ['q' => '"page 140"']))->assertDontSee('Raj')->assertSee('No page');
+});

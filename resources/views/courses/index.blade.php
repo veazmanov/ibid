@@ -2,6 +2,10 @@
 
     <div class="bas-greeting-home">@include('partials.greeting')</div>
     <h1 class="bas-h1">Courses</h1>
+    <form method="GET" action="{{ route('search') }}" class="bas-search mb-6" role="search">
+        <input type="search" name="q" class="rp-input" placeholder="Search all readings" aria-label="Search all readings">
+        <button type="submit" class="rp-btn">Search</button>
+    </form>
 
     @include('partials.credit', ['user' => auth()->user()])
 
