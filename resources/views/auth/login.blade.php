@@ -1,7 +1,10 @@
-<x-guest-layout>
+<x-guest-layout :brand="false">
 <div class="bas-landing">
     {{-- The first screen: tagline and login box, centred; the example exchange waits below. --}}
     <div class="bas-hero">
+    <div class="flex justify-center mb-4">
+        <span class="bas-brand"><span class="bas-brand-name" style="font-size: 30px;">Ibid.</span></span>
+    </div>
     <h1 class="bas-tagline"><em>Your close reading partner</em></h1>
     @include('partials.greeting')
 

@@ -17,9 +17,11 @@
 
 <body class="antialiased">
     <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0" style="background: var(--paper-card);">
-        <div class="flex items-center gap-2 mb-6">
-            <span class="bas-brand"><span class="bas-brand-name" style="font-size: 30px;">Ibid.</span></span>
-        </div>
+        @if ($brand)
+            <div class="flex items-center gap-2 mb-6">
+                <span class="bas-brand"><span class="bas-brand-name" style="font-size: 30px;">Ibid.</span></span>
+            </div>
+        @endif
 
         {{ $slot }}
         @include('partials.footer')
