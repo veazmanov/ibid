@@ -18,6 +18,7 @@
         </include>
     </source>
     <php>
+        <env name="BAS_HOME_QUOTES" value="true"/>
         <env name="BAS_MODEL" value="claude-sonnet-5-5"/>
         <env name="APP_ENV" value="testing"/>
         <env name="BAS_ADMIN_EMAILS" value="admin@example.com"/>

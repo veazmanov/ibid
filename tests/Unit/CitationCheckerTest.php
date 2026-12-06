@@ -60,3 +60,23 @@ test('earlier turns can be replayed without their thinking', function () {
 
     expect(Tutor::withoutThinking($messages)[1]['content'])->toBe([['type' => 'text', 'text' => '{}']]);
 });
+
+test('a quotation across a page break is verified though it skips the footnotes at the foot of the page', function () {
+    $r = reading([
+        'p. 20' => "Spending in the early years did not go down well with the shareholders, already deprived of dividends because of a\n\n30 Farrington, op. cit., p. 6.\n\n31 NAI, Home Miscellaneous Series, Proceedings of the College.",
+        'p. 21' => 'severe financial crisis. The governor general, however, received backing.',
+    ]);
+
+    $c = (new CitationChecker)->check($r, 'p. 20', 'did not go down well with the shareholders, already deprived of dividends because of a severe financial crisis.');
+    expect($c)->toMatchArray(['page' => 'p. 20–21', 'verified' => true]);
+});
+
+test('a quotation of an older transcription still matches after OCR fixes, but a changed word does not', function () {
+    $r = reading(['p. 157' => 'It is not common to see the College of Fort William, the Royal Institution and the Board of Agriculture as a triad, but it was the same set of developments that gave them a similar agenda.']);
+    $checker = new CitationChecker;
+
+    expect($checker->check($r, 'p. 157', 'the Royal Insticution and the Board of Agriculture asa triad, but it was the same set of developments that gave thema similar agenda.'))
+        ->toMatchArray(['page' => 'p. 157', 'verified' => true])
+        ->and($checker->check($r, 'p. 157', 'the Royal Institution and the Board of Agriculture as a triad, but it was never the same set of developments that gave them a similar agenda.')['verified'])
+        ->toBeFalse();
+});

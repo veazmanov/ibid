@@ -5,7 +5,10 @@ namespace App\Readings;
 /**
  * Checks that a quotation Ibid gives really is in the text, and on which page.
  * Matching ignores case, punctuation, whitespace and OCR line-break hyphens,
- * so small transcription noise doesn't fail an honest quote.
+ * so small transcription noise doesn't fail an honest quote. Failing that, it
+ * allows a skipped footnote (a quote running across a page break leaves out
+ * the notes at the foot of the page) and a few letters' difference, so a quote
+ * of an older transcription still matches after OCR fixes ("Insticution").
  */
 class CitationChecker
 {
@@ -43,7 +46,104 @@ class CitationChecker
             }
         }
 
+        // Looser: OCR differences and skipped footnotes. Claimed page first.
+        $order = $claimed !== null ? [array_search($claimed, $labels, true)] : [];
+        $order = array_unique([...$order, ...array_keys($labels)]);
+        foreach ($order as $i) {
+            if (self::loosely($normalized[$i], $needle)) {
+                return ['page' => $labels[$i], 'verified' => true] + $result;
+            }
+        }
+        foreach (array_keys($labels) as $i) {
+            if (isset($labels[$i + 1]) && self::loosely($normalized[$i].' '.$normalized[$i + 1], $needle)) {
+                $next = preg_replace('/^(ms\. )?p\. /', '', $labels[$i + 1]);
+
+                return ['page' => "{$labels[$i]}–{$next}", 'verified' => true] + $result;
+            }
+        }
+
         return $result;
+    }
+
+    /**
+     * Whether the (normalized) needle is in the (normalized) text allowing a
+     * few letters' difference, and one gap of up to 1,200 characters (the
+     * footnotes at a page foot) between two parts of it.
+     */
+    public static function loosely(string $text, string $needle): bool
+    {
+        $words = explode(' ', $needle);
+        if (count($words) < 6) {
+            return false;
+        }
+        // About one letter in 150: enough for OCR slips, too few to slip in a "not".
+        $tolerance = max(1, intdiv(mb_strlen($needle), 150));
+
+        // Anchor on the first runs of three words (one may hold an OCR slip);
+        // compare what follows with the needle.
+        for ($a = 0; $a + 3 <= min(count($words), 12); $a += 3) {
+            $anchor = implode(' ', array_slice($words, $a, 3));
+            $before = implode(' ', array_slice($words, 0, $a));
+            $offset = 0;
+            while (($pos = mb_strpos($text, $anchor, $offset)) !== false) {
+                $offset = $pos + 1;
+                // The needle as it would sit here, no gap.
+                $start = max(0, $pos - mb_strlen($before) - ($before === '' ? 0 : 1));
+                // Some slack: close() compares letters only, and the text may have more spaces.
+                $window = mb_substr($text, $start, mb_strlen($needle) + 20);
+                if (self::close($window, $needle, $tolerance)) {
+                    return true;
+                }
+                // With a gap: the part from the anchor on, then the rest after a skip.
+                if (self::withGap(mb_substr($text, $start), $needle, $tolerance)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** The needle at the start of $text, letting one stretch of $text be skipped. */
+    private static function withGap(string $text, string $needle, int $tolerance): bool
+    {
+        $words = explode(' ', $needle);
+        for ($k = 3; $k <= count($words) - 3; $k++) {
+            $head = implode(' ', array_slice($words, 0, $k));
+            $tail = implode(' ', array_slice($words, $k));
+            if (! self::close(mb_substr($text, 0, mb_strlen($head) + 20), $head, $tolerance)) {
+                continue;
+            }
+            $rest = mb_substr($text, mb_strlen($head), 1200 + mb_strlen($tail));
+            $tailStart = implode(' ', array_slice($words, $k, 3));
+            $offset = 0;
+            while (($pos = mb_strpos($rest, $tailStart, $offset)) !== false) {
+                $offset = $pos + 1;
+                if (self::close(mb_substr($rest, $pos, mb_strlen($tail) + 20), $tail, $tolerance)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Equal but for at most $tolerance letters, spaces ignored ("asa" = "as a"). */
+    private static function close(string $a, string $b, int $tolerance): bool
+    {
+        $a = str_replace(' ', '', $a);
+        $b = str_replace(' ', '', $b);
+        if ($a === $b) {
+            return true;
+        }
+        // $a may run on past the end: try it cut to $b's length, give or take the slack.
+        for ($d = -$tolerance; $d <= $tolerance; $d++) {
+            if (levenshtein(mb_substr($a, 0, mb_strlen($b) + $d), $b) <= $tolerance) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Map "685", "p. 685", "pp. 685" etc. to the label used in the transcription. */

@@ -390,7 +390,7 @@ test('free answers: the student writes, Ibid assesses against the text and asks 
     expect($discussion->score())->toBe(3);
     expect($discussion->partlyCount())->toBe(2);
     expect($discussion->pagesToReread())->toBe(['p. 686']);
-    $this->get(route('discussions.show', $discussion))->assertSee('3 of 5')->assertSee('and 2 partly')->assertSee('Free answer');
+    $this->get(route('discussions.show', $discussion))->assertSee('3 of 5')->assertSee('and 2 partly')->assertDontSee('@if')->assertDontSee('@endif')->assertSee('Free answer');
     $this->postJson(route('discussions.next', $discussion))->assertStatus(409);
 });
 

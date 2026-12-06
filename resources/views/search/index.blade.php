@@ -23,7 +23,7 @@
                 <p class="bas-meta mb-3">{{ $hit['course'] }}, week {{ $hit['reading']->week }} · <a href="{{ route('readings.show', $hit['reading']->slug) }}">Start a chat</a></p>
                 @foreach ($hit['pages'] as $p)
                     <figure class="bas-quote bas-search-hit">
-                        <blockquote>@foreach ($p['snippet'] as $i => $bit)@if ($i % 2)<mark>{{ $bit }}</mark>@else{{ $bit }}@endif @endforeach</blockquote>
+                        <blockquote>{!! collect($p['snippet'])->map(fn ($bit, $i) => $i % 2 ? '<mark>'.e($bit).'</mark>' : e($bit))->implode('') !!}</blockquote>
                         <figcaption>{{ $hit['reading']->author }}, {{ $p['page'] }}</figcaption>
                     </figure>
                 @endforeach

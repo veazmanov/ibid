@@ -119,7 +119,7 @@
                     @if ($discussion->isOpenEnded())
                         That's the end of this discussion.
                     @else
-                    That's the end of this part. You got <strong>{{ $discussion->score() }} of {{ $answered }}</strong> right@if ($discussion->isFree() && $discussion->partlyCount()), and {{ $discussion->partlyCount() }} partly@endif.
+                    That's the end of this part. You got <strong>{{ $discussion->score() }} of {{ $answered }}</strong> right{{ $discussion->isFree() && $discussion->partlyCount() ? ', and '.$discussion->partlyCount().' partly' : '' }}.
                     @if ($unsure = $discussion->unsureCount())
                         You didn't know {{ $unsure === 1 ? 'one' : $unsure }} yet, which doesn't count against you.
                     @endif
@@ -137,7 +137,7 @@
                             <input type="hidden" name="mode" value="{{ $discussion->isOpenEnded() ? 'free' : $discussion->mode }}">
                             <button type="submit" class="rp-btn {{ $part === $discussion->part ? '' : 'rp-btn-solid' }}" x-bind:disabled="busy">
                                 @if ($part === 'discussion')
-                                    {{ $part === $discussion->part ? 'Start a new discussion' : 'Ask Ibid about it' }}
+                                    {{ $part === $discussion->part ? 'Start a new discussion' : 'Ask a question' }}
                                 @else
                                     {{ $part === $discussion->part ? 'New questions on '.strtolower($label) : 'Go on to '.strtolower($label) }}
                                 @endif

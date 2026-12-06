@@ -1,5 +1,5 @@
 {{-- A short line from one of the readings (or an adage), signed with the author's name; a click shows where it is from. --}}
-@php($quote = app(\App\Readings\ReadingLibrary::class)->quotes()->where('home', true)->shuffle()->first())
+@php($quote = config('bas.home_quotes') ? app(\App\Readings\ReadingLibrary::class)->quotes()->where('home', true)->shuffle()->first() : null)
 @if ($quote)
     <figure class="bas-greeting" x-data="{ open: false }">
         <blockquote class="bas-math">{{ $quote->display() }}</blockquote>

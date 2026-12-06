@@ -1,6 +1,10 @@
 <?php
 
 return [
+
+    // The rotating quote on the home pages (quotes.json, "home": true). Off unless BAS_HOME_QUOTES=true.
+    'home_quotes' => (bool) env('BAS_HOME_QUOTES', false),
+
     // Shown in the footer, on the About page, and to readers whose free use runs out.
     'contact_email' => env('BAS_CONTACT_EMAIL', 'victor@azmanov.net'),
 
