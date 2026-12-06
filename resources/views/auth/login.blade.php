@@ -1,6 +1,7 @@
 <x-guest-layout>
 <div class="bas-landing">
     <h1 class="bas-tagline"><em>Your close reading partner</em></h1>
+    @include('partials.greeting')
 
     <div class="bas-login">
         @if (session('status') === 'login-link-sent')

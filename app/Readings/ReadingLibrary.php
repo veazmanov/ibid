@@ -78,7 +78,7 @@ class ReadingLibrary
                 $reading = $this->find($q['reading']);
 
                 return $reading?->isAvailable()
-                    ? new Quote($reading, $q['page'], $q['quote'], $q['source'] ?? null)
+                    ? new Quote($reading, $q['page'], $q['quote'], $q['source'] ?? null, $q['name'] ?? null, (bool) ($q['home'] ?? false))
                     : null;
             })
             ->filter()

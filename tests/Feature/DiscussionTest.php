@@ -65,8 +65,9 @@ test('the home page lists the courses; a course page lists its readings by week,
 
     $this->get(route('courses.show', 'nope'))->assertNotFound();
 
-    // No greeting quote on the home page (Victor found them too much).
-    $this->get('/')->assertDontSee('Placeholder text for page 686');
+    // Only quotes marked for the home page are shown, signed with the author's name; the reference sits behind it.
+    $this->get('/')->assertDontSee('Placeholder text for page 686')
+        ->assertSee('Placeholder text for page 80')->assertSee('— Andrea Woody')->assertSee('p. 80');
     $this->get(route('readings.show', 'hempel-1962'))->assertSee(route('courses.show', 'pos-2'));
 });
 
@@ -663,4 +664,8 @@ test('the reader picks the model when starting a chat; Sonnet is the default and
     $this->get(route('readings.show', 'hempel-1962'))->assertSee('value="claude-opus-5-5" checked', false);
 
     $this->post('/readings/hempel-1962/chats', ['part' => 'terms', 'model' => 'gpt-9'])->assertSessionHasErrors('model');
+});
+
+test('the logged-out landing page shows a home quote signed with the author\'s name', function () {
+    $this->get('/login')->assertSee('Placeholder text for page 80')->assertSee('— Andrea Woody');
 });

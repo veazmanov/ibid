@@ -667,11 +667,12 @@
 }
 
 /* Greeting quote on the home page */
-.bas-greeting { margin: 4px 0 32px; padding: 4px 0 4px 18px; border-left: 3px solid var(--highlight-line); }
-.bas-greeting blockquote { font-family: "Source Serif 4", Georgia, serif; font-size: 20px; line-height: 1.45; color: var(--ink); }
-.bas-greeting figcaption { margin-top: 8px; font-size: 13px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 2px; }
-.bas-greeting-cite { color: var(--ink); }
-.bas-greeting-ref { font-family: "Source Serif 4", Georgia, serif; }
+.bas-greeting { margin: 0 auto 40px; max-width: 460px; text-align: center; }
+.bas-greeting blockquote { font-family: "Source Serif 4", Georgia, serif; font-style: italic; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.bas-greeting figcaption { margin-top: 6px; font-size: 13px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.bas-greeting-who { color: var(--ink-soft); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.bas-greeting-who:hover { color: var(--ink); }
+.bas-greeting-ref { font-family: "Source Serif 4", Georgia, serif; font-size: 12px; line-height: 1.45; }
 
 /* Free use left: a small ring in the header */
 .bas-usage { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); text-decoration: none; }
@@ -866,3 +867,5 @@
 .bas-bubble.is-aside .bas-who { margin-bottom: 4px; }
 .bas-aside { margin-top: 12px; align-self: flex-end; width: min(88%, 640px); text-align: right; }
 .bas-aside .bas-compose { text-align: left; }
+.bas-greeting-home .bas-greeting { margin: -8px 0 28px; text-align: left; }
+.bas-greeting-home .bas-greeting figcaption { align-items: flex-start; }

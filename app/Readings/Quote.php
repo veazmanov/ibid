@@ -10,6 +10,10 @@ class Quote
         public readonly string $page,
         public readonly string $text,
         public readonly ?string $source = null,
+        // The author's full name, for the home-page attribution ("Bas van Fraassen").
+        public readonly ?string $name = null,
+        // Shown on the home pages.
+        public readonly bool $home = false,
     ) {}
 
     /** The quote as shown: with an ellipsis where it starts or ends mid-sentence. */
