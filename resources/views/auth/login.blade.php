@@ -1,5 +1,7 @@
 <x-guest-layout>
 <div class="bas-landing">
+    {{-- The first screen: tagline and login box, centred; the example exchange waits below. --}}
+    <div class="bas-hero">
     <h1 class="bas-tagline"><em>Your close reading partner</em></h1>
     @include('partials.greeting')
 
@@ -37,13 +39,14 @@
             <a href="{{ route('about') }}">How Ibid works</a>
         </p>
     </div>
+    <p class="bas-example-hint">An example exchange <span aria-hidden="true">↓</span></p>
+    </div>
     {{-- A sample exchange, written by hand for this page; the quotation is Woodward's own words. Below the fold: each message comes in as it scrolls into view. --}}
     <div class="bas-example">
-        <p class="bas-example-hint">An example exchange <span aria-hidden="true">↓</span></p>
         <div class="bas-chat bas-sample" x-data="basReveal" aria-label="A sample exchange with Ibid on Woodward">
             <div class="bas-msg is-bas bas-reveal">
                 <div class="bas-bubble">
-                    <div class="bas-who">Question 3 of 5</div>
+                    <div class="bas-who">Question 3</div>
                     <div class="bas-prose">Woodward ties explanation to manipulation. Why, on his view, doesn't a falling barometer explain a storm, even though it reliably predicts one?</div>
                 </div>
             </div>
