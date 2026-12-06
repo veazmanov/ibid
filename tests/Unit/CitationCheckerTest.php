@@ -80,3 +80,10 @@ test('a quotation of an older transcription still matches after OCR fixes, but a
         ->and($checker->check($r, 'p. 157', 'the Royal Institution and the Board of Agriculture as a triad, but it was never the same set of developments that gave them a similar agenda.')['verified'])
         ->toBeFalse();
 });
+
+test('footnote calls in the transcription do not stop a quotation matching', function () {
+    $r = reading(['p. 229' => "greater dominance than did the British’ in this process.[7]\n\nTaking a much longer historical swathe.\n\n[7] Irschick, op. cit., p. 9."]);
+
+    expect((new CitationChecker)->check($r, 'p. 229', 'than did the British’ in this process. Taking a much longer historical swathe.'))
+        ->toMatchArray(['page' => 'p. 229', 'verified' => true]);
+});

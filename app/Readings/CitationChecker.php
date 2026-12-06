@@ -169,6 +169,8 @@ class CitationChecker
         $text = preg_replace('/\\\\[()\[\]]|\$/', '', $text);
         $text = preg_replace('/\\\\[a-zA-Z]+\s*/', '', $text);
         $text = preg_replace('/[_^]\{([^}]*)\}|[_^]/', '$1', $text);
+        // Footnote calls ("process.[7]") are not part of the words.
+        $text = preg_replace('/\[\d{1,3}\]/', ' ', $text);
         $text = mb_strtolower($text);
         $text = str_replace(["\u{2019}", "\u{2018}", '’', '‘'], "'", $text);
         $text = preg_replace('/(\w)-\s+(\w)/u', '$1$2', $text);
