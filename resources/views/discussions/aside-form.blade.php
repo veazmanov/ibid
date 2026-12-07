@@ -13,7 +13,7 @@
                 placeholder="For example: show me every passage about the College of Fort William. The question above stays open."
                 @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
             <div class="flex items-center justify-between gap-3">
-                <button type="button" class="bas-link" @click="open = false">Back to the quiz</button>
+                <button type="button" class="bas-link" @click="open = false; $dispatch('bas-ask-done')">Back to the quiz</button>
                 <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
             </div>
         </form>

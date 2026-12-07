@@ -36,6 +36,8 @@
 @endforeach
 
 @if ($discussion->openQuestion() && ! $discussion->isFinished() && ! $discussion->awaitingQuestion())
+    {{-- One text box at a time: asking a question hides the answer box (its draft is kept) until the student goes back. --}}
+    <div x-data="{ asking: false }" @bas-ask.window="asking = true" @bas-ask-done.window="asking = false" x-show="!asking">
     <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async
         class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
         @csrf
@@ -53,6 +55,7 @@
             </div>
         </div>
     </form>
+    </div>
     <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async id="bas-dont-know" hidden>
         @csrf
         <input type="hidden" name="dont_know" value="1">
