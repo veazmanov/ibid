@@ -4,42 +4,25 @@ import 'katex/dist/katex.min.css';
 
 window.Alpine = Alpine;
 
-// What Ibid is up to while a question is being written: rotating, page-specific status lines.
+// While Ibid writes: one plain line, honest about what is happening (no made-up page numbers).
+// After a while, a second line says that a long wait is normal.
 Alpine.data('basThinking', (pages, kind) => ({
     line: '',
     fading: false,
     init() {
-        const page = () => pages.length ? pages[Math.floor(Math.random() * pages.length)] : 'the text';
-        const opening = {
-            first: ['Opening the text…', `Reading ${pages[0] ?? 'the first page'}…`],
-            next: ['Thinking about what to ask next…'],
-            assess: ['Reading your answer…', () => `Checking it against ${page()}…`, 'Finding the passage that settles it…'],
-            answer: ['Reading your question…', () => `Looking for it on ${page()}…`, 'Finding the passages that answer it…'],
-        }[kind] ?? [];
-        const steps = [
-            ...opening,
-            () => `Rereading ${page()}…`,
-            () => `Hunting for the exact words on ${page()}…`,
-            () => `Checking a quotation against ${page()}…`,
-            { assess: 'Writing the next question…', answer: 'Writing the answer…' }[kind] ?? 'Explaining why each answer is right or wrong…',
-            'Almost there…',
-        ];
-        let i = 0;
-        const show = () => {
-            const step = steps[Math.min(i++, steps.length - 1)];
-            this.line = typeof step === 'function' ? step() : step;
-        };
-        show();
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        this.timer = setInterval(() => {
-            if (i >= steps.length) return; // stay on "Almost there…"
-            if (reduced) return show();
+        this.line = {
+            first: 'Ibid is reading the text and writing the first question…',
+            next: 'Ibid is writing the next question…',
+            assess: 'Ibid is reading your answer against the text…',
+            answer: 'Ibid is looking for the answer in the text…',
+        }[kind] ?? 'Ibid is writing…';
+        this.timer = setTimeout(() => {
             this.fading = true;
-            setTimeout(() => { show(); this.fading = false; }, 300);
-        }, 2600);
+            setTimeout(() => { this.line = 'Still working: a reply can take a minute.'; this.fading = false; }, 300);
+        }, 25000);
     },
     destroy() {
-        clearInterval(this.timer);
+        clearTimeout(this.timer);
     },
 }));
 
