@@ -285,8 +285,11 @@ class DiscussionController extends Controller
 
     private function message(Throwable $e): string
     {
-        return $e instanceof \RuntimeException
+        $message = $e instanceof \RuntimeException
             ? $e->getMessage()
             : 'Ibid could not be reached just now. Please try again.';
+
+        // Ask readers to report what went wrong; these errors are rare and worth knowing about.
+        return $message.' If it keeps happening, please write to '.config('bas.contact_email').' and say what you were doing.';
     }
 }

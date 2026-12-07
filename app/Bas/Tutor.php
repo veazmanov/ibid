@@ -177,6 +177,20 @@ class Tutor
         $last = $discussion->lastQuestionAsked();
         $verdict = $data['verdict'] ?? null;
 
+        // The student wrote a question about the text, not an answer: Ibid answered it (verdict "none").
+        // Keep it as an aside, so the open question stays open and nothing is graded.
+        if ($answer && ! $answer->isUnsure() && is_array($data) && ($data['verdict'] ?? null) === 'none' && filled($data['feedback'] ?? null)) {
+            $answer->update(['aside' => true]);
+
+            return $discussion->turns()->create([
+                'role' => Turn::BAS,
+                'body' => trim($data['feedback']),
+                'citations' => $this->checkCitations($reading, $data['citations'] ?? []),
+                'question' => '',
+                'aside' => true,
+            ] + $usage);
+        }
+
         if (! is_array($data)
             || ($answer && blank($data['feedback'] ?? null))
             || ($answer && ! $answer->isUnsure() && ! in_array($verdict, ['right', 'partly', 'wrong'], true))
@@ -479,7 +493,7 @@ class Tutor
 
         <mode>choice</mode>: multiple choice. Each reply is one question with four answers, as described below.
 
-        <mode>free</mode>: free answers. The student writes their own answer. Each reply first assesses the answer just given (before question 1 there is none: verdict "none", empty feedback, no citations), then asks the next question (after the last answer, leave the question empty). Ask questions that can be answered in a few sentences, at the part and level given. Assess the answer against the text, not against a model answer: in `feedback`, say what it gets right, what it misses, and anything it claims that the text does not say or contradicts, and give the verdict "right" (it captures the author's point, even if worded differently or briefly), "partly" (on the right track but missing or blurring something that matters) or "wrong". Read generously: judge what the student means, not their wording, and don't penalise a short answer that is correct. If the student says they don't know, don't grade it (verdict "none") and don't comment on the missing answer: teach it, warmly and plainly, as if working through the passage together. Start from where in the text the answer is, say what the author says there and why it matters, and let the quotation carry it. Back the assessment with block quotations as described under "Explaining each answer", even when the answer is right, so the student reads the passage in context. The four-answer rules below apply only to multiple choice.
+        <mode>free</mode>: free answers. The student writes their own answer. Each reply first assesses the answer just given (before question 1 there is none: verdict "none", empty feedback, no citations), then asks the next question (after the last answer, leave the question empty). Ask questions that can be answered in a few sentences, at the part and level given. Assess the answer against the text, not against a model answer: in `feedback`, say what it gets right, what it misses, and anything it claims that the text does not say or contradicts, and give the verdict "right" (it captures the author's point, even if worded differently or briefly), "partly" (on the right track but missing or blurring something that matters) or "wrong". Read generously: judge what the student means, not their wording, and don't penalise a short answer that is correct. If instead of answering the student asks you something about the text, answer their question in `feedback` as you would in a free discussion, with verdict "none" and `question` empty: the open question stays open for them to answer next. If the student says they don't know, don't grade it (verdict "none") and don't comment on the missing answer: teach it, warmly and plainly, as if working through the passage together. Start from where in the text the answer is, say what the author says there and why it matters, and let the quotation carry it. Back the assessment with block quotations as described under "Explaining each answer", even when the answer is right, so the student reads the passage in context. The four-answer rules below apply only to multiple choice.
 
         Writing a question
         - One question per turn, with exactly four answers, exactly one of them correct. Vary the position of the correct answer.

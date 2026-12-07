@@ -110,7 +110,8 @@ test('if the server key itself is rejected, the reader is not told to fix it', f
 
     $this->postJson(route('discussions.next', Discussion::sole()))
         ->assertStatus(422)
-        ->assertJson(['error' => 'Ibid could not be reached just now. Please try again later.', 'settings' => false]);
+        ->assertJsonPath('settings', false)
+        ->assertJsonPath('error', fn ($e) => str_starts_with($e, 'Ibid could not be reached just now. Please try again later.'));
 });
 
 test('with no server key configured, every reader needs their own key', function () {

@@ -204,7 +204,7 @@ test('if Ibid fails on the next question, the discussion stays as it was', funct
     $this->from(route('discussions.show', $discussion))
         ->post(route('discussions.next', $discussion))
         ->assertRedirect(route('discussions.show', $discussion))
-        ->assertSessionHas('error', 'Ibid ran out of room mid-reply. Please try again.');
+        ->assertSessionHas('error', fn ($e) => str_starts_with($e, 'Ibid ran out of room mid-reply. Please try again.'));
 
     expect($discussion->turns()->count())->toBe(2);
 });
@@ -692,4 +692,35 @@ test('the landing page shows one of the demo conversations, picked at random', f
         return $demos->keys()->first(fn ($name) => str_contains($html, e($demos[$name]['messages'][0]['text'])));
     });
     expect($seen->filter()->count())->toBe(30)->and($seen->unique()->count())->toBeGreaterThan(1);
+});
+
+test('free answers: a question typed into the answer box is answered as an aside, and the open question stays open', function () {
+    $this->tutor->replies = [
+        FakeTutor::freeReply(question: 'Q1'),
+        FakeTutor::freeReply('none', 'FitzRoy commanded the survey (p. 686).', ''),
+        FakeTutor::freeReply('right', 'Right (p. 686).', 'Q2'),
+    ];
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms', 'mode' => 'free']);
+    $discussion = Discussion::sole();
+    $this->postJson(route('discussions.next', $discussion));
+
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'What did FitzRoy do?'])->assertOk();
+    $this->postJson(route('discussions.next', $discussion))->assertOk()
+        ->assertJsonPath('html', fn ($html) => str_contains($html, 'FitzRoy commanded the survey') && str_contains($html, 'Your answer, in your own words'));
+
+    $discussion->refresh();
+    expect($discussion->openQuestion()?->question)->toBe('Q1')
+        ->and($discussion->turns()->where('aside', true)->count())->toBe(2)
+        ->and($discussion->answers()->count())->toBe(0);
+
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'My answer'])->assertOk();
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    expect($discussion->refresh()->score())->toBe(1)->and($discussion->openQuestion()?->question)->toBe('Q2');
+});
+
+test('errors ask the reader to report them', function () {
+    $this->tutor->replies = [['question' => '', 'options' => []]];
+    $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'terms']);
+    $this->postJson(route('discussions.next', Discussion::sole()))
+        ->assertJson(fn ($json) => $json->where('error', fn ($e) => str_contains($e, config('bas.contact_email')))->etc());
 });
