@@ -141,11 +141,15 @@ Alpine.data('basReveal', () => ({
             items.forEach((el) => el.classList.add('is-in'));
             return;
         }
+        // A message that comes into view brings in every earlier one too, so a fast scroll never leaves gaps.
+        const list = [...items];
         const seen = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-in');
-                    seen.unobserve(entry.target);
+                if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
+                    list.slice(0, list.indexOf(entry.target) + 1).forEach((el) => {
+                        el.classList.add('is-in');
+                        seen.unobserve(el);
+                    });
                 }
             });
         }, { rootMargin: '0px 0px -15% 0px' });

@@ -1,0 +1,30 @@
+{
+    "reading": "woodward-2003",
+    "author": "Woodward",
+    "mode": "Terms, free answers",
+    "about": "Written by hand for the landing page.",
+    "messages": [
+        {
+            "from": "ibid",
+            "label": "Question 3",
+            "text": "Woodward ties explanation to manipulation. Why, on his view, doesn't a falling barometer explain a storm, even though it reliably predicts one?"
+        },
+        {
+            "from": "student",
+            "text": "Because moving the barometer needle won't bring on a storm. Both are effects of the drop in air pressure."
+        },
+        {
+            "from": "ibid",
+            "label": "Right",
+            "verdict": "right",
+            "text": "Yes. Prediction isn't enough: an explanation has to show what would change if you intervened.",
+            "citations": [
+                {
+                    "quote": "By contrast, one cannot manipulate whether or not a storm occurs by altering the position of a barometer dial.",
+                    "highlight": "manipulate whether or not a storm occurs",
+                    "page": "p. 16"
+                }
+            ]
+        }
+    ]
+}

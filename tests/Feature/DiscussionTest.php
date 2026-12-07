@@ -607,7 +607,7 @@ test('free answers: an aside keeps the half-written answer and the open question
         ->assertJsonPath('html', fn ($html) => str_contains($html, 'Here is what the text says') && str_contains($html, 'half an answer') && str_contains($html, 'Q1'));
     // The open question comes after the aside, right above the answer box; the export follows the same order.
     $html = $this->get(route('discussions.show', $discussion))->getContent();
-    expect(strpos($html, 'Here is what the text says'))->toBeLessThan(strpos($html, 'Q1'));
+    expect(strpos($html, 'Here is what the text says'))->toBeLessThan(strpos($html, '>Q1<'));
     $text = $this->get(route('discussions.export', $discussion))->getContent();
     expect(strpos($text, 'YOU ASKED'))->toBeLessThan(strpos($text, 'QUESTION 1'))
         ->and(strpos($text, 'Here is what the text says'))->toBeLessThan(strpos($text, 'QUESTION 1'));
@@ -680,4 +680,16 @@ test('a course page searches the references, not the texts', function () {
     // Words from the text alone don't match.
     $this->get(route('courses.show', ['course' => 'pos-2', 'q' => 'placeholder']))->assertSee('No reference in this course matches');
     $this->get('/search')->assertRedirect('/');
+});
+
+test('the landing page shows one of the demo conversations, picked at random', function () {
+    $demos = app(\App\Readings\ReadingLibrary::class)->demos();
+    expect($demos->count())->toBeGreaterThanOrEqual(2);
+
+    $seen = collect(range(1, 30))->map(function () use ($demos) {
+        $html = $this->get('/login')->assertOk()->getContent();
+
+        return $demos->keys()->first(fn ($name) => str_contains($html, e($demos[$name]['messages'][0]['text'])));
+    });
+    expect($seen->filter()->count())->toBe(30)->and($seen->unique()->count())->toBeGreaterThan(1);
 });

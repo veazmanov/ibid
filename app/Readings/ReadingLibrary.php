@@ -91,6 +91,18 @@ class ReadingLibrary
             ->values();
     }
 
+    /**
+     * The demo conversations for the landing page, one JSON file each in resources/demos.
+     *
+     * @return Collection<string, array> keyed by file name
+     */
+    public function demos(): Collection
+    {
+        return collect(glob(resource_path('demos/*.json')) ?: [])
+            ->mapWithKeys(fn (string $file) => [basename($file, '.json') => json_decode(file_get_contents($file), true)])
+            ->filter(fn ($demo) => is_array($demo) && ! empty($demo['messages']));
+    }
+
     public function find(string $slug): ?Reading
     {
         return $this->all()->get($slug);

@@ -44,28 +44,12 @@
     </div>
     <p class="bas-example-hint">An example exchange <span aria-hidden="true">↓</span></p>
     </div>
-    {{-- A sample exchange, written by hand for this page; the quotation is Woodward's own words. Below the fold: each message comes in as it scrolls into view. --}}
-    <div class="bas-example">
-        <div class="bas-chat bas-sample" x-data="basReveal" aria-label="A sample exchange with Ibid on Woodward">
-            <div class="bas-msg is-bas bas-reveal">
-                <div class="bas-bubble">
-                    <div class="bas-who">Question 3</div>
-                    <div class="bas-prose">Woodward ties explanation to manipulation. Why, on his view, doesn't a falling barometer explain a storm, even though it reliably predicts one?</div>
-                </div>
-            </div>
-            <div class="bas-msg is-me bas-reveal">
-                <div class="bas-bubble bas-free-answer">Because moving the barometer needle won't bring on a storm. Both are effects of the drop in air pressure.</div>
-            </div>
-            <div class="bas-msg is-bas bas-reveal">
-                <div class="bas-bubble bas-feedback is-correct">
-                    <div class="bas-who">Right</div>
-                    <div class="bas-prose">Yes. Prediction isn't enough: an explanation has to show what would change if you intervened.</div>
-                    @include('discussions.citations', ['author' => 'Woodward', 'citations' => [
-                        ['quote' => 'By contrast, one cannot manipulate whether or not a storm occurs by altering the position of a barometer dial.', 'highlight' => 'manipulate whether or not a storm occurs', 'page' => 'p. 16', 'verified' => true],
-                    ]])
-                </div>
-            </div>
+    {{-- A demo conversation, picked at random from resources/demos on each visit. Below the fold. --}}
+    @php($demo = app(\App\Readings\ReadingLibrary::class)->demos()->shuffle()->first())
+    @if ($demo)
+        <div class="bas-example">
+            @include('partials.demo', ['demo' => $demo])
         </div>
-    </div>
+    @endif
 </div>
 </x-guest-layout>
