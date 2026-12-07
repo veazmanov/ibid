@@ -14,7 +14,8 @@
     @include('partials.credit', ['user' => auth()->user()])
 
     {{-- One choice up front, the model; then straight into a free discussion, or one of the two quizzes (Easy, free answers). --}}
-    <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" class="bas-setup" x-data="{ busy: false, text: @js(old('question', '')) }" @submit="busy = true">
+    <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" class="bas-setup" x-data="{ busy: false, text: @js(old('question', '')) }" @submit="setTimeout(() => busy = true)">
+        {{-- Disable the buttons only after the browser has read which one was pressed: a disabled button is left out of the form, and its part with it. --}}
         @csrf
         <input type="hidden" name="level" value="easy">
         <input type="hidden" name="mode" value="free">

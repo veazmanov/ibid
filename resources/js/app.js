@@ -244,11 +244,19 @@ if (discussion) {
         }
     };
 
+    // The form's own submit handler may already have disabled the button that was
+    // pressed, and a disabled button is left out of the form data: add it back.
+    const formData = (form, submitter) => {
+        const data = new FormData(form);
+        if (submitter?.name) data.set(submitter.name, submitter.value);
+        return data;
+    };
+
     discussion.addEventListener('submit', async (event) => {
         const form = event.target.closest('form[data-bas-async]');
         if (!form) return;
         event.preventDefault();
-        const res = await fetch(form.action, { method: 'POST', headers, body: new FormData(form, event.submitter) }).catch(() => null);
+        const res = await fetch(form.action, { method: 'POST', headers, body: formData(form, event.submitter) }).catch(() => null);
         const data = res && await res.json().catch(() => null);
         if (!data?.html) return form.submit();
         swap(data.html, true);
