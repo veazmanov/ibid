@@ -1,0 +1,24 @@
+#!/bin/sh
+# Browse (and fix) the private transcriptions in a local-only page.
+#   ./dev-transcriptions          open the readings editor at http://127.0.0.1:8765
+#   ./dev-transcriptions folder   open the texts folder in Finder
+#   ./dev-transcriptions github   open the private repository on GitHub
+# The texts live in a separate private repo (veazmanov/ibid-readings), cloned
+# into resources/readings/texts. Nothing from them is in this repository.
+set -e
+cd "$(dirname "$0")/resources/readings/texts" 2>/dev/null || {
+    echo "No texts here. Clone the private repo first:"
+    echo "  git clone git@github.com:veazmanov/ibid-readings.git resources/readings/texts"
+    exit 1
+}
+case "${1:-}" in
+    folder) open . ;;
+    github) open https://github.com/veazmanov/ibid-readings ;;
+    *)
+        git pull --ff-only -q 2>/dev/null || echo "(Couldn't pull the latest texts; showing what's here.)"
+        if curl -s -o /dev/null http://127.0.0.1:8765/; then
+            open http://127.0.0.1:8765/   # already running
+        else
+            exec python3 editor.py
+        fi ;;
+esac

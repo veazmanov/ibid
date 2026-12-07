@@ -111,6 +111,10 @@ reading shows "No transcription yet". To use Ibid with your own readings,
 edit `readings.json` and put your own page-marked transcriptions in that
 folder.
 
+`./dev-transcriptions` pulls the latest texts and opens them in a local-only
+reader and editor (http://127.0.0.1:8765); `./dev-transcriptions folder` opens
+the folder, `./dev-transcriptions github` the private repository.
+
 The texts repository also holds `quotes.json`: short, witty lines from the
 readings, one of which greets you on the home page with an APA in-text
 citation. Check them word for word against the transcriptions with
