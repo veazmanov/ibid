@@ -114,6 +114,26 @@ Alpine.data('basDraft', (initial, url) => ({
 }));
 
 // The landing page's sample exchange: each message fades in as it scrolls into view.
+// Course pages: filter the readings by their references as you type. Every word (or "quoted phrase") must match.
+Alpine.data('basRefSearch', (initial) => ({
+    q: initial || '',
+    fold(text) {
+        return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-')
+            .replace(/\s+/g, ' ').toLowerCase();
+    },
+    terms() {
+        return [...this.q.matchAll(/"([^"]+)"|(\S+)/g)].map((m) => this.fold((m[1] ?? m[2]).trim())).filter((t) => t !== '');
+    },
+    matches(ref) {
+        const terms = this.terms();
+        return terms.every((t) => ref.includes(t));
+    },
+    has(section) {
+        return [...section.querySelectorAll('[data-ref]')].some((li) => this.matches(li.dataset.ref));
+    },
+}));
+
 Alpine.data('basReveal', () => ({
     init() {
         const items = this.$el.querySelectorAll('.bas-reveal');

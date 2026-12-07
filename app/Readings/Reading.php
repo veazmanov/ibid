@@ -34,6 +34,36 @@ class Reading
         return preg_replace('/\*(.+?)\*/', '<em>$1</em>', e($this->apa));
     }
 
+    /** The reference as plain text, folded for searching: no italics marks, no accents, lower case. */
+    public function referenceForSearch(): string
+    {
+        return self::fold(str_replace('*', '', $this->apa));
+    }
+
+    /** Whether every search term is in the reference (not the text). */
+    public function referenceMatches(array $terms): bool
+    {
+        $ref = $this->referenceForSearch();
+
+        return collect($terms)->every(fn (string $t) => str_contains($ref, self::fold($t)));
+    }
+
+    /** Words to look for, all of which must match; "quoted phrases" are kept whole. */
+    public static function searchTerms(string $query): array
+    {
+        preg_match_all('/"([^"]+)"|(\S+)/u', $query, $m, PREG_SET_ORDER);
+
+        return array_values(array_filter(array_map(
+            fn ($x) => trim($x[1] !== '' ? $x[1] : ($x[2] ?? '')),
+            $m
+        ), fn ($t) => $t !== ''));
+    }
+
+    private static function fold(string $text): string
+    {
+        return mb_strtolower(\Illuminate\Support\Str::ascii(preg_replace('/\s+/u', ' ', $text)));
+    }
+
     public function isAvailable(): bool
     {
         return $this->path !== null && is_file($this->path);

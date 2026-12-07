@@ -27,7 +27,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/export.{format}', [AccountController::class, 'export'])->whereIn('format', ['json', 'md'])->name('account.export');
     Route::delete('/settings/account', [AccountController::class, 'destroy'])->name('account.destroy');
 
-    Route::get('/search', \App\Http\Controllers\SearchController::class)->name('search');
+    Route::redirect('/search', '/');
 
     Route::redirect('/courses', '/');
     Route::get('/courses/{course}', [ReadingController::class, 'course'])->name('courses.show');

@@ -881,4 +881,3 @@
 /* Search: a field and button on one line; hits are quotations with the words marked. */
 .bas-search { display: flex; gap: 8px; }
 .bas-search .rp-input { flex: 1; min-width: 0; }
-.bas-search-hit blockquote { white-space: normal; }

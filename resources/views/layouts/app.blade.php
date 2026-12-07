@@ -27,7 +27,6 @@
                 @auth
                 <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home', 'courses.*', 'readings.*') ? 'is-active' : '' }}">Courses</a>
                 <a href="{{ route('discussions.index') }}" class="bas-nav {{ request()->routeIs('discussions.*') ? 'is-active' : '' }}">Chats</a>
-                <a href="{{ route('search') }}" class="bas-nav {{ request()->routeIs('search') ? 'is-active' : '' }}">Search</a>
                 @include('partials.usage-ring')
                 @if (auth()->user()->isAdmin())
                     @php($waiting = \App\Models\User::pending()->count())

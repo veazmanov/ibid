@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Readings\Reading;
 use App\Readings\ReadingLibrary;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -22,10 +23,18 @@ class ReadingController extends Controller
     public function course(string $course, ReadingLibrary $library): View
     {
         $data = $library->courses()->get($course) ?? abort(404);
+        $query = trim((string) request()->query('q', ''));
+        $terms = Reading::searchTerms($query);
+        if ($terms !== []) {
+            $data['weeks'] = $data['weeks']
+                ->map(fn ($readings) => collect($readings)->filter(fn (Reading $r) => $r->referenceMatches($terms)))
+                ->filter(fn ($readings) => $readings->isNotEmpty());
+        }
 
         return view('courses.show', [
             'course' => $data,
             'open' => request()->user()->canReadCourse($data, $course),
+            'query' => $query,
         ]);
     }
 
