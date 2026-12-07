@@ -36,7 +36,8 @@ class DiscussionController extends Controller
 
         $input = $request->validate([
             // Without a part (Enter in the reading page's text box), it's a free discussion.
-            'part' => ['nullable', Rule::in(array_keys(Tutor::PARTS))],
+            // "find": a free discussion that opens with a Find request.
+            'part' => ['nullable', Rule::in([...array_keys(Tutor::PARTS), 'find'])],
             // The first question of a free discussion, asked from the reading page.
             'question' => ['nullable', 'string', 'max:5000'],
             // 'medium' is no longer offered; the end-of-chat buttons of older chats still send it.
@@ -50,6 +51,10 @@ class DiscussionController extends Controller
         }
 
         $input['part'] ??= 'discussion';
+        $find = $input['part'] === 'find';
+        if ($find) {
+            $input['part'] = 'discussion';
+        }
         $discussion = $request->user()->discussions()->create([
             'reading_slug' => $slug,
             'part' => $input['part'],
@@ -60,7 +65,7 @@ class DiscussionController extends Controller
 
         // Asked straight from the reading page: the chat page sends it to Ibid on load.
         if ($input['part'] === 'discussion' && filled(trim($input['question'] ?? ''))) {
-            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => trim($input['question'])]);
+            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => trim($input['question']), 'find' => $find]);
         }
 
         return redirect()->route('discussions.show', $discussion);
@@ -124,7 +129,8 @@ class DiscussionController extends Controller
             // The student's question; Ibid answers it on the next call.
             abort_unless($discussion->canAsk(), 409);
             $text = trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
-            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text]);
+            // "Find" asks the small model for the passages only.
+            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text, 'find' => $request->boolean('find')]);
 
             return $request->expectsJson()
                 ? $this->chatResponse($discussion)

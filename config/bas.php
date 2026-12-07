@@ -62,6 +62,12 @@ return [
                 'prices' => ['input' => 4.00, 'output' => 20.00, 'cache_write_5m' => 5.00, 'cache_write_1h' => 8.00, 'cache_read' => 0.20],
             ],
         ],
+
+        // "Find": a small model that only picks out the passages, no commentary.
+        // Haiku's prices double past 100K prompt tokens (times five), see Pricing.
+        'find_model' => env('BAS_FIND_MODEL', 'claude-haiku-5-5'),
+        'find_effort' => env('BAS_FIND_EFFORT', 'medium'),
+        'find_prices' => ['input' => 0.10, 'output' => 0.50, 'cache_write_5m' => 0.125, 'cache_write_1h' => 0.20, 'cache_read' => 0.01, 'long_context' => ['above' => 100000, 'times' => 5]],
     ],
 
     // Where the page-numbered transcriptions and readings.json live.

@@ -8,12 +8,15 @@
 @foreach ($turns as $turn)
     @if ($turn->role === \App\Models\Turn::STUDENT)
         <div class="bas-msg is-me">
-            <div class="bas-bubble bas-free-answer">{{ $turn->body }}</div>
+            <div class="bas-bubble bas-free-answer">@if ($turn->find)<span class="bas-find-label">@include('partials.find-icon') Find</span> @endif{{ $turn->body }}</div>
         </div>
     @else
         <div class="bas-msg is-bas">
             <div class="bas-bubble bas-feedback is-plain">
-                <div class="bas-prose bas-math bas-free-answer">{{ $turn->body }}</div>
+                @if ($turn->find)
+                    <div class="bas-who">{{ count($turn->citations ?? []) === 1 ? '1 passage' : count($turn->citations ?? []).' passages' }} · found by {{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}</div>
+                @endif
+                @if (filled($turn->body))<div class="bas-prose bas-math bas-free-answer">{{ $turn->body }}</div>@endif
                 @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
             </div>
         </div>
@@ -29,7 +32,11 @@
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
             <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send</span>
-            <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
+            <div class="flex items-center gap-2">
+                <button type="submit" name="find" value="1" class="rp-btn" x-bind:disabled="busy || text.trim() === ''"
+                    title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary.">@include('partials.find-icon') Find</button>
+                <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
+            </div>
         </div>
     </form>
 @endif

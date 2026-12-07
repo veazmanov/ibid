@@ -43,7 +43,11 @@
                 @keydown.meta.enter.prevent="text.trim() && $el.form.requestSubmit($refs.ask)" @keydown.ctrl.enter.prevent="text.trim() && $el.form.requestSubmit($refs.ask)"></textarea>
             <div class="flex items-center justify-between gap-3">
                 <span class="bas-meta">Ibid answers from the text alone, with the pages. ⌘/Ctrl + Enter to send</span>
-                <button type="submit" name="part" value="discussion" x-ref="ask" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
+                <div class="flex items-center gap-2">
+                    <button type="submit" name="part" value="find" class="rp-btn" x-bind:disabled="busy || text.trim() === ''"
+                        title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary.">@include('partials.find-icon') Find</button>
+                    <button type="submit" name="part" value="discussion" x-ref="ask" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
+                </div>
             </div>
         </div>
         @error('question')<p class="rp-error mt-1">{{ $message }}</p>@enderror

@@ -86,6 +86,10 @@ class Tutor
         if (! $discussion->awaitingQuestion()) {
             throw new RuntimeException('This part is already finished.');
         }
+        if ($discussion->turns->last()?->find && $discussion->turns->last()->role === Turn::STUDENT) {
+            return $this->find($discussion, $reading, $discussion->turns->last());
+        }
+
         $free = $discussion->mode === 'free';
         $aside = $discussion->asideWaiting();
         $open = $discussion->isOpenEnded() || $aside;
@@ -158,6 +162,91 @@ class Tutor
             'options' => $options,
             'last_question' => $this->isLast($discussion, $data),
         ] + $usage);
+    }
+
+    /**
+     * "Find": a small model picks out the passages that bear on the request,
+     * verbatim with their pages, and says nothing else. Each is checked like
+     * any quotation. It sees only this request, not the rest of the chat.
+     */
+    private function find(Discussion $discussion, Reading $reading, Turn $request): Turn
+    {
+        $user = $discussion->user;
+        $key = $user->apiKeyForRequest() ?? throw new MissingApiKey('Add your Anthropic API key in Settings first.');
+        $model = config('bas.anthropic.find_model');
+
+        $result = $this->send([
+            'api_key' => $key['key'],
+            'model' => $model,
+            'effort' => config('bas.anthropic.find_effort'),
+            'system' => [
+                ['type' => 'text', 'text' => self::findInstructions()],
+                $this->system($reading)[1],
+            ],
+            'messages' => [['role' => 'user', 'content' => "<find>\n{$request->body}\n</find>"]],
+            'schema' => self::findSchema(),
+        ]);
+
+        $cost = Pricing::cost($result['usage'], $model);
+        if ($key['source'] === 'server') {
+            $user->increment('server_spend_usd', $cost);
+        }
+        $data = json_decode($result['text'], true);
+        if (! is_array($data) || ! is_array($data['passages'] ?? null)) {
+            throw new RuntimeException('The search did not come out right. Please try again.');
+        }
+        $citations = array_values(array_filter(
+            $this->checkCitations($reading, array_slice($data['passages'], 0, 20)),
+            fn (array $c) => $c['verified'],
+        ));
+
+        return $discussion->turns()->create([
+            'role' => Turn::BAS,
+            'body' => $citations ? '' : 'No passage in the text matches that.',
+            'citations' => $citations,
+            'question' => '',
+            'find' => true,
+            'content_blocks' => $result['blocks'],
+            'usage' => $result['usage'],
+            'key_source' => $key['source'],
+            'cost_usd' => $cost,
+        ]);
+    }
+
+    public static function findInstructions(): string
+    {
+        return <<<'TXT'
+        You find passages in one text. The text is below, in <page label="..."> tags. The reader's request is in <find> tags: a topic, a term, a name, a claim or a question. Return every passage of the text that bears directly on it, in the order they appear, and nothing else: no answer, no summary, no commentary.
+
+        - Copy each passage word for word from the text, as one or more whole sentences: enough to read on its own, usually one to three sentences. Don't change, shorten or join anything; leave out footnote calls such as [7]. Skip passages that only mention the words in passing.
+        - Give the page label exactly as in the <page> tag where the passage starts.
+        - In `highlight`, give the few words of the passage that match the request, copied exactly.
+        - If nothing in the text bears on it, return no passages. At most 20.
+        TXT;
+    }
+
+    public static function findSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'passages' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'page' => ['type' => 'string'],
+                            'quote' => ['type' => 'string'],
+                            'highlight' => ['type' => 'string'],
+                        ],
+                        'required' => ['page', 'quote', 'highlight'],
+                        'additionalProperties' => false,
+                    ],
+                ],
+            ],
+            'required' => ['passages'],
+            'additionalProperties' => false,
+        ];
     }
 
     /** Whether the question just written is the last: Ibid says so, or it reaches the cap. */
@@ -303,7 +392,7 @@ class Tutor
             system: $request['system'],
             messages: $request['messages'],
             outputConfig: [
-                'effort' => config('bas.anthropic.effort'),
+                'effort' => $request['effort'] ?? config('bas.anthropic.effort'),
                 'format' => ['type' => 'json_schema', 'schema' => $request['schema'] ?? self::schema()],
             ],
         );
@@ -333,7 +422,8 @@ class Tutor
         $mode = $discussion->mode ?? 'choice';
         if ($discussion->isOpenEnded()) {
             // The student asks, Ibid answers: one user message per question.
-            return $discussion->turns->map(fn (Turn $turn, int $i) => $turn->role === Turn::BAS
+            // "Find" turns came from another model and stay out of the conversation.
+            return $discussion->turns->reject(fn (Turn $turn) => $turn->find)->values()->map(fn (Turn $turn, int $i) => $turn->role === Turn::BAS
                 ? ['role' => 'assistant', 'content' => $turn->content_blocks]
                 : ['role' => 'user', 'content' => ($i === 0 ? "<part>discussion</part>\n\n" : '')."<question>\n{$turn->body}\n</question>"]
             )->values()->all();

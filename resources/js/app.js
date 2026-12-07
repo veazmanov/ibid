@@ -15,6 +15,7 @@ Alpine.data('basThinking', (pages, kind) => ({
             next: 'Ibid is writing the next question…',
             assess: 'Ibid is reading your answer against the text…',
             answer: 'Ibid is looking for the answer in the text…',
+            find: 'Finding the passages in the text…',
         }[kind] ?? 'Ibid is writing…';
         this.timer = setTimeout(() => {
             this.fading = true;
@@ -247,7 +248,7 @@ if (discussion) {
         const form = event.target.closest('form[data-bas-async]');
         if (!form) return;
         event.preventDefault();
-        const res = await fetch(form.action, { method: 'POST', headers, body: new FormData(form) }).catch(() => null);
+        const res = await fetch(form.action, { method: 'POST', headers, body: new FormData(form, event.submitter) }).catch(() => null);
         const data = res && await res.json().catch(() => null);
         if (!data?.html) return form.submit();
         swap(data.html, true);

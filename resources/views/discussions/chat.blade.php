@@ -107,7 +107,7 @@
         {{-- Ibid is typing: the page asks for the next question and swaps it in. --}}
         <div class="bas-msg is-bas" id="bas-typing">
             <div class="bas-bubble bas-typing" aria-hidden="true"><span></span><span></span><span></span></div>
-            @include('partials.thinking', ['pages' => $pages, 'kind' => $discussion->isOpenEnded() || $discussion->asideWaiting() ? 'answer' : ($turns->isEmpty() ? 'first' : ($discussion->isFree() ? 'assess' : 'next'))])
+            @include('partials.thinking', ['pages' => $pages, 'kind' => $turns->last()?->find ? 'find' : ($discussion->isOpenEnded() || $discussion->asideWaiting() ? 'answer' : ($turns->isEmpty() ? 'first' : ($discussion->isFree() ? 'assess' : 'next')))])
         </div>
     @endif
 

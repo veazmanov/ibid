@@ -734,3 +734,34 @@ test('errors ask the reader to report them', function () {
     $this->postJson(route('discussions.next', Discussion::sole()))
         ->assertJson(fn ($json) => $json->where('error', fn ($e) => str_contains($e, config('bas.contact_email')))->etc());
 });
+
+test('Find asks a small model for the passages only, checks them, and keeps them out of the conversation', function () {
+    $this->tutor->replies = [
+        ['passages' => [
+            ['page' => 'p. 686', 'quote' => 'Placeholder text for page 686', 'highlight' => 'page 686'],
+            ['page' => 'p. 686', 'quote' => 'Words that are nowhere in the text at all', 'highlight' => 'nowhere'],
+        ]],
+        ['answer' => 'It is what is explained (p. 686).', 'citations' => []],
+    ];
+    $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))->assertSee('value="find"', false)->assertSee('with no commentary');
+
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'find', 'question' => 'explanandum'])->assertRedirect();
+    $discussion = Discussion::sole();
+    expect($discussion->part)->toBe('discussion');
+    $this->postJson(route('discussions.next', $discussion))->assertOk()
+        ->assertJsonPath('html', fn ($html) => str_contains($html, '1 passage · found by Claude Haiku 5.5') && str_contains($html, '<mark>page 686</mark>') && ! str_contains($html, 'nowhere in the text'));
+
+    $find = $this->tutor->requests[0];
+    expect($find['model'])->toBe('claude-haiku-5-5')
+        ->and($find['messages'])->toHaveCount(1)
+        ->and($find['messages'][0]['content'])->toContain('<find>')
+        ->and($find['system'][0]['text'])->toContain('no commentary');
+
+    // A question asked after it goes to the chat's own model, without the Find turns.
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'What is an explanandum?'])->assertOk();
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    $ask = $this->tutor->requests[1];
+    expect($ask['model'])->toBe($discussion->modelId())
+        ->and($ask['messages'])->toHaveCount(1)
+        ->and($ask['messages'][0]['content'])->toContain('<part>discussion</part>')->toContain('What is an explanandum?');
+});
