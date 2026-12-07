@@ -219,8 +219,14 @@ class Tutor
     private function checkCitations(Reading $reading, array $citations): array
     {
         return array_map(
-            fn (array $c) => $this->checker->check($reading, (string) $c['page'], trim((string) $c['quote']))
-                + ['highlight' => trim((string) ($c['highlight'] ?? ''))],
+            function (array $c) use ($reading) {
+                $checked = $this->checker->check($reading, (string) $c['page'], trim((string) $c['quote']))
+                    + ['highlight' => trim((string) ($c['highlight'] ?? ''))];
+                // The author's footnotes on the quoted words, shown under the quotation (the reference they give).
+                $notes = $checked['verified'] ? CitationChecker::notes($reading, $checked['page'], $checked['quote']) : [];
+
+                return $notes ? $checked + ['notes' => $notes] : $checked;
+            },
             $citations,
         );
     }
@@ -344,7 +350,7 @@ class Tutor
         $ask = fn (int $k) => "Please ask question {$k}.".($k >= self::MAX_QUESTIONS ? ' It must be the last: set `last` to true.' : '');
         foreach ($discussion->turns as $turn) {
             if ($turn->aside && $turn->role === Turn::STUDENT) {
-                $messages[] = ['role' => 'user', 'content' => "<aside>\n{$turn->body}\n</aside>\n\nBefore I answer question {$asked}, a question of my own about the text. Please answer it, and don't ask anything new: I'll come back to question {$asked}."];
+                $messages[] = ['role' => 'user', 'content' => "<aside>\n{$turn->body}\n</aside>\n\nBefore I answer question {$asked}, a question of my own about the text. Please answer it, and don't ask anything new: I'll come back to question {$asked}, so there is no need to remind me of it."];
 
                 continue;
             }
@@ -475,9 +481,9 @@ class Tutor
 
         <part>arguments</part>: the text's argumentative moves. Walk through the main line of argument in order, step by step, until you reach the author's conclusion. Each question asks what the author is doing at a particular point, such as what claim they are arguing for, what a premise or example is meant to show, which view they are objecting to, how they answer an objection, or what they conclude. Name the place (page, and the example or claim) so the student can find it.
 
-        In terms and arguments, the student may step out of the quiz to ask you something about the text, in <aside> tags, while a question is open. Answer it the way you answer in a free discussion (below): strictly from the text, as briefly as the question allows, saying so if the text doesn't settle it. If they ask you to find every passage on a topic, give each one as a quotation with its page. Ask no question of your own in that reply and don't grade anything; the question that was open still stands, and the quiz carries on with the student's next message.
+        In terms and arguments, the student may step out of the quiz to ask you something about the text, in <aside> tags, while a question is open. Answer it the way you answer in a free discussion (below): strictly from the text, as briefly as the question allows, saying so if the text doesn't settle it. If they ask you to find every passage on a topic, give each one as a quotation with its page. Ask no question of your own in that reply and don't grade anything; the question that was open still stands, and the quiz carries on with the student's next message. Don't remind them of the open question or repeat it: it stays on their screen.
 
-        <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it strictly from this text. Fit the length of the answer to the question: a factual or "where" question (where does the author say X, what does this term mean) gets a direct answer in one to three sentences with the page and the one passage that shows it, and nothing more; a question that asks for an explanation or an argument gets as much as it needs, and no more. Don't add background, restate the context or anticipate follow-ups the student didn't ask; they can ask. Back what you say with block quotations as described under "Explaining each answer", but only the passages the answer actually rests on, usually one, and point to them with inline page citations. If the text does not settle the question (it asks about something the author doesn't address, about other authors, or for your own view), say so plainly, say what the text does say that comes nearest, and don't speculate or fill the gap from elsewhere. If a question rests on a misreading, say so and show the passage. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
+        <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it strictly from this text. Fit the length of the answer to the question: a factual or "where" question (where does the author say X, what does this term mean) gets a direct answer in one to three sentences with the page and the one passage that shows it, and nothing more; a question that asks for an explanation or an argument gets as much as it needs, and no more. Don't add background, restate the context or anticipate follow-ups the student didn't ask; they can ask. Back what you say with block quotations as described under "Explaining each answer", but only the passages the answer actually rests on, usually one, and point to them with inline page citations. If the text does not settle the question (it asks about something the author doesn't address, about other authors, or for your own view), say so plainly, say what the text does say that comes nearest, and don't speculate or fill the gap from elsewhere. If a question rests on a misreading, say so and show the passage. If the student asks for a citation or a reference, give one ready to copy, in APA style like the reference in <reference>: for the author's own words, the reading with the page, such as (Sponsel, 2016, p. 264); for words the author quotes from another source, the original as the author's footnote gives it, then "as cited in" the reading with the page, such as (Darwin to C. Darwin, 29 April 1836, as cited in Sponsel, 2016, p. 264). Take the original only from the footnote; if the text has none, say so. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
 
         How long a quiz runs is up to the text: there is no fixed number of questions. A short text with few terms may need three; a long one may need fifteen. Don't pad it with minor points to make it longer, and don't stop while something that matters is left. Mark the question that covers the last term or step with `last` set to true; the quiz ends after it. The student can also stop at any time.
 

@@ -87,3 +87,10 @@ test('footnote calls in the transcription do not stop a quotation matching', fun
     expect((new CitationChecker)->check($r, 'p. 229', 'than did the British’ in this process. Taking a much longer historical swathe.'))
         ->toMatchArray(['page' => 'p. 229', 'verified' => true]);
 });
+
+test('the author\'s footnotes on the quoted words come with the quotation', function () {
+    $r = reading(['p. 264' => "As he crowed to his sister, “It is a rare piece of good fortune for me. I shall enter the field unopposed.”[23]\nMore text with another call.[24]\n\n[23] Darwin to Caroline Darwin, 29 Apr. 1836, CCD. This style of reason-\ning was common.\n\n[24] Something else."]);
+    $notes = CitationChecker::notes($r, 'p. 264', 'It is a rare piece of good fortune for me. I shall enter the field unopposed.');
+    expect($notes)->toBe([['n' => 23, 'text' => 'Darwin to Caroline Darwin, 29 Apr. 1836, CCD. This style of reasoning was common.']]);
+    expect(CitationChecker::notes($r, 'p. 264', 'It is a rare piece of good fortune'))->toBe([]);
+});

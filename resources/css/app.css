@@ -670,6 +670,18 @@
     font-size: 12px;
     color: var(--ink-soft);
 }
+.bas-quote-note {
+    margin-top: 4px;
+    padding-left: 16px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+}
+.bas-quote-note summary { cursor: pointer; list-style: none; }
+.bas-quote-note summary::-webkit-details-marker { display: none; }
+.bas-quote-note-n { font-weight: 600; margin-right: 2px; }
+.bas-quote-note-more { text-decoration: underline; text-underline-offset: 2px; margin-left: 2px; }
+.bas-quote-note[open] .bas-quote-note-more { display: none; }
 .bas-quote.is-unverified blockquote {
     border-left-color: var(--error-red);
 }

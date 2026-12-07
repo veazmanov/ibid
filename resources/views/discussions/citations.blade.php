@@ -10,5 +10,14 @@
                 <span class="bas-cite-flag" title="This passage could not be found in the transcription; check it against the text.">not found in text</span>
             @endunless
         </figcaption>
+        {{-- The author's own footnotes on these words: where the quoted source comes from. --}}
+        @foreach ($c['notes'] ?? [] as $note)
+            @php($lead = preg_match('/^(.{20,200}?[.;])\s(?=\p{Lu})/u', $note['text'], $mm) ? $mm[1] : $note['text'])
+            @if ($lead === $note['text'])
+                <p class="bas-quote-note"><span class="bas-quote-note-n">Note {{ $note['n'] }}</span> {{ $note['text'] }}</p>
+            @else
+                <details class="bas-quote-note"><summary><span class="bas-quote-note-n">Note {{ $note['n'] }}</span> {{ $lead }} <span class="bas-quote-note-more">More</span></summary>{{ trim(mb_substr($note['text'], mb_strlen($lead))) }}</details>
+            @endif
+        @endforeach
     </figure>
 @endforeach

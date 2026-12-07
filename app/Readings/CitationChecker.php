@@ -146,6 +146,44 @@ class CitationChecker
         return false;
     }
 
+    /**
+     * The author's footnotes whose calls fall inside or right after the quoted
+     * words, on the page(s) the quote was found on: [['n' => 23, 'text' => '...']].
+     */
+    public static function notes(Reading $reading, string $page, string $quote): array
+    {
+        $pages = $reading->pages();
+        $labels = array_keys($pages);
+        $first = self::label(preg_replace('/–.*$/u', '', $page), $labels);
+        if ($first === null) {
+            return [];
+        }
+        $i = array_search($first, $labels, true);
+        $text = implode("\n\n", array_slice($pages, $i, str_contains($page, '–') ? 2 : 1));
+        $needle = ' '.self::normalize($quote).' ';
+
+        // The notes on these pages: "[n] text", running on until a blank line.
+        preg_match_all('/^\[(\d{1,3})\] (.+?)(?=\n\s*\n|\n\[\d{1,3}\] |\z)/msu', $text, $m, PREG_SET_ORDER);
+        $noteText = [];
+        foreach ($m as $note) {
+            $noteText[(int) $note[1]] = trim(preg_replace('/\s+/u', ' ', preg_replace('/(\p{L})-\n(\p{Ll})/u', '$1$2', $note[2])));
+        }
+
+        // A call counts when the few words before it are in the quote.
+        $found = [];
+        $body = preg_replace('/^\[\d{1,3}\] .*$/mu', '', $text);
+        preg_match_all('/\[(\d{1,3})\]/u', $body, $calls, PREG_OFFSET_CAPTURE);
+        foreach ($calls[1] as [$n, $at]) {
+            $before = explode(' ', self::normalize(substr($body, max(0, $at - 200), $at - max(0, $at - 200))));
+            $tail = implode(' ', array_slice($before, -5));
+            if (count($before) >= 5 && str_contains($needle, ' '.$tail.' ') && isset($noteText[(int) $n])) {
+                $found[(int) $n] = ['n' => (int) $n, 'text' => $noteText[(int) $n]];
+            }
+        }
+
+        return array_values($found);
+    }
+
     /** Map "685", "p. 685", "pp. 685" etc. to the label used in the transcription. */
     private static function label(string $claimed, array $labels): ?string
     {

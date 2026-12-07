@@ -1,7 +1,7 @@
 {{-- One chat as plain text (served as text/plain, so output is raw). --}}
 @php($r = $discussion->reading())
 @php($wrap = fn (string $s, string $indent = '') => $indent.str_replace("\n", "\n".$indent, wordwrap(trim($s), 76 - strlen($indent), "\n", false)))
-@php($quote = fn (array $cs) => collect($cs)->map(fn ($c) => $wrap('“'.trim(preg_replace('/\s+/', ' ', $c['quote'])).'” ('.$c['page'].(($c['verified'] ?? true) ? '' : ', not found in the text').')', '    '))->implode("\n\n"))
+@php($quote = fn (array $cs) => collect($cs)->map(fn ($c) => $wrap('“'.trim(preg_replace('/\s+/', ' ', $c['quote'])).'” ('.$c['page'].(($c['verified'] ?? true) ? '' : ', not found in the text').')'.collect($c['notes'] ?? [])->map(fn ($n) => "\n\nNote {$n['n']}: {$n['text']}")->implode(''), '    '))->implode("\n\n"))
 {!! $r ? $r->author.' ('.$r->year.'), '.$r->title : $discussion->reading_slug !!}
 {!! $discussion->settingsLabel() !!}
 {!! $r ? strip_tags(str_replace('*', '', $r->apa)) : '' !!}
