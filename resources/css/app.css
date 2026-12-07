@@ -893,3 +893,18 @@
 /* Search: a field and button on one line; hits are quotations with the words marked. */
 .bas-search { display: flex; gap: 8px; }
 .bas-search .rp-input { flex: 1; min-width: 0; }
+
+/* Reading page: one text box to start a chat, with two suggested quizzes. */
+.bas-compose.bas-start { width: 100%; align-self: stretch; }
+.bas-suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bas-suggestion {
+    font-size: 13px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+.bas-suggestion:hover { border-color: var(--ink-soft); }
+.bas-suggestion:disabled { opacity: 0.5; cursor: default; }

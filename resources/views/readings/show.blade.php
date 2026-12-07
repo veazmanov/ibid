@@ -13,37 +13,11 @@
 
     @include('partials.credit', ['user' => auth()->user()])
 
-    <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" class="bas-setup" x-data="{ busy: false, part: '{{ old('part', 'terms') }}' }" @submit="busy = true">
+    {{-- One choice up front, the model; then straight into a free discussion, or one of the two quizzes (Easy, free answers). --}}
+    <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" class="bas-setup" x-data="{ busy: false, text: @js(old('question', '')) }" @submit="busy = true">
         @csrf
-        @php($choices = [
-            ['part', 'Part', \App\Bas\Tutor::PARTS, 'terms', [
-                'terms' => "What the author means by their key words and distinctions.",
-                'arguments' => "What the author is doing, step by step.",
-                'discussion' => "You ask Ibid about the text; it answers from it, with the pages. No score.",
-            ]],
-            ['level', 'Level', \App\Bas\Tutor::LEVELS, 'easy', [
-                'easy' => "What the text says.",
-                'hard' => "How the pieces of the text fit together.",
-            ]],
-            ['mode', 'Answers', \App\Bas\Tutor::MODES, 'free', [
-                'choice' => "Pick one of four answers.",
-                'free' => "Write your own; Ibid assesses it against the text.",
-            ]],
-        ])
-        @foreach ($choices as [$name, $legend, $options, $default, $hints])
-            <fieldset class="bas-setup-row" @if ($name !== 'part') x-show="part !== 'discussion'" @endif>
-                <legend class="bas-setup-label">{{ $legend }}</legend>
-                <div class="bas-choices">
-                    @foreach ($options as $value => $label)
-                        <label class="bas-choice">
-                            <input type="radio" name="{{ $name }}" value="{{ $value }}" @checked(old($name, $default) === $value)
-                                @if ($name === 'part') x-model="part" @endif>
-                            <span><strong>{{ $label }}</strong><small>{{ $hints[$value] ?? '' }}</small></span>
-                        </label>
-                    @endforeach
-                </div>
-            </fieldset>
-        @endforeach
+        <input type="hidden" name="level" value="easy">
+        <input type="hidden" name="mode" value="free">
 
         @php($lastModel = auth()->user()->discussions()->latest('id')->value('model'))
         @php($models = \App\Bas\Tutor::models())
@@ -59,8 +33,20 @@
             </div>
         </fieldset>
 
-        <p class="bas-meta mb-4" x-show="part !== 'discussion'">Terms and Arguments go on until the text's terms or steps are covered (you can stop at any time), and every explanation points you to the page.</p>
-        <p class="bas-meta mb-4" x-show="part === 'discussion'" x-cloak>Ask whatever you like about the text. Ibid answers from the text alone, quoting the passages, and says so when the text doesn't settle it.</p>
-        <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy">Start chat</button>
+        <div class="bas-compose bas-start">
+            <div class="bas-suggestions">
+                <button type="submit" name="part" value="terms" class="bas-suggestion" x-bind:disabled="busy">Quiz me on the key terms</button>
+                <button type="submit" name="part" value="arguments" class="bas-suggestion" x-bind:disabled="busy">Quiz me on the main arguments</button>
+            </div>
+            <textarea name="question" rows="3" x-model="text" maxlength="5000" aria-label="Your question about the text" autofocus
+                placeholder="Ask Ibid anything about this text…"
+                @keydown.meta.enter.prevent="text.trim() && $el.form.requestSubmit($refs.ask)" @keydown.ctrl.enter.prevent="text.trim() && $el.form.requestSubmit($refs.ask)"></textarea>
+            <div class="flex items-center justify-between gap-3">
+                <span class="bas-meta">Ibid answers from the text alone, with the pages. ⌘/Ctrl + Enter to send</span>
+                <button type="submit" name="part" value="discussion" x-ref="ask" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
+            </div>
+        </div>
+        @error('question')<p class="rp-error mt-1">{{ $message }}</p>@enderror
+        <p class="bas-meta mt-4">The quizzes ask until the text's key terms or steps are covered; you answer in your own words, and every explanation points you to the page. You can stop at any time.</p>
     </form>
 </x-app-layout>

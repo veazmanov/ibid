@@ -35,7 +35,10 @@ class DiscussionController extends Controller
         abort_unless($request->user()->canReadCourse($library->courses()->get($reading->course), $reading->course), 403, 'Unavailable.');
 
         $input = $request->validate([
-            'part' => ['required', Rule::in(array_keys(Tutor::PARTS))],
+            // Without a part (Enter in the reading page's text box), it's a free discussion.
+            'part' => ['nullable', Rule::in(array_keys(Tutor::PARTS))],
+            // The first question of a free discussion, asked from the reading page.
+            'question' => ['nullable', 'string', 'max:5000'],
             // 'medium' is no longer offered; the end-of-chat buttons of older chats still send it.
             'level' => ['nullable', Rule::in([...array_keys(Tutor::LEVELS), 'medium'])],
             'mode' => ['nullable', Rule::in(array_keys(Tutor::MODES))],
@@ -46,6 +49,7 @@ class DiscussionController extends Controller
             return $this->needsKey($request);
         }
 
+        $input['part'] ??= 'discussion';
         $discussion = $request->user()->discussions()->create([
             'reading_slug' => $slug,
             'part' => $input['part'],
@@ -53,6 +57,11 @@ class DiscussionController extends Controller
             'mode' => $input['part'] === 'discussion' ? 'free' : ($input['mode'] ?? 'free'),
             'model' => $input['model'] ?? config('bas.anthropic.model'),
         ]);
+
+        // Asked straight from the reading page: the chat page sends it to Ibid on load.
+        if ($input['part'] === 'discussion' && filled(trim($input['question'] ?? ''))) {
+            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => trim($input['question'])]);
+        }
 
         return redirect()->route('discussions.show', $discussion);
     }

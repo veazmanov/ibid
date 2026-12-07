@@ -24,12 +24,12 @@ function start(string $slug = 'hempel-1962', string $part = 'terms')
     return $discussion ? test()->post(route('discussions.next', $discussion)) : $response;
 }
 
-test('the chat setup page offers part, level and answers, and starts a chat', function () {
+test('the reading page offers only the model, a text box and two quizzes, and starts a chat', function () {
     $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
         ->assertOk()
-        ->assertSee('Terms')->assertSee('Arguments')
-        ->assertSee('Hard')->assertSee('Free answer')
-        ->assertSee('Start chat')
+        ->assertSee('Quiz me on the key terms')->assertSee('Quiz me on the main arguments')
+        ->assertSee('Ask Ibid anything about this text')
+        ->assertDontSee('Hard')->assertDontSee('Multiple choice')
         ->assertSee(route('discussions.store', 'hempel-1962'));
 
     $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'arguments', 'level' => 'hard', 'mode' => 'free'])
@@ -352,7 +352,6 @@ test('a part can be started at a level, which Ibid is told and the page shows', 
     // Older chats' "new questions" buttons still send medium: they start at Easy.
     $this->post('/readings/hempel-1962/chats', ['part' => 'terms', 'level' => 'medium'])->assertSessionDoesntHaveErrors();
     expect(Discussion::latest('id')->first()->level)->toBe('easy');
-    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Hard')->assertDontSee('Medium');
 });
 
 test('free answers: the student writes, Ibid assesses against the text and asks the next question in one reply', function () {
@@ -442,9 +441,20 @@ test('in a free discussion the student asks and Ibid answers from the text, as l
     $this->postJson(route('discussions.answer', $discussion), ['answer' => 'One more?'])->assertStatus(409);
 });
 
-test('the setup page offers a free discussion', function () {
-    $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
-        ->assertSee('Free discussion')->assertSee('value="discussion"', false);
+test('a question typed on the reading page starts a free discussion with it', function () {
+    $this->tutor->replies = [['answer' => 'It is what is explained (p. 686).', 'citations' => []]];
+    $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))->assertSee('value="discussion"', false);
+
+    $this->post(route('discussions.store', 'hempel-1962'), ['question' => 'What is an explanandum?', 'level' => 'easy', 'mode' => 'free'])->assertRedirect();
+    $discussion = Discussion::sole();
+    expect($discussion->part)->toBe('discussion')->and($discussion->turns()->sole()->body)->toBe('What is an explanandum?')
+        ->and($discussion->awaitingQuestion())->toBeTrue();
+    $this->postJson(route('discussions.next', $discussion))->assertOk()
+        ->assertJsonPath('html', fn ($html) => str_contains($html, 'It is what is explained'));
+
+    // A quiz button starts that quiz, at Easy with free answers.
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'terms', 'question' => '', 'level' => 'easy', 'mode' => 'free']);
+    expect(Discussion::latest('id')->first())->part->toBe('terms')->level->toBe('easy')->mode->toBe('free');
 });
 
 test('the about page explains how Ibid works, to readers and to visitors who are not logged in', function () {
