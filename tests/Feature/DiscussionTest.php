@@ -765,3 +765,24 @@ test('Find asks a small model for the passages only, checks them, and keeps them
         ->and($ask['messages'])->toHaveCount(1)
         ->and($ask['messages'][0]['content'])->toContain('<part>discussion</part>')->toContain('What is an explanandum?');
 });
+
+test('the admin can open a reading\'s whole transcription from a chat; nobody else can', function () {
+    expect($this->user->isAdmin())->toBeTrue();
+    $this->tutor->replies = [['answer' => 'Here (p. 686).', 'citations' => [['page' => 'p. 686', 'quote' => 'Placeholder text for page 686', 'highlight' => 'page 686']]]];
+    $this->actingAs($this->user)->post(route('discussions.store', 'hempel-1962'), ['question' => 'Where?']);
+    $discussion = Discussion::sole();
+    $this->postJson(route('discussions.next', $discussion));
+
+    $this->get(route('readings.text', 'hempel-1962'))->assertOk()
+        ->assertSee('Placeholder text for page 686')->assertSee('id="p-686"', false);
+    $this->get(route('discussions.show', $discussion))
+        ->assertSee(route('readings.text', 'hempel-1962').'#p-686', false);
+
+    // A reader sees neither the link in their own chat nor the page.
+    $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now(), 'anthropic_api_key' => 'sk-ant-test-readers-key']);
+    $this->actingAs($reader)->get(route('readings.text', 'hempel-1962'))->assertNotFound();
+    $discussion->forceFill(['user_id' => $reader->id])->save();
+    $this->get(route('discussions.show', $discussion))->assertOk()->assertSee('Here (p. 686)')
+        ->assertDontSee(route('readings.text', 'hempel-1962'));
+});
+

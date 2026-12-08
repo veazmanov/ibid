@@ -32,6 +32,8 @@ Route::middleware('auth')->group(function () {
     Route::redirect('/courses', '/');
     Route::get('/courses/{course}', [ReadingController::class, 'course'])->name('courses.show');
     Route::get('/readings/{slug}', [ReadingController::class, 'show'])->name('readings.show');
+    // The whole transcription: admin only (the texts are copyrighted).
+    Route::get('/readings/{slug}/text', [ReadingController::class, 'text'])->name('readings.text');
     Route::post('/readings/{slug}/chats', [DiscussionController::class, 'store'])
         ->name('discussions.store');
 

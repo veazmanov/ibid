@@ -3,6 +3,7 @@
 @php($n = 0)
 @php($pages = array_keys($discussion->reading()?->pages() ?? []))
 @php($author = $discussion->reading()?->author)
+@php($textSlug = $discussion->reading_slug)
 
 <div class="bas-chat" id="bas-chat" data-pending="{{ $discussion->awaitingQuestion() ? '1' : '0' }}">
     @if ($discussion->isOpenEnded())

@@ -40,6 +40,9 @@
                 <button type="submit" class="bas-link">{{ $discussion->isOpenEnded() ? 'End the discussion' : 'End this part' }}</button>
             </form>
         @endunless
+        @if ($reading && auth()->user()->isAdmin() && $reading->isAvailable())
+            <a href="{{ route('readings.text', $reading->slug) }}" class="bas-link" title="Only you can see this">Transcription</a>
+        @endif
         <a href="{{ route('discussions.export', $discussion) }}" class="bas-link"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-1px;margin-right:4px"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>Export as text</a>
         <form method="POST" action="{{ route('discussions.destroy', $discussion) }}"
             onsubmit="return confirm('Delete this chat? This can\'t be undone.')">

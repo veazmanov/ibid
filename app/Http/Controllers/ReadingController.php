@@ -38,6 +38,16 @@ class ReadingController extends Controller
         ]);
     }
 
+    /** The whole page-numbered transcription, for the admin only: the texts are copyrighted. */
+    public function text(string $slug, ReadingLibrary $library): View
+    {
+        abort_unless(request()->user()->isAdmin(), 404);
+        $reading = $library->find($slug);
+        abort_unless($reading && $reading->isAvailable(), 404);
+
+        return view('readings.text', ['reading' => $reading, 'pages' => $reading->pages()]);
+    }
+
     /** The chat setup page for one reading: part, level and answers. */
     public function show(string $slug, ReadingLibrary $library): View
     {
