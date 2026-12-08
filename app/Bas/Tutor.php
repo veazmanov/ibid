@@ -133,7 +133,7 @@ class Tutor
 
             return $discussion->turns()->create([
                 'role' => Turn::BAS,
-                'body' => trim($data['answer']),
+                'body' => self::plain($data['answer']),
                 'citations' => $this->checkCitations($reading, $data['citations'] ?? []),
                 'question' => '',
                 'aside' => $aside,
@@ -152,7 +152,7 @@ class Tutor
         $options = array_map(fn (array $o) => [
             'text' => trim($o['text']),
             'correct' => (bool) $o['correct'],
-            'feedback' => trim($o['feedback']),
+            'feedback' => self::plain($o['feedback']),
             'citations' => $this->checkCitations($reading, $o['citations'] ?? []),
         ], $data['options']);
 
@@ -211,6 +211,15 @@ class Tutor
             'key_source' => $key['source'],
             'cost_usd' => $cost,
         ]);
+    }
+
+    /** What Ibid writes, as plain text: Markdown bold and headings removed (the chat shows text as is). */
+    public static function plain(string $text): string
+    {
+        $text = preg_replace('/\*\*(.+?)\*\*|__(.+?)__/su', '$1$2', $text);
+        $text = preg_replace('/^#{1,6}\s+/mu', '', $text);
+
+        return trim($text);
     }
 
     public static function findInstructions(): string
@@ -273,7 +282,7 @@ class Tutor
 
             return $discussion->turns()->create([
                 'role' => Turn::BAS,
-                'body' => trim($data['feedback']),
+                'body' => self::plain($data['feedback']),
                 'citations' => $this->checkCitations($reading, $data['citations'] ?? []),
                 'question' => '',
                 'aside' => true,
@@ -289,7 +298,7 @@ class Tutor
 
         $turn = $discussion->turns()->create([
             'role' => Turn::BAS,
-            'body' => $answer ? trim($data['feedback']) : '',
+            'body' => $answer ? self::plain($data['feedback']) : '',
             'citations' => $answer ? $this->checkCitations($reading, $data['citations'] ?? []) : [],
             'question' => $last ? '' : trim($data['question']),
             'last_question' => ! $last && $this->isLast($discussion, $data),
@@ -596,6 +605,9 @@ class Tutor
         - Make the wrong answers as the level asks: for example the everyday sense of a term, the reverse of the author's claim, a view the author mentions but rejects, another author's position, a related term from the same text, or a claim the text never makes. Never make a wrong answer that is also defensible from the text, and never use "all of the above" or "none of the above".
         - Keep answers about the same length and style, so the right one doesn't stand out.
         - Don't repeat a term or a step you have already asked about. If the student has been choosing wrong answers, keep the next question at the same level rather than making it harder.
+
+        Plain text only
+        - Everything you write is shown as plain text, so write no Markdown: no asterisks or underscores for bold or italics, no # headings, no bullet or numbered list markup. To mark the parts of a longer answer, use short paragraphs and words ("First, …"), not headings. Put a term in quotation marks if it needs setting off.
 
         Explaining each answer
         - For every answer write the feedback the student sees if they pick it: for the right answer, why it is right; for a wrong one, what is wrong with it and what the text says instead. Two to four sentences, plain prose, direct, no praise.

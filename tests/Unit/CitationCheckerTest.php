@@ -94,3 +94,8 @@ test('the author\'s footnotes on the quoted words come with the quotation', func
     expect($notes)->toBe([['n' => 23, 'text' => 'Darwin to Caroline Darwin, 29 Apr. 1836, CCD. This style of reasoning was common.']]);
     expect(CitationChecker::notes($r, 'p. 264', 'It is a rare piece of good fortune'))->toBe([]);
 });
+
+test('what Ibid writes is kept to plain text', function () {
+    expect(\App\Bas\Tutor::plain("**The narrow view.** Here\n### Heading\nit is, with __emphasis__ and a * star."))
+        ->toBe("The narrow view. Here\nHeading\nit is, with emphasis and a * star.");
+});
