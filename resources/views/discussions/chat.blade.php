@@ -70,7 +70,7 @@
                     <div class="bas-bubble bas-feedback is-plain">
                         <div class="bas-who">{{ "Let's look at it together" }}</div>
                         <div class="bas-prose bas-math">The answer is {{ chr(65 + $right) }}: <em>{{ $turn->options[$right]['text'] }}</em></div>
-                        <div class="bas-prose bas-math mt-2">{{ $turn->options[$right]['feedback'] }}</div>
+                        <div class="bas-prose bas-math mt-2">{{ \App\Bas\Tutor::plain($turn->options[$right]['feedback']) }}</div>
                         @include('discussions.citations', ['citations' => $turn->options[$right]['citations'], 'author' => $author])
                     </div>
                 </div>
@@ -88,13 +88,13 @@
             <div class="bas-msg is-bas">
                 <div class="bas-bubble bas-feedback {{ $answer->correct ? 'is-correct' : 'is-wrong' }}">
                     <div class="bas-who">{{ $answer->correct ? 'Right' : 'Not quite' }}</div>
-                    <div class="bas-prose bas-math">{{ $chosen['feedback'] ?? '' }}</div>
+                    <div class="bas-prose bas-math">{{ \App\Bas\Tutor::plain($chosen['feedback'] ?? '') }}</div>
                     @include('discussions.citations', ['citations' => $chosen['citations'] ?? [], 'author' => $author])
 
                     @if (! $answer->correct && $right !== false)
                         <div class="bas-who mt-4">The right answer: {{ chr(65 + $right) }}</div>
                         <div class="bas-prose bas-math"><em>{{ $turn->options[$right]['text'] }}</em></div>
-                        <div class="bas-prose bas-math mt-2">{{ $turn->options[$right]['feedback'] }}</div>
+                        <div class="bas-prose bas-math mt-2">{{ \App\Bas\Tutor::plain($turn->options[$right]['feedback']) }}</div>
                         @include('discussions.citations', ['citations' => $turn->options[$right]['citations'], 'author' => $author])
                     @endif
                 </div>

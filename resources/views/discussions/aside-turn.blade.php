@@ -7,7 +7,7 @@
     <div class="bas-msg is-bas">
         <div class="bas-bubble bas-feedback is-plain">
             <div class="bas-who">Ibid</div>
-            <div class="bas-prose bas-math">{{ $turn->body }}</div>
+            <div class="bas-prose bas-math">{{ \App\Bas\Tutor::plain($turn->body ?? '') }}</div>
             @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
         </div>
     </div>
