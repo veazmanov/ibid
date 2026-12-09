@@ -7,6 +7,8 @@
             ($reading && ! $reading->hidden && $reading->isAvailable() ? route('readings.show', $reading->slug) : '--') => $reading ? $reading->author.' ('.$reading->year.')' : null,
             '' => $discussion->partLabel(),
         ])])
+        @php($discussion->loadMissing('turns'))
+        <h1 class="bas-thread-title mt-2">@include('partials.rename-thread', ['d' => $discussion])</h1>
         <div class="bas-ref mt-2">{!! $reading?->apaHtml() !!}</div>
         @if ($attachedReading = $discussion->attached())
             {{-- The second reading Ibid reads alongside this one. --}}

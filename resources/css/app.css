@@ -972,3 +972,19 @@
 .bas-card-link { position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
 .bas-card-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .bas-reading.is-clickable .bas-ref a { position: relative; z-index: 2; }
+
+/* Under each reply: tokens and footprint, quiet until opened. */
+.bas-spent { margin-top: 10px; font-size: 12px; color: var(--ink-soft); }
+.bas-spent summary { cursor: pointer; list-style: none; width: fit-content; opacity: 0.75; }
+.bas-spent summary::-webkit-details-marker { display: none; }
+.bas-spent summary::before { content: '⌁ '; }
+.bas-spent summary:hover, .bas-spent[open] summary { opacity: 1; }
+.bas-spent dl { margin: 6px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; line-height: 1.45; }
+.bas-spent dt { font-weight: 500; }
+.bas-spent dd { margin: 0; }
+.bas-spent a { text-decoration: underline; }
+.bas-rename-btn { margin-left: 6px; font-size: 0.85em; color: var(--ink-soft); opacity: 0.6; background: none; border: 0; cursor: pointer; }
+.bas-rename-btn:hover, .bas-rename-btn:focus-visible { opacity: 1; }
+.bas-rename-form { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; width: 100%; }
+.bas-rename-form input { flex: 1; min-width: 12em; font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper-card); color: inherit; }
+.bas-thread-title { font-size: 20px; font-weight: 500; line-height: 1.35; }

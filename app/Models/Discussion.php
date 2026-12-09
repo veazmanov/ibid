@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Discussion extends Model
 {
-    protected $fillable = ['reading_slug', 'attached_slug', 'part', 'level', 'mode', 'model', 'finished_at'];
+    protected $fillable = ['reading_slug', 'attached_slug', 'title', 'part', 'level', 'mode', 'model', 'finished_at'];
 
     protected function casts(): array
     {
@@ -90,6 +90,9 @@ class Discussion extends Model
     /** A title for the thread list: the quiz kind, or the first thing the student asked. */
     public function title(): string
     {
+        if (filled($this->attributes['title'] ?? null)) {
+            return $this->attributes['title'];
+        }
         if (! $this->isOpenEnded()) {
             return $this->part === 'terms' ? 'Quiz (factual)' : ($this->part === 'arguments' ? 'Quiz (conceptual)' : $this->partLabel());
         }

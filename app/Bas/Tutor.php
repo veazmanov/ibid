@@ -421,6 +421,7 @@ class Tutor
     {
         $client = new Client(apiKey: $request['api_key']);
 
+        $started = microtime(true);
         try {
             try {
                 $message = $this->create($client, $request);
@@ -455,8 +456,37 @@ class Tutor
         return [
             'text' => $text,
             'blocks' => $blocks,
-            'usage' => json_decode(json_encode($message->usage), true),
+            // What the API reported, plus how the request was made: shown under each reply.
+            'usage' => json_decode(json_encode($message->usage), true) + ['ibid' => [
+                'model' => $message->model,
+                'effort' => $request['effort'] ?? config('bas.anthropic.effort'),
+                'max_tokens' => config('bas.anthropic.max_tokens'),
+                'stop_reason' => $message->stopReason,
+                'ms' => (int) round((microtime(true) - $started) * 1000),
+                'text_chars' => mb_strlen($text),
+                'visible_chars' => self::visibleChars(json_decode($text, true)),
+            ]],
         ];
+    }
+
+    /** Characters of the reply a reader can see: every string value in the JSON (field names, quotes marks and slugs aside). */
+    public static function visibleChars(mixed $data): int
+    {
+        if (is_string($data)) {
+            return mb_strlen($data);
+        }
+        if (! is_array($data)) {
+            return 0;
+        }
+        $n = 0;
+        foreach ($data as $key => $value) {
+            if (in_array($key, ['reading', 'page', 'highlight', 'verdict', 'correct'], true)) {
+                continue;
+            }
+            $n += self::visibleChars($value);
+        }
+
+        return $n;
     }
 
     /** Drop thinking blocks from earlier assistant turns (allowed: only their text is needed). */

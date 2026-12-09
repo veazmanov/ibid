@@ -81,6 +81,18 @@ class DiscussionController extends Controller
 
     /** The chat as HTML, for the page to swap in (used while another request is writing). */
     /** Attach a second reading to a free discussion, once: it can't be swapped afterwards. */
+    /** Rename a thread; an empty name goes back to the automatic one. */
+    public function rename(Request $request, Discussion $discussion): RedirectResponse|JsonResponse
+    {
+        $this->authorizeOwner($request, $discussion);
+        $data = $request->validate(['title' => ['nullable', 'string', 'max:120']]);
+        $discussion->update(['title' => filled($data['title'] ?? null) ? trim(preg_replace('/\s+/', ' ', $data['title'])) : null]);
+
+        return $request->expectsJson()
+            ? response()->json(['title' => $discussion->load('turns')->title()])
+            : back();
+    }
+
     public function attach(Request $request, Discussion $discussion, ReadingLibrary $library): JsonResponse
     {
         $this->authorizeOwner($request, $discussion);

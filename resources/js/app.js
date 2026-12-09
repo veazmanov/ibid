@@ -195,6 +195,29 @@ Alpine.data('basReveal', () => ({
     },
 }));
 
+// Rename a thread in place. An empty name restores the automatic one.
+Alpine.data('basRename', (title, url) => ({
+    title,
+    draft: '',
+    editing: false,
+    edit() {
+        this.draft = this.title;
+        this.editing = true;
+        this.$nextTick(() => this.$refs.input.select());
+    },
+    async save() {
+        const r = await fetch(url, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
+            body: JSON.stringify({ title: this.draft }),
+        });
+        if (r.ok) {
+            this.title = (await r.json()).title;
+            this.editing = false;
+        }
+    },
+}));
+
 Alpine.start();
 
 // Ibid writes mathematical notation as TeX: $...$ inline, $$...$$ on its own line.
@@ -319,3 +342,4 @@ if (discussion) {
 
     ask();
 }
+

@@ -26,6 +26,7 @@
             <div class="bas-bubble">
                 <div class="bas-who">Question {{ $n }}{{ $turn->last_question ? ' (the last)' : '' }}</div>
                 <div class="bas-prose bas-math">{{ $turn->question }}</div>
+                @include('discussions.usage')
             </div>
         </div>
 

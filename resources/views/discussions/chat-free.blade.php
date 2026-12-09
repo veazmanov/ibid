@@ -20,6 +20,7 @@
                 <div class="bas-who">{{ $label }}</div>
                 <div class="bas-prose bas-math">{{ \App\Bas\Tutor::plain($turn->body ?? '') }}</div>
                 @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
+                @include('discussions.usage')
             </div>
         </div>
     @endif

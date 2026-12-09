@@ -46,6 +46,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/chats/{discussion}', [DiscussionController::class, 'show'])->name('discussions.show');
     Route::get('/readings/{slug}/tokens', [TokenController::class, 'reading'])->name('readings.tokens');
     Route::get('/chats/{discussion}/tokens', [TokenController::class, 'chat'])->name('discussions.tokens');
+    Route::patch('/chats/{discussion}/title', [DiscussionController::class, 'rename'])->name('discussions.rename');
     Route::post('/chats/{discussion}/attach', [DiscussionController::class, 'attach'])->name('discussions.attach');
     Route::get('/chats/{discussion}/chat', [DiscussionController::class, 'chat'])->name('discussions.chat');
     Route::get('/chats/{discussion}/export.txt', [DiscussionController::class, 'export'])->name('discussions.export');

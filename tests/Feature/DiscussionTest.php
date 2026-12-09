@@ -904,3 +904,36 @@ test('a second reading can be attached to a free discussion, once, and is read a
     $counts = $this->getJson(route('discussions.tokens', $later))->json();
     expect($this->tutor->counted[array_key_last($this->tutor->counted)]['system'])->toHaveCount(3);
 });
+
+test('each reply shows what it used: tokens, thinking and a rough energy estimate', function () {
+    $this->tutor->usage = ['input_tokens' => 100, 'output_tokens' => 2000, 'output_tokens_details' => ['thinking_tokens' => 1500],
+        'cache_read_input_tokens' => 40000, 'cache_creation_input_tokens' => 0,
+        'ibid' => ['model' => 'claude-sonnet-5-5', 'effort' => 'high', 'max_tokens' => 16000, 'stop_reason' => 'end_turn', 'ms' => 12300, 'text_chars' => 1000, 'visible_chars' => 800]];
+    $this->tutor->replies = [['answer' => 'It is what is explained (p. 686).', 'citations' => []]];
+    $this->actingAs($this->user);
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What is an explanandum?']);
+    $discussion = Discussion::sole();
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+
+    // 2,000 out + (100 × 2 + 40,000 × 0.10) / 10 = 2,420 output-token equivalents × 0.0005 Wh.
+    expect(App\Bas\Footprint::of($this->tutor->usage, 'claude-sonnet-5-5')['wh'])->toEqualWithDelta(1.21, 0.001);
+    $this->get(route('discussions.show', $discussion))
+        ->assertSee('2,000 tokens out · ≈ 1.2 Wh')->assertSee('1,500 of them (75%) were thinking')
+        ->assertSee('80% is the text you see')->assertSee('40,000 re-read from the cache')->assertSee('effort high, 12.3 s');
+    $this->get(route('about'))->assertSee('id="footprint"', false)->assertSee('0.0005 Wh');
+});
+
+test('a thread can be renamed by its owner, and an empty name restores the automatic one', function () {
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->actingAs($this->user);
+    start('hempel-1962', 'arguments');
+    $discussion = Discussion::sole();
+
+    $this->patchJson(route('discussions.rename', $discussion), ['title' => '  Laws   and explanation '])->assertOk()->assertJson(['title' => 'Laws and explanation']);
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Laws and explanation');
+    $this->get(route('discussions.show', $discussion))->assertSee('Laws and explanation')->assertSee('Rename this thread');
+    $this->patchJson(route('discussions.rename', $discussion), ['title' => ''])->assertJson(['title' => 'Quiz (conceptual)']);
+
+    $other = User::factory()->create();
+    $this->actingAs($other)->patchJson(route('discussions.rename', $discussion), ['title' => 'Mine'])->assertNotFound();
+});

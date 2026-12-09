@@ -18,6 +18,7 @@
                 @endif
                 @if (filled($turn->body))<div class="bas-prose bas-math bas-free-answer">{{ \App\Bas\Tutor::plain($turn->body) }}</div>@endif
                 @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
+                @include('discussions.usage')
             </div>
         </div>
     @endif

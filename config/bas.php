@@ -76,4 +76,14 @@ return [
     // texts_path (see readme).
     'readings_path' => resource_path('readings'),
     'texts_path' => env('BAS_TEXTS_PATH', resource_path('readings/texts')),
+
+    // A rough data-centre footprint for each reply (App\Bas\Footprint), shown
+    // under answers. Sources and method on the About page.
+    'footprint' => [
+        'wh_per_output_token' => 0.0005,
+        'wh_per_output_token_low' => 0.0001,
+        'wh_per_output_token_high' => 0.002,
+        'co2_g_per_wh' => 0.37,   // average US grid, about 0.37 kg CO2 per kWh
+        'water_ml_per_wh' => 1.08, // Google: 0.26 mL per 0.24 Wh Gemini prompt
+    ],
 ];

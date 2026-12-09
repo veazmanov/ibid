@@ -2,7 +2,7 @@
 @php($attached = $d->attached())
 <div class="bas-thread">
     <div>
-        <a href="{{ route('discussions.show', $d) }}">{{ $d->title() }}</a>
+        @if ($main ?? false)<a href="{{ route('discussions.show', $d) }}">{{ $d->title() }}</a>@else @include('partials.rename-thread', ['d' => $d, 'link' => true]) @endif
         <div class="bas-meta">
             @if ($main ?? false)@php($r = $d->reading()){{ $r?->author }} ({{ $r?->year }}) · @endif
             {{ $d->created_at->timezone('Europe/Amsterdam')->format('j M Y') }} · {{ $d->statusLabel() }}
