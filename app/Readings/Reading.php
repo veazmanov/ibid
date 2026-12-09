@@ -28,7 +28,16 @@ class Reading
         public readonly string $course = '',
         /** Every collection it is listed in, its own first: [['course' => ..., 'week' => ..., 'week_title' => ...]]. */
         public readonly array $listings = [],
+        public readonly ?Reference $reference = null,
     ) {}
+
+    /** The reference in a citation style (Reference::APA or ::CHICAGO), as HTML with italics. */
+    public function referenceHtml(string $style = Reference::APA): string
+    {
+        $text = $this->reference ? $this->reference->format($style) : $this->apa;
+
+        return preg_replace('/\*(.+?)\*/', '<em>$1</em>', e($text));
+    }
 
     /** @return list<string> the collections this reading is listed in */
     public function courses(): array
@@ -40,13 +49,13 @@ class Reading
     public function asListedIn(array $listing): self
     {
         return new self($this->slug, (int) $listing['week'], $listing['week_title'], $this->author, $this->title, $this->year,
-            $this->apa, $this->note, $this->path, $this->hidden, $listing['course'], $this->listings);
+            $this->apa, $this->note, $this->path, $this->hidden, $listing['course'], $this->listings, $this->reference);
     }
 
     /** The APA reference as HTML: escaped, with *asterisks* as italics. */
     public function apaHtml(): string
     {
-        return preg_replace('/\*(.+?)\*/', '<em>$1</em>', e($this->apa));
+        return $this->referenceHtml(Reference::APA);
     }
 
     /** The reference as plain text, folded for searching: no italics marks, no accents, lower case. */

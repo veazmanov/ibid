@@ -26,6 +26,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [ReadingController::class, 'index'])->name('home');
 
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
+    Route::put('/citation-style', [SettingsController::class, 'citationStyle'])->name('settings.citation-style');
     Route::put('/settings/api-key', [SettingsController::class, 'update'])->name('settings.api-key.update');
     Route::delete('/settings/api-key', [SettingsController::class, 'destroy'])->name('settings.api-key.destroy');
     Route::get('/settings/export.{format}', [AccountController::class, 'export'])->whereIn('format', ['json', 'md'])->name('account.export');

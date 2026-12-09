@@ -1,6 +1,11 @@
 <x-app-layout :title="$course['title']">
     @include('partials.breadcrumb', ['crumbs' => [route('home') => 'Courses', '' => $course['title']]])
-    <h1 class="bas-h1">{{ $course['name'] }}</h1>
+    @php($courseSlug = request()->route('course'))
+    @php($style = \App\Readings\Cite::style($courseSlug))
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+        <h1 class="bas-h1">{{ $course['name'] }}</h1>
+        @include('partials.cite-style', ['courseName' => $course['title']])
+    </div>
     @unless ($open)
         <div class="rp-flash mb-6">Unavailable. You can see this course's readings, but not start a chat.</div>
     @endunless
@@ -25,7 +30,7 @@
                 @foreach ($readings as $reading)
                     @php($clickable = $open && $reading->isAvailable())
                     <li class="bas-reading {{ $clickable ? 'is-clickable' : 'is-unavailable' }}" data-ref="{{ $reading->referenceForSearch() }}" x-show="matches($el.dataset.ref)">
-                        <div class="bas-ref">{!! $reading->apaHtml() !!}</div>
+                        <div class="bas-ref">{!! $reading->referenceHtml($style) !!}</div>
                         <div class="bas-reading-action">
                             @if (! $open)
                                 <span class="bas-meta">Unavailable</span>

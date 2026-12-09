@@ -6,7 +6,9 @@
     ]])
     @unless ($course['flat'] ?? false)<p class="bas-meta mb-2">Week {{ $reading->week }}: {{ $reading->weekTitle }}</p>@endunless
     <h1 class="bas-h1">{{ $reading->author }} ({{ $reading->year }}), <em>{{ $reading->title }}</em></h1>
-    <div class="bas-ref {{ $reading->note ? 'mb-2' : 'mb-6' }}">{!! $reading->apaHtml() !!} <span class="bas-meta">{{ $reading->pageRange() }}</span></div>
+    @php($style = \App\Readings\Cite::style($courseSlug))
+    <div class="bas-ref {{ $reading->note ? 'mb-2' : 'mb-6' }}">{!! $reading->referenceHtml($style) !!} <span class="bas-meta">{{ $reading->pageRange() }}</span>
+        <span class="ml-1">@include('partials.cite-style', ['courseName' => $course['title'] ?? $courseSlug])</span></div>
     @if ($reading->note)
         <p class="bas-meta mb-6">{{ $reading->note }}</p>
     @endif

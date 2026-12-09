@@ -32,6 +32,7 @@ class User extends Authenticatable
             'declined_at' => 'datetime',
             'anthropic_api_key' => 'encrypted',
             'server_spend_usd' => 'float',
+            'citation_styles' => 'array',
         ];
     }
 

@@ -958,3 +958,27 @@ test('a reading can be listed in several collections, keeping one set of threads
     app(\App\Readings\CourseAccess::class)->save(['pos-2' => 'hidden'], []);
     $this->get(route('readings.show', 'woody-2015'))->assertNotFound();
 });
+
+test('each reader picks APA 7 or Chicago 17 per collection; quotes and inline cites follow it', function () {
+    $this->tutor->replies = [['answer' => 'It is what is explained (p. 686), as against the explanans (Hempel, pp. 686–687).', 'citations' => [
+        ['page' => 'p. 686', 'quote' => 'Placeholder text for page 686', 'highlight' => 'page 686'],
+    ]]];
+    $this->actingAs($this->user);
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Hempel, C. G. (1998)')->assertSee('aria-pressed="true">APA 7', false);
+
+    $this->put(route('settings.citation-style'), ['course' => 'pos-2', 'style' => 'chicago'])->assertRedirect();
+    expect($this->user->fresh()->citation_styles)->toBe(['pos-2' => 'chicago']);
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Hempel, Carl G. “Two Basic Types')->assertSee('aria-pressed="true">Chicago 17', false);
+    $this->get(route('courses.show', 'pos-2'))->assertSee('“The Pragmatics of Explanation.”', false);
+    // Another collection keeps its own choice.
+    $this->get(route('courses.show', 'pos-2-essay'))->assertSee('Mach, E. (1898)');
+
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What is an explanandum?']);
+    $discussion = Discussion::sole();
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    $this->get(route('discussions.show', $discussion))
+        ->assertSee('(686), as against the explanans (Hempel, 686–687)', false)
+        ->assertSee('Hempel, 686', false)->assertDontSee('Hempel, p. 686', false);
+
+    $this->put(route('settings.citation-style'), ['course' => 'pos-2', 'style' => 'mla'])->assertSessionHasErrors('style');
+});

@@ -26,11 +26,12 @@ class ReadingLibrary
                 author: $r['author'],
                 title: $r['title'],
                 year: (string) $r['year'],
-                apa: $r['apa'],
+                apa: isset($r['ref']) ? (new Reference($r['ref']))->apa() : $r['apa'],
                 note: $r['note'] ?? null,
                 path: ($r['file'] ?? null) ? $this->textsPath.'/'.$r['file'] : null,
                 hidden: (bool) ($r['hidden'] ?? false),
                 // "also": further collections it is listed in, each with its own week.
+                reference: isset($r['ref']) ? new Reference($r['ref']) : null,
                 listings: [['course' => $r['course'], 'week' => $r['week'], 'week_title' => $r['week_title']], ...($r['also'] ?? [])],
             )]);
     }

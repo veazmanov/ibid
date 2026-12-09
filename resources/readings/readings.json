@@ -1,5 +1,5 @@
 {
-  "_about": "Courses, and their readings from https://notes.vjbe.net/4v5bf/ in syllabus order. 'apa' is an APA 7 reference (*asterisks* mark italics). 'file' is the page-numbered transcription made by tools/transcribe.py from the PDF in Zotero (zotero_item_id); null where there is no PDF yet. 'note' is shown to Bas alongside the text.",
+  "_about": "Courses, and their readings from https://notes.vjbe.net/4v5bf/ in syllabus order. 'ref' is the reference as data (see App\\Readings\\Reference), written out in APA 7 or Chicago 17 notes-bibliography; titles in sentence case, *asterisks* mark italics, 'full' given names are used by Chicago. 'file' is the page-numbered transcription made by tools/transcribe.py from the PDF in Zotero (zotero_item_id); null where there is no PDF yet. 'note' is shown to Bas alongside the text.",
   "courses": [
     {
       "slug": "pos-2",
@@ -32,10 +32,37 @@
       "author": "Hempel",
       "title": "Two Basic Types of Scientific Explanation",
       "year": "1962/1998",
-      "apa": "Hempel, C. G. (1998). Two basic types of scientific explanation. In M. Curd & J. A. Cover (Eds.), *Philosophy of science: The central issues* (pp. 685–694). W. W. Norton. (Original work published 1962)",
       "note": null,
       "file": "hempel-1962.txt",
-      "zotero_item_id": 861
+      "zotero_item_id": 861,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Hempel",
+            "given": "C. G.",
+            "full": "Carl G."
+          }
+        ],
+        "year": "1998",
+        "title": "Two basic types of scientific explanation",
+        "container": "Philosophy of science: The central issues",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "M.",
+            "family": "Curd",
+            "full": "Martin"
+          },
+          {
+            "given": "J. A.",
+            "family": "Cover"
+          }
+        ],
+        "pages": "685–694",
+        "publisher": "W. W. Norton",
+        "original": "1962"
+      }
     },
     {
       "slug": "van-fraassen-1977",
@@ -45,7 +72,6 @@
       "author": "van Fraassen",
       "title": "The Pragmatics of Explanation",
       "year": "1977",
-      "apa": "van Fraassen, B. C. (1977). The pragmatics of explanation. *American Philosophical Quarterly, 14*(2), 143–150.",
       "note": null,
       "file": "van-fraassen-1977.txt",
       "zotero_item_id": 863,
@@ -55,7 +81,23 @@
           "week": 1,
           "week_title": ""
         }
-      ]
+      ],
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "van Fraassen",
+            "given": "B. C.",
+            "full": "Bas C."
+          }
+        ],
+        "year": "1977",
+        "title": "The pragmatics of explanation",
+        "container": "American Philosophical Quarterly",
+        "volume": "14",
+        "issue": "2",
+        "pages": "143–150"
+      }
     },
     {
       "slug": "woodward-2003",
@@ -65,10 +107,24 @@
       "author": "Woodward",
       "title": "The Manipulability Conception of Causal Explanation",
       "year": "2003",
-      "apa": "Woodward, J. (2003). The manipulability conception of causal explanation. In *Making things happen: A theory of causal explanation* (pp. 9–24). Oxford University Press.",
       "note": null,
       "file": "woodward-2003.txt",
-      "zotero_item_id": 865
+      "zotero_item_id": 865,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Woodward",
+            "given": "J.",
+            "full": "James"
+          }
+        ],
+        "year": "2003",
+        "title": "The manipulability conception of causal explanation",
+        "container": "Making things happen: A theory of causal explanation",
+        "pages": "9–24",
+        "publisher": "Oxford University Press"
+      }
     },
     {
       "slug": "fagan-2024",
@@ -78,10 +134,38 @@
       "author": "Fagan",
       "title": "Moving Beyond Explanatory Monism",
       "year": "2024",
-      "apa": "Fagan, M. B. (2024). Moving beyond explanatory monism. In P. Illari & F. Russo (Eds.), *The Routledge handbook of causality and causal methods* (pp. 433–444). Routledge. https://doi.org/10.4324/9781003528937",
       "note": null,
       "file": "fagan-2024.txt",
-      "zotero_item_id": 867
+      "zotero_item_id": 867,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Fagan",
+            "given": "M. B.",
+            "full": "Melinda Bonnie"
+          }
+        ],
+        "year": "2024",
+        "title": "Moving beyond explanatory monism",
+        "container": "The Routledge handbook of causality and causal methods",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "P.",
+            "family": "Illari",
+            "full": "Phyllis"
+          },
+          {
+            "given": "F.",
+            "family": "Russo",
+            "full": "Federica"
+          }
+        ],
+        "pages": "433–444",
+        "publisher": "Routledge",
+        "url": "https://doi.org/10.4324/9781003528937"
+      }
     },
     {
       "slug": "roth-1989",
@@ -91,10 +175,25 @@
       "author": "Roth",
       "title": "How Narratives Explain",
       "year": "1989",
-      "apa": "Roth, P. A. (1989). How narratives explain. *Social Research, 56*(2), 449–478.",
       "note": "The endnotes are not included: they are at the back of the book, so their numbers have been left out of the text.",
       "file": "roth-1989.txt",
-      "zotero_item_id": 868
+      "zotero_item_id": 868,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Roth",
+            "given": "P. A.",
+            "full": "Paul A."
+          }
+        ],
+        "year": "1989",
+        "title": "How narratives explain",
+        "container": "Social Research",
+        "volume": "56",
+        "issue": "2",
+        "pages": "449–478"
+      }
     },
     {
       "slug": "woody-2015",
@@ -104,7 +203,6 @@
       "author": "Woody",
       "title": "Re-orienting Discussions of Scientific Explanation: A Functional Perspective",
       "year": "2015",
-      "apa": "Woody, A. I. (2015). Re-orienting discussions of scientific explanation: A functional perspective. *Studies in History and Philosophy of Science Part A, 52*, 79–87. https://doi.org/10.1016/j.shpsa.2015.03.005",
       "note": null,
       "file": "woody-2015.txt",
       "zotero_item_id": 869,
@@ -114,7 +212,23 @@
           "week": 1,
           "week_title": ""
         }
-      ]
+      ],
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Woody",
+            "given": "A. I.",
+            "full": "Andrea I."
+          }
+        ],
+        "year": "2015",
+        "title": "Re-orienting discussions of scientific explanation: A functional perspective",
+        "container": "Studies in History and Philosophy of Science Part A",
+        "volume": "52",
+        "pages": "79–87",
+        "url": "https://doi.org/10.1016/j.shpsa.2015.03.005"
+      }
     },
     {
       "slug": "ben-menahem-2018",
@@ -124,10 +238,25 @@
       "author": "Ben-Menahem",
       "title": "From Causal Relations to Causal Constraints",
       "year": "2018",
-      "apa": "Ben-Menahem, Y. (2018). From causal relations to causal constraints. In *Causation in science* (pp. 1–34). Princeton University Press. https://doi.org/10.23943/9781400889297",
       "note": null,
       "file": "ben-menahem-2018.txt",
-      "zotero_item_id": 870
+      "zotero_item_id": 870,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Ben-Menahem",
+            "given": "Y.",
+            "full": "Yemima"
+          }
+        ],
+        "year": "2018",
+        "title": "From causal relations to causal constraints",
+        "container": "Causation in science",
+        "pages": "1–34",
+        "publisher": "Princeton University Press",
+        "url": "https://doi.org/10.23943/9781400889297"
+      }
     },
     {
       "slug": "pearl-2001",
@@ -137,10 +266,38 @@
       "author": "Pearl",
       "title": "Bayesianism and Causality, or, Why I Am Only a Half-Bayesian",
       "year": "2001",
-      "apa": "Pearl, J. (2001). Bayesianism and causality, or, why I am only a half-Bayesian. In D. Corfield & J. Williamson (Eds.), *Foundations of Bayesianism* (pp. 19–36). Kluwer Academic Publishers. https://doi.org/10.1007/978-94-017-1586-7_2",
       "note": null,
       "file": "pearl-2001.txt",
-      "zotero_item_id": 872
+      "zotero_item_id": 872,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Pearl",
+            "given": "J.",
+            "full": "Judea"
+          }
+        ],
+        "year": "2001",
+        "title": "Bayesianism and causality, or, why I am only a half-Bayesian",
+        "container": "Foundations of Bayesianism",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "D.",
+            "family": "Corfield",
+            "full": "David"
+          },
+          {
+            "given": "J.",
+            "family": "Williamson",
+            "full": "Jon"
+          }
+        ],
+        "pages": "19–36",
+        "publisher": "Kluwer Academic Publishers",
+        "url": "https://doi.org/10.1007/978-94-017-1586-7_2"
+      }
     },
     {
       "slug": "maziarz-2024",
@@ -150,10 +307,38 @@
       "author": "Maziarz",
       "title": "The Plurality of Causal Pluralisms",
       "year": "2024",
-      "apa": "Maziarz, M. (2024). The plurality of causal pluralisms. In P. Illari & F. Russo (Eds.), *The Routledge handbook of causality and causal methods* (pp. 39–46). Routledge. https://doi.org/10.4324/9781003528937",
       "note": "Transcribed from the author's first draft, not the published chapter. Pages are cited as manuscript pages (ms. p. 1–16), which do not match the book's pagination.",
       "file": "maziarz-2024.txt",
-      "zotero_item_id": 873
+      "zotero_item_id": 873,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Maziarz",
+            "given": "M.",
+            "full": "Mariusz"
+          }
+        ],
+        "year": "2024",
+        "title": "The plurality of causal pluralisms",
+        "container": "The Routledge handbook of causality and causal methods",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "P.",
+            "family": "Illari",
+            "full": "Phyllis"
+          },
+          {
+            "given": "F.",
+            "family": "Russo",
+            "full": "Federica"
+          }
+        ],
+        "pages": "39–46",
+        "publisher": "Routledge",
+        "url": "https://doi.org/10.4324/9781003528937"
+      }
     },
     {
       "slug": "van-fraassen-1980",
@@ -163,7 +348,6 @@
       "author": "van Fraassen",
       "title": "Arguments Concerning Scientific Realism",
       "year": "1980/1998",
-      "apa": "van Fraassen, B. C. (1998). Arguments concerning scientific realism. In M. Curd & J. A. Cover (Eds.), *Philosophy of science: The central issues* (pp. 1064–1087). W. W. Norton. (Original work published 1980)",
       "note": "Transcribed from the reprint in Curd & Cover (1998), so page numbers refer to that volume, not to The Scientific Image (1980, pp. 6–40).",
       "file": "van-fraassen-1980.txt",
       "zotero_item_id": 1037,
@@ -173,7 +357,35 @@
           "week": 1,
           "week_title": ""
         }
-      ]
+      ],
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "van Fraassen",
+            "given": "B. C.",
+            "full": "Bas C."
+          }
+        ],
+        "year": "1998",
+        "title": "Arguments concerning scientific realism",
+        "container": "Philosophy of science: The central issues",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "M.",
+            "family": "Curd",
+            "full": "Martin"
+          },
+          {
+            "given": "J. A.",
+            "family": "Cover"
+          }
+        ],
+        "pages": "1064–1087",
+        "publisher": "W. W. Norton",
+        "original": "1980"
+      }
     },
     {
       "slug": "ladyman-2018",
@@ -183,10 +395,26 @@
       "author": "Ladyman",
       "title": "Scientific Realism Again",
       "year": "2018",
-      "apa": "Ladyman, J. (2018). Scientific realism again. *Spontaneous Generations: A Journal for the History and Philosophy of Science, 9*(1), 99–107. https://doi.org/10.4245/sponge.v9i1.29356",
       "note": null,
       "file": "ladyman-2018.txt",
-      "zotero_item_id": 876
+      "zotero_item_id": 876,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Ladyman",
+            "given": "J.",
+            "full": "James"
+          }
+        ],
+        "year": "2018",
+        "title": "Scientific realism again",
+        "container": "Spontaneous Generations: A Journal for the History and Philosophy of Science",
+        "volume": "9",
+        "issue": "1",
+        "pages": "99–107",
+        "url": "https://doi.org/10.4245/sponge.v9i1.29356"
+      }
     },
     {
       "slug": "ismael-2014",
@@ -196,11 +424,23 @@
       "author": "Ismael",
       "title": "Against Globalism About Laws",
       "year": "2014",
-      "apa": "Ismael, J. (2014). *Against globalism about laws* [Unpublished manuscript]. Revised as Causal content and global laws: Grounding modality in experimental practice, in I. F. Peschard & B. C. van Fraassen (Eds.), *The experimental side of modeling*, University of Minnesota Press, 2018.",
       "note": "Unpublished manuscript. Pages are cited as manuscript pages (ms. p. 1–28); the manuscript's endnotes (roman numerals) are on its last pages.",
       "file": "ismael-2014.txt",
       "zotero_item_id": 877,
-      "hidden": true
+      "hidden": true,
+      "ref": {
+        "type": "manuscript",
+        "authors": [
+          {
+            "family": "Ismael",
+            "given": "J.",
+            "full": "Jenann"
+          }
+        ],
+        "year": "2014",
+        "title": "Against globalism about laws",
+        "note": "Revised as Causal content and global laws: Grounding modality in experimental practice, in I. F. Peschard & B. C. van Fraassen (Eds.), *The experimental side of modeling*, University of Minnesota Press, 2018."
+      }
     },
     {
       "slug": "ismael-2018",
@@ -210,10 +450,37 @@
       "author": "Ismael",
       "title": "Causal Content and Global Laws",
       "year": "2018",
-      "apa": "Ismael, J. (2018). Causal content and global laws: Grounding modality in experimental practice. In I. F. Peschard & B. C. van Fraassen (Eds.), *The experimental side of modeling* (pp. 168–188). University of Minnesota Press.",
       "note": "Published version of the manuscript Against Globalism About Laws (2014). The endnotes are on pp. 183–186, the references on pp. 186–188.",
       "file": "ismael-2018.txt",
-      "zotero_item_id": 877
+      "zotero_item_id": 877,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Ismael",
+            "given": "J.",
+            "full": "Jenann"
+          }
+        ],
+        "year": "2018",
+        "title": "Causal content and global laws: Grounding modality in experimental practice",
+        "container": "The experimental side of modeling",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "I. F.",
+            "family": "Peschard",
+            "full": "Isabelle F."
+          },
+          {
+            "given": "B. C.",
+            "family": "van Fraassen",
+            "full": "Bas C."
+          }
+        ],
+        "pages": "168–188",
+        "publisher": "University of Minnesota Press"
+      }
     },
     {
       "slug": "gayon-2004",
@@ -223,10 +490,47 @@
       "author": "Gayon",
       "title": "Realism and Biological Knowledge",
       "year": "2004",
-      "apa": "Gayon, J. (2004). Realism and biological knowledge. In M. Carrier, J. Roggenhofer, G. Küppers, & P. Blanchard (Eds.), *Knowledge and the world: Challenges beyond the science wars* (pp. 171–190). Springer.",
       "note": null,
       "file": null,
-      "zotero_item_id": 879
+      "zotero_item_id": 879,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Gayon",
+            "given": "J.",
+            "full": "Jean"
+          }
+        ],
+        "year": "2004",
+        "title": "Realism and biological knowledge",
+        "container": "Knowledge and the world: Challenges beyond the science wars",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "M.",
+            "family": "Carrier",
+            "full": "Martin"
+          },
+          {
+            "given": "J.",
+            "family": "Roggenhofer",
+            "full": "Johannes"
+          },
+          {
+            "given": "G.",
+            "family": "Küppers",
+            "full": "Günter"
+          },
+          {
+            "given": "P.",
+            "family": "Blanchard",
+            "full": "Philippe"
+          }
+        ],
+        "pages": "171–190",
+        "publisher": "Springer"
+      }
     },
     {
       "slug": "spencer-2018",
@@ -236,10 +540,26 @@
       "author": "Spencer",
       "title": "Racial Realism I: Are Biological Races Real?",
       "year": "2018",
-      "apa": "Spencer, Q. (2018). Racial realism I: Are biological races real? *Philosophy Compass, 13*(1), Article e12468. https://doi.org/10.1111/phc3.12468",
       "note": null,
       "file": null,
-      "zotero_item_id": 880
+      "zotero_item_id": 880,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Spencer",
+            "given": "Q.",
+            "full": "Quayshawn"
+          }
+        ],
+        "year": "2018",
+        "title": "Racial realism I: Are biological races real?",
+        "container": "Philosophy Compass",
+        "volume": "13",
+        "issue": "1",
+        "article": "e12468",
+        "url": "https://doi.org/10.1111/phc3.12468"
+      }
     },
     {
       "slug": "msimang-2020",
@@ -249,10 +569,25 @@
       "author": "Msimang",
       "title": "Medicine, Anti-Realism and Ideology",
       "year": "2020",
-      "apa": "Msimang, P. M. (2020). Medicine, anti-realism and ideology: Variation in medical genetics does not show that race is biologically real. *SATS, 20*(2), 117–140. https://doi.org/10.1515/sats-2020-2003",
       "note": null,
       "file": null,
-      "zotero_item_id": 881
+      "zotero_item_id": 881,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Msimang",
+            "given": "P. M."
+          }
+        ],
+        "year": "2020",
+        "title": "Medicine, anti-realism and ideology: Variation in medical genetics does not show that race is biologically real",
+        "container": "SATS",
+        "volume": "20",
+        "issue": "2",
+        "pages": "117–140",
+        "url": "https://doi.org/10.1515/sats-2020-2003"
+      }
     },
     {
       "slug": "goldstein-1999",
@@ -262,10 +597,26 @@
       "author": "Goldstein",
       "title": "Emergence as a Construct: History and Issues",
       "year": "1999",
-      "apa": "Goldstein, J. (1999). Emergence as a construct: History and issues. *Emergence, 1*(1), 49–72. https://doi.org/10.1207/s15327000em0101_4",
       "note": null,
       "file": null,
-      "zotero_item_id": 882
+      "zotero_item_id": 882,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Goldstein",
+            "given": "J.",
+            "full": "Jeffrey"
+          }
+        ],
+        "year": "1999",
+        "title": "Emergence as a construct: History and issues",
+        "container": "Emergence",
+        "volume": "1",
+        "issue": "1",
+        "pages": "49–72",
+        "url": "https://doi.org/10.1207/s15327000em0101_4"
+      }
     },
     {
       "slug": "castellani-gerrits-2024a",
@@ -275,10 +626,30 @@
       "author": "Castellani & Gerrits",
       "title": "Origins of the Study of Social Complexity",
       "year": "2024a",
-      "apa": "Castellani, B., & Gerrits, L. (2024a). Origins of the study of social complexity. In *The atlas of social complexity* (pp. 16–34). Edward Elgar.",
       "note": null,
       "file": null,
-      "zotero_item_id": 883
+      "zotero_item_id": 883,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Castellani",
+            "given": "B.",
+            "full": "Brian"
+          },
+          {
+            "family": "Gerrits",
+            "given": "L.",
+            "full": "Lasse"
+          }
+        ],
+        "year": "2024",
+        "suffix": "a",
+        "title": "Origins of the study of social complexity",
+        "container": "The atlas of social complexity",
+        "pages": "16–34",
+        "publisher": "Edward Elgar"
+      }
     },
     {
       "slug": "castellani-gerrits-2024b",
@@ -288,10 +659,30 @@
       "author": "Castellani & Gerrits",
       "title": "Revisiting Complex Causality",
       "year": "2024b",
-      "apa": "Castellani, B., & Gerrits, L. (2024b). Revisiting complex causality. In *The atlas of social complexity* (pp. 399–415). Edward Elgar.",
       "note": null,
       "file": null,
-      "zotero_item_id": 885
+      "zotero_item_id": 885,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Castellani",
+            "given": "B.",
+            "full": "Brian"
+          },
+          {
+            "family": "Gerrits",
+            "given": "L.",
+            "full": "Lasse"
+          }
+        ],
+        "year": "2024",
+        "suffix": "b",
+        "title": "Revisiting complex causality",
+        "container": "The atlas of social complexity",
+        "pages": "399–415",
+        "publisher": "Edward Elgar"
+      }
     },
     {
       "slug": "nagel-1970",
@@ -301,10 +692,37 @@
       "author": "Nagel",
       "title": "Issues in the Logic of Reductive Explanations",
       "year": "1970",
-      "apa": "Nagel, E. (1970). Issues in the logic of reductive explanations. In H. E. Kiefer & M. K. Munitz (Eds.), *Mind, science, and history* (pp. 117–137). State University of New York Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": 887
+      "zotero_item_id": 887,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Nagel",
+            "given": "E.",
+            "full": "Ernest"
+          }
+        ],
+        "year": "1970",
+        "title": "Issues in the logic of reductive explanations",
+        "container": "Mind, science, and history",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "H. E.",
+            "family": "Kiefer",
+            "full": "Howard E."
+          },
+          {
+            "given": "M. K.",
+            "family": "Munitz",
+            "full": "Milton K."
+          }
+        ],
+        "pages": "117–137",
+        "publisher": "State University of New York Press"
+      }
     },
     {
       "slug": "powell-dupre-2009",
@@ -314,10 +732,31 @@
       "author": "Powell & Dupré",
       "title": "From Molecules to Systems: The Importance of Looking Both Ways",
       "year": "2009",
-      "apa": "Powell, A., & Dupré, J. (2009). From molecules to systems: The importance of looking both ways. *Studies in History and Philosophy of Biological and Biomedical Sciences, 40*(1), 54–64. https://doi.org/10.1016/j.shpsc.2008.12.007",
       "note": null,
       "file": null,
-      "zotero_item_id": 888
+      "zotero_item_id": 888,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Powell",
+            "given": "A.",
+            "full": "Alexander"
+          },
+          {
+            "family": "Dupré",
+            "given": "J.",
+            "full": "John"
+          }
+        ],
+        "year": "2009",
+        "title": "From molecules to systems: The importance of looking both ways",
+        "container": "Studies in History and Philosophy of Biological and Biomedical Sciences",
+        "volume": "40",
+        "issue": "1",
+        "pages": "54–64",
+        "url": "https://doi.org/10.1016/j.shpsc.2008.12.007"
+      }
     },
     {
       "slug": "dennett-1991",
@@ -327,10 +766,26 @@
       "author": "Dennett",
       "title": "Real Patterns",
       "year": "1991",
-      "apa": "Dennett, D. C. (1991). Real patterns. *The Journal of Philosophy, 88*(1), 27–51. https://doi.org/10.2307/2027085",
       "note": null,
       "file": null,
-      "zotero_item_id": 889
+      "zotero_item_id": 889,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Dennett",
+            "given": "D. C.",
+            "full": "Daniel C."
+          }
+        ],
+        "year": "1991",
+        "title": "Real patterns",
+        "container": "The Journal of Philosophy",
+        "volume": "88",
+        "issue": "1",
+        "pages": "27–51",
+        "url": "https://doi.org/10.2307/2027085"
+      }
     },
     {
       "slug": "secord-2024",
@@ -340,10 +795,25 @@
       "author": "Secord",
       "title": "Against Revolutions",
       "year": "2024",
-      "apa": "Secord, J. A. (2024). Against revolutions. *BJHS Themes, 9*, 17–37. https://doi.org/10.1017/bjt.2024.3",
       "note": null,
       "file": "secord-2024.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Secord",
+            "given": "J. A.",
+            "full": "James A."
+          }
+        ],
+        "year": "2024",
+        "title": "Against revolutions",
+        "container": "BJHS Themes",
+        "volume": "9",
+        "pages": "17–37",
+        "url": "https://doi.org/10.1017/bjt.2024.3"
+      }
     },
     {
       "slug": "cunningham-williams-1993",
@@ -353,10 +823,30 @@
       "author": "Cunningham & Williams",
       "title": "De-centring the 'Big Picture': The Origins of Modern Science and the Modern Origins of Science",
       "year": "1993",
-      "apa": "Cunningham, A., & Williams, P. (1993). De-centring the 'big picture': *The Origins of Modern Science* and the modern origins of science. *The British Journal for the History of Science, 26*(4), 407–432.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Cunningham",
+            "given": "A.",
+            "full": "Andrew"
+          },
+          {
+            "family": "Williams",
+            "given": "P.",
+            "full": "Perry"
+          }
+        ],
+        "year": "1993",
+        "title": "De-centring the 'big picture': *The Origins of Modern Science* and the modern origins of science",
+        "container": "The British Journal for the History of Science",
+        "volume": "26",
+        "issue": "4",
+        "pages": "407–432"
+      }
     },
     {
       "slug": "buchwald-feingold-2013",
@@ -366,10 +856,29 @@
       "author": "Buchwald & Feingold",
       "title": "Newtonian History",
       "year": "2013",
-      "apa": "Buchwald, J. Z., & Feingold, M. (2013). Newtonian history. In *Newton and the origin of civilization* (pp. 195–221). Princeton University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Buchwald",
+            "given": "J. Z.",
+            "full": "Jed Z."
+          },
+          {
+            "family": "Feingold",
+            "given": "M.",
+            "full": "Mordechai"
+          }
+        ],
+        "year": "2013",
+        "title": "Newtonian history",
+        "container": "Newton and the origin of civilization",
+        "pages": "195–221",
+        "publisher": "Princeton University Press"
+      }
     },
     {
       "slug": "guicciardini-2016",
@@ -379,10 +888,38 @@
       "author": "Guicciardini",
       "title": "A Brief Introduction to the Mathematical Work of Isaac Newton",
       "year": "2016",
-      "apa": "Guicciardini, N. (2016). A brief introduction to the mathematical work of Isaac Newton. In R. Iliffe & G. E. Smith (Eds.), *The Cambridge companion to Newton* (2nd ed., pp. 382–420). Cambridge University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Guicciardini",
+            "given": "N.",
+            "full": "Niccolò"
+          }
+        ],
+        "year": "2016",
+        "title": "A brief introduction to the mathematical work of Isaac Newton",
+        "container": "The Cambridge companion to Newton",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "R.",
+            "family": "Iliffe",
+            "full": "Rob"
+          },
+          {
+            "given": "G. E.",
+            "family": "Smith",
+            "full": "George E."
+          }
+        ],
+        "edition": "2nd",
+        "pages": "382–420",
+        "publisher": "Cambridge University Press"
+      }
     },
     {
       "slug": "levitin-mandelbrote-2019",
@@ -392,10 +929,42 @@
       "author": "Levitin & Mandelbrote",
       "title": "Becoming Heterodox in Seventeenth-Century Cambridge: The Case of Isaac Newton",
       "year": "2019",
-      "apa": "Levitin, D., & Mandelbrote, S. (2019). Becoming heterodox in seventeenth-century Cambridge: The case of Isaac Newton. In N. Hardy & D. Levitin (Eds.), *Confessionalisation and erudition in early modern Europe: An episode in the history of the humanities* (pp. 301–371). Oxford University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Levitin",
+            "given": "D.",
+            "full": "Dmitri"
+          },
+          {
+            "family": "Mandelbrote",
+            "given": "S.",
+            "full": "Scott"
+          }
+        ],
+        "year": "2019",
+        "title": "Becoming heterodox in seventeenth-century Cambridge: The case of Isaac Newton",
+        "container": "Confessionalisation and erudition in early modern Europe: An episode in the history of the humanities",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "N.",
+            "family": "Hardy",
+            "full": "Nicholas"
+          },
+          {
+            "given": "D.",
+            "family": "Levitin",
+            "full": "Dmitri"
+          }
+        ],
+        "pages": "301–371",
+        "publisher": "Oxford University Press"
+      }
     },
     {
       "slug": "mcguire-rattansi-1966",
@@ -405,10 +974,28 @@
       "author": "McGuire & Rattansi",
       "title": "Newton and the 'Pipes of Pan'",
       "year": "1966",
-      "apa": "McGuire, J. E., & Rattansi, P. M. (1966). Newton and the 'pipes of Pan'. *Notes and Records of the Royal Society of London, 21*(2), 108–143.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "McGuire",
+            "given": "J. E."
+          },
+          {
+            "family": "Rattansi",
+            "given": "P. M."
+          }
+        ],
+        "year": "1966",
+        "title": "Newton and the 'pipes of Pan'",
+        "container": "Notes and Records of the Royal Society of London",
+        "volume": "21",
+        "issue": "2",
+        "pages": "108–143"
+      }
     },
     {
       "slug": "newman-2019",
@@ -418,10 +1005,24 @@
       "author": "Newman",
       "title": "The Doves of Diana: First Attempts",
       "year": "2019",
-      "apa": "Newman, W. R. (2019). The doves of Diana: First attempts. In *Newton the alchemist: Science, enigma, and the quest for nature's \"secret fire\"* (pp. 181–208). Princeton University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Newman",
+            "given": "W. R.",
+            "full": "William R."
+          }
+        ],
+        "year": "2019",
+        "title": "The doves of Diana: First attempts",
+        "container": "Newton the alchemist: Science, enigma, and the quest for nature's \"secret fire\"",
+        "pages": "181–208",
+        "publisher": "Princeton University Press"
+      }
     },
     {
       "slug": "schaffer-1989",
@@ -431,10 +1032,42 @@
       "author": "Schaffer",
       "title": "Glass Works: Newton's Prisms and the Uses of Experiment",
       "year": "1989",
-      "apa": "Schaffer, S. (1989). Glass works: Newton's prisms and the uses of experiment. In D. Gooding, T. Pinch, & S. Schaffer (Eds.), *The uses of experiment* (pp. 67–104). Cambridge University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Schaffer",
+            "given": "S.",
+            "full": "Simon"
+          }
+        ],
+        "year": "1989",
+        "title": "Glass works: Newton's prisms and the uses of experiment",
+        "container": "The uses of experiment",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "D.",
+            "family": "Gooding",
+            "full": "David"
+          },
+          {
+            "given": "T.",
+            "family": "Pinch",
+            "full": "Trevor"
+          },
+          {
+            "given": "S.",
+            "family": "Schaffer",
+            "full": "Simon"
+          }
+        ],
+        "pages": "67–104",
+        "publisher": "Cambridge University Press"
+      }
     },
     {
       "slug": "schaffer-2009",
@@ -444,10 +1077,25 @@
       "author": "Schaffer",
       "title": "Newton on the Beach: The Information Order of Principia Mathematica",
       "year": "2009",
-      "apa": "Schaffer, S. (2009). Newton on the beach: The information order of *Principia Mathematica*. *History of Science, 47*(3), 243–276.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Schaffer",
+            "given": "S.",
+            "full": "Simon"
+          }
+        ],
+        "year": "2009",
+        "title": "Newton on the beach: The information order of *Principia Mathematica*",
+        "container": "History of Science",
+        "volume": "47",
+        "issue": "3",
+        "pages": "243–276"
+      }
     },
     {
       "slug": "shapin-1981",
@@ -457,10 +1105,25 @@
       "author": "Shapin",
       "title": "Of Gods and Kings: Natural Philosophy and Politics in the Leibniz-Clarke Disputes",
       "year": "1981",
-      "apa": "Shapin, S. (1981). Of gods and kings: Natural philosophy and politics in the Leibniz-Clarke disputes. *Isis, 72*(2), 187–215.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Shapin",
+            "given": "S.",
+            "full": "Steven"
+          }
+        ],
+        "year": "1981",
+        "title": "Of gods and kings: Natural philosophy and politics in the Leibniz-Clarke disputes",
+        "container": "Isis",
+        "volume": "72",
+        "issue": "2",
+        "pages": "187–215"
+      }
     },
     {
       "slug": "shapiro-2004",
@@ -470,10 +1133,25 @@
       "author": "Shapiro",
       "title": "Newton's \"Experimental Philosophy\"",
       "year": "2004",
-      "apa": "Shapiro, A. E. (2004). Newton's \"experimental philosophy\". *Early Science and Medicine, 9*(3), 185–217.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Shapiro",
+            "given": "A. E.",
+            "full": "Alan E."
+          }
+        ],
+        "year": "2004",
+        "title": "Newton's \"experimental philosophy\"",
+        "container": "Early Science and Medicine",
+        "volume": "9",
+        "issue": "3",
+        "pages": "185–217"
+      }
     },
     {
       "slug": "smith-2016",
@@ -483,10 +1161,38 @@
       "author": "Smith",
       "title": "The Methodology of the Principia",
       "year": "2016",
-      "apa": "Smith, G. E. (2016). The methodology of the *Principia*. In R. Iliffe & G. E. Smith (Eds.), *The Cambridge companion to Newton* (2nd ed., pp. 187–228). Cambridge University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Smith",
+            "given": "G. E.",
+            "full": "George E."
+          }
+        ],
+        "year": "2016",
+        "title": "The methodology of the *Principia*",
+        "container": "The Cambridge companion to Newton",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "R.",
+            "family": "Iliffe",
+            "full": "Rob"
+          },
+          {
+            "given": "G. E.",
+            "family": "Smith",
+            "full": "George E."
+          }
+        ],
+        "edition": "2nd",
+        "pages": "187–228",
+        "publisher": "Cambridge University Press"
+      }
     },
     {
       "slug": "alder-2002",
@@ -496,10 +1202,23 @@
       "author": "Alder",
       "title": "Prologue and A Calculating People",
       "year": "2002",
-      "apa": "Alder, K. (2002). *The measure of all things: The seven-year odyssey that transformed the world* (pp. 1–10, 132–168). Little, Brown.",
       "note": "The endnotes are not included: they are at the back of the book, so their numbers have been left out of the text.",
       "file": "alder-2002.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Alder",
+            "given": "K.",
+            "full": "Ken"
+          }
+        ],
+        "year": "2002",
+        "title": "The measure of all things: The seven-year odyssey that transformed the world",
+        "pages": "1–10, 132–168",
+        "publisher": "Little, Brown"
+      }
     },
     {
       "slug": "schiebinger-2004",
@@ -509,10 +1228,24 @@
       "author": "Schiebinger",
       "title": "Linguistic Imperialisms",
       "year": "2004",
-      "apa": "Schiebinger, L. (2004). Linguistic imperialisms. In *Plants and empire: Colonial bioprospecting in the Atlantic world* (pp. 194–225). Harvard University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Schiebinger",
+            "given": "L.",
+            "full": "Londa"
+          }
+        ],
+        "year": "2004",
+        "title": "Linguistic imperialisms",
+        "container": "Plants and empire: Colonial bioprospecting in the Atlantic world",
+        "pages": "194–225",
+        "publisher": "Harvard University Press"
+      }
     },
     {
       "slug": "eskildsen-2008",
@@ -522,10 +1255,26 @@
       "author": "Eskildsen",
       "title": "Leopold Ranke's Archival Turn: Location and Evidence in Modern Historiography",
       "year": "2008",
-      "apa": "Eskildsen, K. R. (2008). Leopold Ranke's archival turn: Location and evidence in modern historiography. *Modern Intellectual History, 5*(3), 425–453. https://doi.org/10.1017/S1479244308001753",
       "note": null,
       "file": "eskildsen-2008.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Eskildsen",
+            "given": "K. R.",
+            "full": "Kasper Risbjerg"
+          }
+        ],
+        "year": "2008",
+        "title": "Leopold Ranke's archival turn: Location and evidence in modern historiography",
+        "container": "Modern Intellectual History",
+        "volume": "5",
+        "issue": "3",
+        "pages": "425–453",
+        "url": "https://doi.org/10.1017/S1479244308001753"
+      }
     },
     {
       "slug": "trouillot-2015",
@@ -535,10 +1284,25 @@
       "author": "Trouillot",
       "title": "The Three Faces of Sans Souci: Glory and Silences in the Haitian Revolution",
       "year": "1995/2015",
-      "apa": "Trouillot, M.-R. (2015). The three faces of Sans Souci: Glory and silences in the Haitian Revolution. In *Silencing the past: Power and the production of history* (pp. 31–69). Beacon Press. (Original work published 1995)",
       "note": "The endnotes are not included: they are at the back of the book, so their numbers have been left out of the text.",
       "file": "trouillot-2015.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Trouillot",
+            "given": "M.-R.",
+            "full": "Michel-Rolph"
+          }
+        ],
+        "year": "2015",
+        "title": "The three faces of Sans Souci: Glory and silences in the Haitian Revolution",
+        "container": "Silencing the past: Power and the production of history",
+        "pages": "31–69",
+        "publisher": "Beacon Press",
+        "original": "1995"
+      }
     },
     {
       "slug": "grafton-1999",
@@ -548,10 +1312,25 @@
       "author": "Grafton",
       "title": "Epilogue: Some Concluding Footnotes",
       "year": "1997/1999",
-      "apa": "Grafton, A. (1999). Epilogue: Some concluding footnotes. In *The footnote: A curious history* (pp. 223–235). Harvard University Press. (Original work published 1997)",
       "note": null,
       "file": "grafton-1999.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Grafton",
+            "given": "A.",
+            "full": "Anthony"
+          }
+        ],
+        "year": "1999",
+        "title": "Epilogue: Some concluding footnotes",
+        "container": "The footnote: A curious history",
+        "pages": "223–235",
+        "publisher": "Harvard University Press",
+        "original": "1997"
+      }
     },
     {
       "slug": "said-2003",
@@ -561,10 +1340,24 @@
       "author": "Said",
       "title": "Introduction and Oriental Residence and Scholarship",
       "year": "1978/2003",
-      "apa": "Said, E. W. (2003). *Orientalism* (pp. 1–28, 149–166). Penguin. (Original work published 1978)",
       "note": "The endnotes are not included: they are at the back of the book, so their numbers have been left out of the text.",
       "file": "said-2003.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Said",
+            "given": "E. W.",
+            "full": "Edward W."
+          }
+        ],
+        "year": "2003",
+        "title": "Orientalism",
+        "pages": "1–28, 149–166",
+        "publisher": "Penguin",
+        "original": "1978"
+      }
     },
     {
       "slug": "malcolm-2024",
@@ -574,10 +1367,23 @@
       "author": "Malcolm",
       "title": "Diplomats, Renegades and Catamites; Prejudices; Ottoman Realities",
       "year": "2024",
-      "apa": "Malcolm, N. (2024). *Forbidden desire in early modern Europe: Male-male sexual relations, 1400–1750* (pp. 8–40). Oxford University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Malcolm",
+            "given": "N.",
+            "full": "Noel"
+          }
+        ],
+        "year": "2024",
+        "title": "Forbidden desire in early modern Europe: Male-male sexual relations, 1400–1750",
+        "pages": "8–40",
+        "publisher": "Oxford University Press"
+      }
     },
     {
       "slug": "raj-2007",
@@ -587,10 +1393,23 @@
       "author": "Raj",
       "title": "British Orientalism in the Early Nineteenth Century, and Relocations",
       "year": "2007",
-      "apa": "Raj, K. (2007). *Relocating modern science: Circulation and the construction of knowledge in South Asia and Europe, 1650–1900* (pp. 139–158, 223–234). Palgrave Macmillan.",
       "note": null,
       "file": "raj-2007.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Raj",
+            "given": "K.",
+            "full": "Kapil"
+          }
+        ],
+        "year": "2007",
+        "title": "Relocating modern science: Circulation and the construction of knowledge in South Asia and Europe, 1650–1900",
+        "pages": "139–158, 223–234",
+        "publisher": "Palgrave Macmillan"
+      }
     },
     {
       "slug": "marchand-2009",
@@ -600,10 +1419,23 @@
       "author": "Marchand",
       "title": "Introduction and The Lonely Orientalists",
       "year": "2009",
-      "apa": "Marchand, S. L. (2009). *German Orientalism in the age of empire: Religion, race, and scholarship* (pp. xvii–xxxiv, 102–123). Cambridge University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Marchand",
+            "given": "S. L.",
+            "full": "Suzanne L."
+          }
+        ],
+        "year": "2009",
+        "title": "German Orientalism in the age of empire: Religion, race, and scholarship",
+        "pages": "xvii–xxxiv, 102–123",
+        "publisher": "Cambridge University Press"
+      }
     },
     {
       "slug": "sivasundaram-2013",
@@ -613,10 +1445,23 @@
       "author": "Sivasundaram",
       "title": "Introduction and Sites",
       "year": "2013",
-      "apa": "Sivasundaram, S. (2013). *Islanded: Britain, Sri Lanka, and the bounds of an Indian Ocean colony* (pp. 3–27, 135–172). University of Chicago Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Sivasundaram",
+            "given": "S.",
+            "full": "Sujit"
+          }
+        ],
+        "year": "2013",
+        "title": "Islanded: Britain, Sri Lanka, and the bounds of an Indian Ocean colony",
+        "pages": "3–27, 135–172",
+        "publisher": "University of Chicago Press"
+      }
     },
     {
       "slug": "daston-galison-1992",
@@ -626,10 +1471,29 @@
       "author": "Daston & Galison",
       "title": "The Image of Objectivity",
       "year": "1992",
-      "apa": "Daston, L., & Galison, P. (1992). The image of objectivity. *Representations, 40*, 81–128.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Daston",
+            "given": "L.",
+            "full": "Lorraine"
+          },
+          {
+            "family": "Galison",
+            "given": "P.",
+            "full": "Peter"
+          }
+        ],
+        "year": "1992",
+        "title": "The image of objectivity",
+        "container": "Representations",
+        "volume": "40",
+        "pages": "81–128"
+      }
     },
     {
       "slug": "sponsel-2016",
@@ -639,10 +1503,26 @@
       "author": "Sponsel",
       "title": "An Amphibious Being: How Maritime Surveying Reshaped Darwin's Approach to Natural History",
       "year": "2016",
-      "apa": "Sponsel, A. (2016). An amphibious being: How maritime surveying reshaped Darwin's approach to natural history. *Isis, 107*(2), 254–281. https://doi.org/10.1086/687218",
       "note": null,
       "file": "sponsel-2016.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Sponsel",
+            "given": "A.",
+            "full": "Alistair"
+          }
+        ],
+        "year": "2016",
+        "title": "An amphibious being: How maritime surveying reshaped Darwin's approach to natural history",
+        "container": "Isis",
+        "volume": "107",
+        "issue": "2",
+        "pages": "254–281",
+        "url": "https://doi.org/10.1086/687218"
+      }
     },
     {
       "slug": "warwick-2003",
@@ -652,10 +1532,24 @@
       "author": "Warwick",
       "title": "Exercising the Student Body: Mathematics, Manliness, and Athleticism",
       "year": "2003",
-      "apa": "Warwick, A. (2003). Exercising the student body: Mathematics, manliness, and athleticism. In *Masters of theory: Cambridge and the rise of mathematical physics* (pp. 176–200). University of Chicago Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Warwick",
+            "given": "A.",
+            "full": "Andrew"
+          }
+        ],
+        "year": "2003",
+        "title": "Exercising the student body: Mathematics, manliness, and athleticism",
+        "container": "Masters of theory: Cambridge and the rise of mathematical physics",
+        "pages": "176–200",
+        "publisher": "University of Chicago Press"
+      }
     },
     {
       "slug": "ruberg-2016",
@@ -665,10 +1559,32 @@
       "author": "Ruberg",
       "title": "Body History",
       "year": "2016",
-      "apa": "Ruberg, W. (2016). Body history. In I. van der Tuin (Ed.), *Gender: Nature* (pp. 3–15). Macmillan Reference USA.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Ruberg",
+            "given": "W.",
+            "full": "Willemijn"
+          }
+        ],
+        "year": "2016",
+        "title": "Body history",
+        "container": "Gender: Nature",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "I.",
+            "family": "van der Tuin",
+            "full": "Iris"
+          }
+        ],
+        "pages": "3–15",
+        "publisher": "Macmillan Reference USA"
+      }
     },
     {
       "slug": "mak-2012",
@@ -678,10 +1594,23 @@
       "author": "Mak",
       "title": "Introduction and The Turn Inwards",
       "year": "2012",
-      "apa": "Mak, G. (2012). *Doubting sex: Inscriptions, bodies and selves in nineteenth-century hermaphrodite case histories* (pp. 1–16, 185–204). Manchester University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Mak",
+            "given": "G.",
+            "full": "Geertje"
+          }
+        ],
+        "year": "2012",
+        "title": "Doubting sex: Inscriptions, bodies and selves in nineteenth-century hermaphrodite case histories",
+        "pages": "1–16, 185–204",
+        "publisher": "Manchester University Press"
+      }
     },
     {
       "slug": "krafft-ebing-1894",
@@ -691,10 +1620,24 @@
       "author": "Krafft-Ebing",
       "title": "Psychopathia Sexualis (source text)",
       "year": "1894",
-      "apa": "Krafft-Ebing, R. von. (1894). *Psychopathia sexualis, with especial reference to contrary sexual instinct: A medico-legal study* (7th ed., pp. 202–215). F. A. Davis.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Krafft-Ebing",
+            "given": "R. von",
+            "full": "Richard von"
+          }
+        ],
+        "year": "1894",
+        "title": "Psychopathia sexualis, with especial reference to contrary sexual instinct: A medico-legal study",
+        "edition": "7th",
+        "pages": "202–215",
+        "publisher": "F. A. Davis"
+      }
     },
     {
       "slug": "weber-1946",
@@ -704,10 +1647,37 @@
       "author": "Weber",
       "title": "Science as a Vocation",
       "year": "1917/1946",
-      "apa": "Weber, M. (1946). Science as a vocation. In H. H. Gerth & C. W. Mills (Trans. & Eds.), *From Max Weber: Essays in sociology* (pp. 129–156). Oxford University Press. (Original work published 1919)",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Weber",
+            "given": "M.",
+            "full": "Max"
+          }
+        ],
+        "year": "1946",
+        "title": "Science as a vocation",
+        "container": "From Max Weber: Essays in sociology",
+        "editor_role": "translator-editor",
+        "editors": [
+          {
+            "given": "H. H.",
+            "family": "Gerth"
+          },
+          {
+            "given": "C. W.",
+            "family": "Mills",
+            "full": "C. Wright"
+          }
+        ],
+        "pages": "129–156",
+        "publisher": "Oxford University Press",
+        "original": "1919"
+      }
     },
     {
       "slug": "erickson-2013",
@@ -717,10 +1687,48 @@
       "author": "Erickson et al.",
       "title": "Introduction and Epilogue",
       "year": "2013",
-      "apa": "Erickson, P., Klein, J. L., Daston, L., Lemov, R., Sturm, T., & Gordin, M. D. (2013). *How reason almost lost its mind: The strange career of Cold War rationality* (pp. 1–26, 183–188). University of Chicago Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Erickson",
+            "given": "P.",
+            "full": "Paul"
+          },
+          {
+            "family": "Klein",
+            "given": "J. L.",
+            "full": "Judy L."
+          },
+          {
+            "family": "Daston",
+            "given": "L.",
+            "full": "Lorraine"
+          },
+          {
+            "family": "Lemov",
+            "given": "R.",
+            "full": "Rebecca"
+          },
+          {
+            "family": "Sturm",
+            "given": "T.",
+            "full": "Thomas"
+          },
+          {
+            "family": "Gordin",
+            "given": "M. D.",
+            "full": "Michael D."
+          }
+        ],
+        "year": "2013",
+        "title": "How reason almost lost its mind: The strange career of Cold War rationality",
+        "pages": "1–26, 183–188",
+        "publisher": "University of Chicago Press"
+      }
     },
     {
       "slug": "galison-1990",
@@ -730,10 +1738,25 @@
       "author": "Galison",
       "title": "Aufbau/Bauhaus: Logical Positivism and Architectural Modernism",
       "year": "1990",
-      "apa": "Galison, P. (1990). Aufbau/Bauhaus: Logical positivism and architectural modernism. *Critical Inquiry, 16*(4), 709–752.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Galison",
+            "given": "P.",
+            "full": "Peter"
+          }
+        ],
+        "year": "1990",
+        "title": "Aufbau/Bauhaus: Logical positivism and architectural modernism",
+        "container": "Critical Inquiry",
+        "volume": "16",
+        "issue": "4",
+        "pages": "709–752"
+      }
     },
     {
       "slug": "porter-1994",
@@ -743,10 +1766,32 @@
       "author": "Porter",
       "title": "The Death of the Object: Fin de Siècle Philosophy of Physics",
       "year": "1994",
-      "apa": "Porter, T. M. (1994). The death of the object: Fin de siècle philosophy of physics. In D. Ross (Ed.), *Modernist impulses in the human sciences, 1870–1930* (pp. 128–151). Johns Hopkins University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Porter",
+            "given": "T. M.",
+            "full": "Theodore M."
+          }
+        ],
+        "year": "1994",
+        "title": "The death of the object: Fin de siècle philosophy of physics",
+        "container": "Modernist impulses in the human sciences, 1870–1930",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "D.",
+            "family": "Ross",
+            "full": "Dorothy"
+          }
+        ],
+        "pages": "128–151",
+        "publisher": "Johns Hopkins University Press"
+      }
     },
     {
       "slug": "edgerton-2007",
@@ -756,10 +1801,23 @@
       "author": "Edgerton",
       "title": "Introduction, Time and Conclusion",
       "year": "2007",
-      "apa": "Edgerton, D. (2007). *The shock of the old: Technology and global history since 1900* (pp. i–xviii, 28–51, 206–212). Oxford University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Edgerton",
+            "given": "D.",
+            "full": "David"
+          }
+        ],
+        "year": "2007",
+        "title": "The shock of the old: Technology and global history since 1900",
+        "pages": "i–xviii, 28–51, 206–212",
+        "publisher": "Oxford University Press"
+      }
     },
     {
       "slug": "lei-2014",
@@ -769,10 +1827,23 @@
       "author": "Lei",
       "title": "Introduction and Imagining the Relationship between Chinese Medicine and Western Medicine",
       "year": "2014",
-      "apa": "Lei, S. H. (2014). *Neither donkey nor horse: Medicine in the struggle over China's modernity* (pp. 1–19, 69–96). University of Chicago Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "book",
+        "authors": [
+          {
+            "family": "Lei",
+            "given": "S. H.",
+            "full": "Sean Hsiang-lin"
+          }
+        ],
+        "year": "2014",
+        "title": "Neither donkey nor horse: Medicine in the struggle over China's modernity",
+        "pages": "1–19, 69–96",
+        "publisher": "University of Chicago Press"
+      }
     },
     {
       "slug": "kojevnikov-2008",
@@ -782,10 +1853,25 @@
       "author": "Kojevnikov",
       "title": "The Phenomenon of Soviet Science",
       "year": "2008",
-      "apa": "Kojevnikov, A. (2008). The phenomenon of Soviet science. *Osiris, 23*(1), 115–135.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Kojevnikov",
+            "given": "A.",
+            "full": "Alexei"
+          }
+        ],
+        "year": "2008",
+        "title": "The phenomenon of Soviet science",
+        "container": "Osiris",
+        "volume": "23",
+        "issue": "1",
+        "pages": "115–135"
+      }
     },
     {
       "slug": "mendelsohn-1994",
@@ -795,10 +1881,42 @@
       "author": "Mendelsohn",
       "title": "The Politics of Pessimism: Science and Technology circa 1968",
       "year": "1994",
-      "apa": "Mendelsohn, E. (1994). The politics of pessimism: Science and technology circa 1968. In Y. Ezrahi, E. Mendelsohn, & H. Segal (Eds.), *Technology, pessimism, and postmodernism* (pp. 151–174). Kluwer.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Mendelsohn",
+            "given": "E.",
+            "full": "Everett"
+          }
+        ],
+        "year": "1994",
+        "title": "The politics of pessimism: Science and technology circa 1968",
+        "container": "Technology, pessimism, and postmodernism",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "Y.",
+            "family": "Ezrahi",
+            "full": "Yaron"
+          },
+          {
+            "given": "E.",
+            "family": "Mendelsohn",
+            "full": "Everett"
+          },
+          {
+            "given": "H.",
+            "family": "Segal",
+            "full": "Howard"
+          }
+        ],
+        "pages": "151–174",
+        "publisher": "Kluwer"
+      }
     },
     {
       "slug": "kaiser-mccray-2016",
@@ -808,10 +1926,43 @@
       "author": "Kaiser & McCray",
       "title": "Introduction",
       "year": "2016",
-      "apa": "Kaiser, D., & McCray, W. P. (2016). Introduction. In D. Kaiser & W. P. McCray (Eds.), *Groovy science: Knowledge, innovation, and American counterculture* (pp. 1–10). University of Chicago Press. https://doi.org/10.7208/chicago/9780226373072.003.0014",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Kaiser",
+            "given": "D.",
+            "full": "David"
+          },
+          {
+            "family": "McCray",
+            "given": "W. P.",
+            "full": "W. Patrick"
+          }
+        ],
+        "year": "2016",
+        "title": "Introduction",
+        "container": "Groovy science: Knowledge, innovation, and American counterculture",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "D.",
+            "family": "Kaiser",
+            "full": "David"
+          },
+          {
+            "given": "W. P.",
+            "family": "McCray",
+            "full": "W. Patrick"
+          }
+        ],
+        "pages": "1–10",
+        "publisher": "University of Chicago Press",
+        "url": "https://doi.org/10.7208/chicago/9780226373072.003.0014"
+      }
     },
     {
       "slug": "proctor-2008",
@@ -821,10 +1972,37 @@
       "author": "Proctor",
       "title": "Agnotology: A Missing Term to Describe the Cultural Production of Ignorance (and Its Study)",
       "year": "2008",
-      "apa": "Proctor, R. N. (2008). Agnotology: A missing term to describe the cultural production of ignorance (and its study). In R. N. Proctor & L. Schiebinger (Eds.), *Agnotology: The making and unmaking of ignorance* (pp. 1–33). Stanford University Press.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Proctor",
+            "given": "R. N.",
+            "full": "Robert N."
+          }
+        ],
+        "year": "2008",
+        "title": "Agnotology: A missing term to describe the cultural production of ignorance (and its study)",
+        "container": "Agnotology: The making and unmaking of ignorance",
+        "editor_role": "editor",
+        "editors": [
+          {
+            "given": "R. N.",
+            "family": "Proctor",
+            "full": "Robert N."
+          },
+          {
+            "given": "L.",
+            "family": "Schiebinger",
+            "full": "Londa"
+          }
+        ],
+        "pages": "1–33",
+        "publisher": "Stanford University Press"
+      }
     },
     {
       "slug": "galison-2004",
@@ -834,10 +2012,25 @@
       "author": "Galison",
       "title": "Removing Knowledge",
       "year": "2004",
-      "apa": "Galison, P. (2004). Removing knowledge. *Critical Inquiry, 31*(1), 229–243.",
       "note": null,
       "file": null,
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Galison",
+            "given": "P.",
+            "full": "Peter"
+          }
+        ],
+        "year": "2004",
+        "title": "Removing knowledge",
+        "container": "Critical Inquiry",
+        "volume": "31",
+        "issue": "1",
+        "pages": "229–243"
+      }
     },
     {
       "slug": "mach-1898",
@@ -847,10 +2040,33 @@
       "author": "Mach",
       "title": "The Economical Nature of Physical Inquiry",
       "year": "1898",
-      "apa": "Mach, E. (1898). The economical nature of physical inquiry. In *Popular scientific lectures* (T. J. McCormack, Trans.; 3rd ed., pp. 186–213). Open Court. (Original work published 1882)",
       "note": "Address delivered before the anniversary meeting of the Imperial Academy of Sciences, Vienna, 25 May 1882.",
       "file": "mach-1898.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Mach",
+            "given": "E.",
+            "full": "Ernst"
+          }
+        ],
+        "year": "1898",
+        "title": "The economical nature of physical inquiry",
+        "container": "Popular scientific lectures",
+        "translators": [
+          {
+            "given": "T. J.",
+            "family": "McCormack",
+            "full": "Thomas J."
+          }
+        ],
+        "edition": "3rd",
+        "pages": "186–213",
+        "publisher": "Open Court",
+        "original": "1882"
+      }
     },
     {
       "slug": "hume-1748",
@@ -860,10 +2076,23 @@
       "author": "Hume",
       "title": "Sceptical Doubts concerning the Operations of the Understanding; Sceptical Solution of these Doubts",
       "year": "1748",
-      "apa": "Hume, D. (1748). Sceptical doubts concerning the operations of the understanding; Sceptical solution of these doubts. In *An enquiry concerning human understanding* (Sections IV–V, §§ 20–45).",
       "note": "Sections IV and V. Cited by numbered paragraph (§ 20–§ 45), not by page.",
       "file": "hume-1748.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Hume",
+            "given": "D.",
+            "full": "David"
+          }
+        ],
+        "year": "1748",
+        "title": "Sceptical doubts concerning the operations of the understanding; Sceptical solution of these doubts",
+        "container": "An enquiry concerning human understanding",
+        "section": "Sections IV–V, §§ 20–45"
+      }
     },
     {
       "slug": "wheeler-2018",
@@ -873,10 +2102,25 @@
       "author": "Wheeler",
       "title": "The Algorithmic Theory of Laws",
       "year": "2018",
-      "apa": "Wheeler, B. (2018). The algorithmic theory of laws. In *Idealization and the laws of nature* (pp. 79–109). Springer. https://doi.org/10.1007/978-3-319-99564-9_4",
       "note": "Chapter 4 of Idealization and the Laws of Nature (SpringerBriefs in Philosophy). Displayed formulas are written in TeX. The chapter's references run over pp. 108–109.",
       "file": "wheeler-2018.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Wheeler",
+            "given": "B.",
+            "full": "Billy"
+          }
+        ],
+        "year": "2018",
+        "title": "The algorithmic theory of laws",
+        "container": "Idealization and the laws of nature",
+        "pages": "79–109",
+        "publisher": "Springer",
+        "url": "https://doi.org/10.1007/978-3-319-99564-9_4"
+      }
     },
     {
       "slug": "hanson-1958",
@@ -886,10 +2130,24 @@
       "author": "Hanson",
       "title": "Observation",
       "year": "1958",
-      "apa": "Hanson, N. R. (1958). Observation. In *Patterns of discovery: An inquiry into the conceptual foundations of science* (pp. 4–30). Cambridge University Press.",
       "note": "Chapter I of Patterns of Discovery, OCR'd from a scan. The chapter's notes are not included, so their calls are left out. Figures are described in square brackets.",
       "file": "hanson-1958.txt",
-      "zotero_item_id": null
+      "zotero_item_id": null,
+      "ref": {
+        "type": "chapter",
+        "authors": [
+          {
+            "family": "Hanson",
+            "given": "N. R.",
+            "full": "Norwood Russell"
+          }
+        ],
+        "year": "1958",
+        "title": "Observation",
+        "container": "Patterns of discovery: An inquiry into the conceptual foundations of science",
+        "pages": "4–30",
+        "publisher": "Cambridge University Press"
+      }
     }
   ]
 }

@@ -1,4 +1,5 @@
 {{-- Block quotations from the text, with the words that carry the point highlighted. --}}
+@php($citeStyle = \App\Readings\Cite::forDiscussion($discussion ?? null))
 @foreach ($citations ?? [] as $c)
     @php($hl = $c['highlight'] ?? '')
     {{-- With a second reading attached, each quotation says whose it is. --}}
@@ -8,7 +9,7 @@
     <figure class="bas-quote {{ $c['verified'] ? '' : 'is-unverified' }}">
         <blockquote class="bas-math">@if ($at !== false){{ mb_substr($c['quote'], 0, $at) }}<mark>{{ mb_substr($c['quote'], $at, mb_strlen($hl)) }}</mark>{{ mb_substr($c['quote'], $at + mb_strlen($hl)) }}@else{{ $c['quote'] }}@endif</blockquote>
         <figcaption>
-            {{ $cAuthor ?? '' }}{{ isset($cAuthor) ? ', ' : '' }}@if (! empty($cSlug) && auth()->user()?->isAdmin())<a href="{{ route('readings.text', $cSlug) }}#{{ \Illuminate\Support\Str::slug(preg_replace('/–.*$/u', '', str_replace('pp.', 'p.', $c['page']))) }}" title="Open the transcription at this page (only you can see it)">{{ $c['page'] }}</a>@else{{ $c['page'] }}@endif
+            {{ $cAuthor ?? '' }}{{ isset($cAuthor) ? ', ' : '' }}@if (! empty($cSlug) && auth()->user()?->isAdmin())<a href="{{ route('readings.text', $cSlug) }}#{{ \Illuminate\Support\Str::slug(preg_replace('/–.*$/u', '', str_replace('pp.', 'p.', $c['page']))) }}" title="Open the transcription at this page (only you can see it)">{{ \App\Readings\Cite::page($c['page'], $citeStyle) }}</a>@else{{ \App\Readings\Cite::page($c['page'], $citeStyle) }}@endif
             @unless ($c['verified'])
                 <span class="bas-cite-flag" title="This passage could not be found in the transcription; check it against the text.">not found in text</span>
             @endunless
