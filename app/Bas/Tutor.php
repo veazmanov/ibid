@@ -631,7 +631,7 @@ class Tutor
             'items' => [
                 'type' => 'object',
                 'properties' => [
-                    'page' => ['type' => 'string', 'description' => 'The page label exactly as in the text, e.g. "p. 687" or "ms. p. 4".'],
+                    'page' => ['type' => 'string', 'description' => 'The page label exactly as in the text, e.g. "p. 687", "ms. p. 4" or "§ 23".'],
                     'quote' => ['type' => 'string', 'description' => 'A passage of at least three lines (two to five sentences, roughly 40 to 120 words) copied exactly from that page, enough to read the point in its context.'],
                     'highlight' => ['type' => 'string', 'description' => 'The words in the passage that carry the point, copied exactly from within `quote` (a phrase or one sentence). Shown highlighted.'],
                 ] + ($slugs ? ['reading' => ['type' => 'string', 'enum' => $slugs, 'description' => 'Which reading the passage comes from.']] : []),

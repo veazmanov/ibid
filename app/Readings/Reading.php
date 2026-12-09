@@ -96,7 +96,7 @@ class Reading
             return '';
         }
 
-        return $labels[0].'–'.preg_replace('/^(ms\. )?p\. /', '', end($labels));
+        return $labels[0].'–'.preg_replace('/^((ms\. )?p\. |§ )/u', '', end($labels));
     }
 
     /** The whole text as it is given to the model, one tag per page. */
