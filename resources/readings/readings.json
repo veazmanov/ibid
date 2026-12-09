@@ -13,6 +13,12 @@
       "name": "History of Knowledge II",
       "url": "https://drive.vjbe.net/2026-11-04-history-of-knowledge-ii-2026-27.pdf",
       "restricted": true
+    },
+    {
+      "slug": "pos-2-essay",
+      "title": "POSII essay",
+      "name": "Philosophy of Science II: essay",
+      "hidden": true
     }
   ],
   "readings": [
@@ -808,6 +814,19 @@
       "apa": "Galison, P. (2004). Removing knowledge. *Critical Inquiry, 31*(1), 229–243.",
       "note": null,
       "file": null,
+      "zotero_item_id": null
+    },
+    {
+      "slug": "mach-1898",
+      "course": "pos-2-essay",
+      "week": 1,
+      "week_title": "Sources",
+      "author": "Mach",
+      "title": "The Economical Nature of Physical Inquiry",
+      "year": "1898",
+      "apa": "Mach, E. (1898). The economical nature of physical inquiry. In *Popular scientific lectures* (T. J. McCormack, Trans.; 3rd ed., pp. 186–213). Open Court. (Original work published 1882)",
+      "note": "Address delivered before the anniversary meeting of the Imperial Academy of Sciences, Vienna, 25 May 1882.",
+      "file": "mach-1898.txt",
       "zotero_item_id": null
     }
   ]

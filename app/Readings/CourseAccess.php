@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  *  - listed: shown to everyone, but greyed out except for listed people;
  *  - hidden: invisible except to listed people.
  * Admins can always use everything. Without a saved mode a collection
- * follows readings.json ("restricted" means listed).
+ * follows readings.json ("restricted" means listed, "hidden" hidden).
  */
 class CourseAccess
 {
@@ -36,7 +36,11 @@ class CourseAccess
     {
         $this->modes ??= DB::table('course_modes')->pluck('mode', 'course')->all();
 
-        return $this->modes[$slug] ?? (($course['restricted'] ?? false) ? self::LISTED : self::EVERYONE);
+        return $this->modes[$slug] ?? match (true) {
+            (bool) ($course['hidden'] ?? false) => self::HIDDEN,
+            (bool) ($course['restricted'] ?? false) => self::LISTED,
+            default => self::EVERYONE,
+        };
     }
 
     /** @return array<string, list<string>> course => emails */
