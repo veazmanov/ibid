@@ -10,7 +10,10 @@
     </div>
     @if ($sideReading)
         @php($chats = auth()->user()->discussions()->with('turns')->where('reading_slug', $slug)->latest('id')->get())
-        <a href="{{ route('readings.show', $slug) }}" class="bas-sidebar-all">{{ $sideReading->author }} ({{ $sideReading->year }}): new thread</a>
+        <div class="bas-sidebar-new">
+            <a href="{{ route('readings.show', $slug) }}" class="rp-btn rp-btn-solid bas-new-thread"><span aria-hidden="true">+</span> New</a>
+            <span class="bas-meta">on {{ $sideReading->author }} ({{ $sideReading->year }})</span>
+        </div>
         @if ($chats->isEmpty())
             <p class="bas-meta px-3">No threads on this reading yet.</p>
         @else

@@ -962,3 +962,6 @@
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .bas-attach-list button > .bas-meta { white-space: nowrap; }
 .bas-chip-inline { display: inline-flex; vertical-align: -1px; color: var(--ink-soft); }
+.bas-sidebar-new { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.bas-new-thread { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+.bas-new-thread span { font-size: 18px; line-height: 1; }

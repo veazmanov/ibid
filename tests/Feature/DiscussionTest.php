@@ -477,7 +477,7 @@ test('the sidebar lists the reading\'s threads, and an ended chat with no answer
         $this->get($url)->assertSee('bas-sidebar', false)->assertSee('Collections')->assertSee('POS II');
     }
     foreach ([route('readings.show', 'hempel-1962'), route('discussions.show', $discussion)] as $url) {
-        $this->get($url)->assertSee('Threads')->assertSee('Hempel (1962/1998): new thread')->assertSee('Quiz (conceptual)');
+        $this->get($url)->assertSee('Threads')->assertSee('bas-new-thread', false)->assertSee('on Hempel (1962/1998)')->assertSee('Quiz (conceptual)');
     }
     $this->get(route('discussions.show', $discussion))->assertSee('is-current', false);
     $this->get(route('readings.show', 'hempel-1962'))->assertSee('finished')->assertDontSee('0 of 0 right');
