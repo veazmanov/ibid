@@ -965,3 +965,10 @@
 .bas-sidebar-new { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
 .bas-new-thread { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
 .bas-new-thread span { font-size: 18px; line-height: 1; }
+
+/* Cards that open as a whole: an overlay link; real links inside stay clickable above it. */
+.bas-reading.is-clickable { position: relative; cursor: pointer; transition: border-color 0.15s; }
+.bas-reading.is-clickable:hover { border-color: var(--ink-soft); }
+.bas-card-link { position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
+.bas-card-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.bas-reading.is-clickable .bas-ref a { position: relative; z-index: 2; }

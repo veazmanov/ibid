@@ -14,14 +14,15 @@
         @foreach ($courses as $slug => $course)
             @php($readings = $course['weeks']->flatten(1))
             @php($open = auth()->user()->canReadCourse($course, $slug))
-            <li class="bas-reading {{ $open ? '' : 'is-unavailable' }}">
+            <li class="bas-reading is-clickable {{ $open ? '' : 'is-unavailable' }}">
                 <div class="bas-ref" style="padding-left: 0; text-indent: 0;">
                     <a href="{{ route('courses.show', $slug) }}" class="font-semibold" style="color: var(--ink);">{{ $course['title'] }}</a>
                     <span class="bas-meta">{{ $course['name'] }}</span>
                     <div class="bas-meta">{{ $readings->count() }} readings over {{ $course['weeks']->count() }} weeks, {{ $readings->filter->isAvailable()->count() }} ready to discuss{{ $open ? '' : ' · Unavailable' }}</div>
                 </div>
                 <div class="bas-reading-action">
-                    <a class="rp-btn rp-btn-solid" href="{{ route('courses.show', $slug) }}">Readings</a>
+                    <a class="bas-card-link" href="{{ route('courses.show', $slug) }}" aria-label="Open {{ $course['title'] }}"></a>
+                    <span class="bas-meta">›</span>
                 </div>
             </li>
         @endforeach

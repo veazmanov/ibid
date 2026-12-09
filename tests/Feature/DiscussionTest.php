@@ -48,7 +48,7 @@ test('old discussion links redirect to chats', function () {
     $this->get('/discussions/7')->assertRedirect('/chats/7');
 });
 
-test('the home page lists the courses; a course page lists its readings by week, each with a Start chat button', function () {
+test('the home page lists the courses; a course page lists its readings by week, each card opening its reading', function () {
     $this->actingAs($this->user)->get('/')
         ->assertOk()
         ->assertSee('Courses')->assertSee('POS II')
@@ -59,7 +59,7 @@ test('the home page lists the courses; a course page lists its readings by week,
         ->assertSee('Courses')->assertSee('Philosophy of Science II')
         ->assertSee('Week 1: Explanation')
         ->assertSee('Two basic types of scientific explanation')
-        ->assertSee('Start chat')->assertSee(route('readings.show', 'hempel-1962'))
+        ->assertDontSee('Start chat')->assertSee('bas-card-link', false)->assertSee(route('readings.show', 'hempel-1962'))
         ->assertSee('Real patterns')
         ->assertSee('No transcription yet');
 

@@ -4,7 +4,7 @@
     @unless ($open)
         <div class="rp-flash mb-6">Unavailable. You can see this course's readings, but not start a chat.</div>
     @endunless
-    <p class="bas-lede">Pick a reading and start a chat. <strong>Terms</strong> checks that you've got the author's key words the way the author uses them; <strong>Arguments</strong> walks through what the author is doing, step by step; in a <strong>Free discussion</strong> you ask Ibid about the text. Every answer points you to the page.</p>
+    <p class="bas-lede">Pick a reading to find a passage, ask a question, or take a quiz on its key terms or main arguments. Every answer points you to the page.</p>
 
     {{-- Search the references (author, year, title, journal), not the texts. Filters as you type; without JavaScript the form reloads the page. --}}
     <div x-data="basRefSearch(@js($query))">
@@ -23,14 +23,16 @@
             <h3 class="bas-h2">Week {{ $week }}: {{ $readings->first()->weekTitle }}</h3>
             <ul class="space-y-3">
                 @foreach ($readings as $reading)
-                    <li class="bas-reading {{ $open && $reading->isAvailable() ? '' : 'is-unavailable' }}" data-ref="{{ $reading->referenceForSearch() }}" x-show="matches($el.dataset.ref)">
+                    @php($clickable = $open && $reading->isAvailable())
+                    <li class="bas-reading {{ $clickable ? 'is-clickable' : 'is-unavailable' }}" data-ref="{{ $reading->referenceForSearch() }}" x-show="matches($el.dataset.ref)">
                         <div class="bas-ref">{!! $reading->apaHtml() !!}</div>
                         <div class="bas-reading-action">
                             @if (! $open)
                                 <span class="bas-meta">Unavailable</span>
                             @elseif ($reading->isAvailable())
-                                <a class="rp-btn rp-btn-solid" href="{{ route('readings.show', $reading->slug) }}">Start chat</a>
-                                <span class="bas-meta">{{ $reading->pageRange() }}</span>
+                                {{-- The whole card opens the reading. --}}
+                                <a class="bas-card-link" href="{{ route('readings.show', $reading->slug) }}" aria-label="Open {{ $reading->author }} ({{ $reading->year }})"></a>
+                                <span class="bas-meta">{{ $reading->pageRange() }} ›</span>
                             @else
                                 <span class="bas-meta">No transcription yet</span>
                             @endif
