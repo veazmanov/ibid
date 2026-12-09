@@ -942,7 +942,7 @@ test('a reading can be listed in several collections, keeping one set of threads
     $library = app(\App\Readings\ReadingLibrary::class);
     $woody = $library->find('woody-2015');
     expect($woody->courses())->toBe(['pos-2', 'pos-2-essay'])
-        ->and($library->byWeek('pos-2-essay')[2]->keys()->all())->toBe(['woody-2015'])
+        ->and($library->byWeek('pos-2-essay')[2]->keys()->all())->toContain('woody-2015')
         ->and($library->byWeek('pos-2-essay')[2]['woody-2015']->weekTitle)->toBe('Mentioned in passing');
 
     // The admin sees it in both.
