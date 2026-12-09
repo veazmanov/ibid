@@ -57,6 +57,8 @@ class ReadingLibrary
                 'url' => $c['url'] ?? null,
                 'restricted' => (bool) ($c['restricted'] ?? false),
                 'hidden' => (bool) ($c['hidden'] ?? false),
+                // "flat": one list, no week headings (an essay's sources).
+                'flat' => (bool) ($c['flat'] ?? false),
                 'weeks' => $this->byWeek($c['slug']),
             ]])
             ->filter(fn (array $c) => $c['weeks']->isNotEmpty());

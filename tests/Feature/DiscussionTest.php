@@ -942,11 +942,11 @@ test('a reading can be listed in several collections, keeping one set of threads
     $library = app(\App\Readings\ReadingLibrary::class);
     $woody = $library->find('woody-2015');
     expect($woody->courses())->toBe(['pos-2', 'pos-2-essay'])
-        ->and($library->byWeek('pos-2-essay')[2]->keys()->all())->toContain('woody-2015')
-        ->and($library->byWeek('pos-2-essay')[2]['woody-2015']->weekTitle)->toBe('Mentioned in passing');
+        ->and($library->byWeek('pos-2-essay')->keys()->all())->toBe([1])
+        ->and($library->byWeek('pos-2-essay')[1]->keys()->first())->toBe('hume-1748');
 
     // The admin sees it in both.
-    $this->actingAs($this->user)->get(route('courses.show', 'pos-2-essay'))->assertOk()->assertSee('Mentioned in passing')->assertSee('Woody');
+    $this->actingAs($this->user)->get(route('courses.show', 'pos-2-essay'))->assertOk()->assertDontSee('Week 1')->assertSee('Woody');
 
     // A reader of POS II reads it as before; the hidden essay collection stays out of sight.
     $reader = User::factory()->create(['email' => 'reader@example.com', 'anthropic_api_key' => 'sk-ant-test-key']);

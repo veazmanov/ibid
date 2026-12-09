@@ -19,7 +19,8 @@
       "title": "POSII essay",
       "name": "Philosophy of Science II: essay",
       "hidden": true,
-      "order": "year"
+      "order": "year",
+      "flat": true
     }
   ],
   "readings": [
@@ -52,7 +53,7 @@
         {
           "course": "pos-2-essay",
           "week": 1,
-          "week_title": "Covered in depth"
+          "week_title": ""
         }
       ]
     },
@@ -110,8 +111,8 @@
       "also": [
         {
           "course": "pos-2-essay",
-          "week": 2,
-          "week_title": "Mentioned in passing"
+          "week": 1,
+          "week_title": ""
         }
       ]
     },
@@ -170,7 +171,7 @@
         {
           "course": "pos-2-essay",
           "week": 1,
-          "week_title": "Covered in depth"
+          "week_title": ""
         }
       ]
     },
@@ -842,7 +843,7 @@
       "slug": "mach-1898",
       "course": "pos-2-essay",
       "week": 1,
-      "week_title": "Covered in depth",
+      "week_title": "",
       "author": "Mach",
       "title": "The Economical Nature of Physical Inquiry",
       "year": "1898",
@@ -855,7 +856,7 @@
       "slug": "hume-1748",
       "course": "pos-2-essay",
       "week": 1,
-      "week_title": "Covered in depth",
+      "week_title": "",
       "author": "Hume",
       "title": "Sceptical Doubts concerning the Operations of the Understanding; Sceptical Solution of these Doubts",
       "year": "1748",
@@ -868,7 +869,7 @@
       "slug": "wheeler-2018",
       "course": "pos-2-essay",
       "week": 1,
-      "week_title": "Covered in depth",
+      "week_title": "",
       "author": "Wheeler",
       "title": "The Algorithmic Theory of Laws",
       "year": "2018",
@@ -880,8 +881,8 @@
     {
       "slug": "hanson-1958",
       "course": "pos-2-essay",
-      "week": 2,
-      "week_title": "Mentioned in passing",
+      "week": 1,
+      "week_title": "",
       "author": "Hanson",
       "title": "Observation",
       "year": "1958",

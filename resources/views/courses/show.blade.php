@@ -20,7 +20,7 @@
 
     @foreach ($course['weeks'] as $week => $readings)
         <section class="mb-8" x-show="has($el)">
-            <h3 class="bas-h2">Week {{ $week }}: {{ $readings->first()->weekTitle }}</h3>
+            @unless ($course['flat'])<h3 class="bas-h2">Week {{ $week }}: {{ $readings->first()->weekTitle }}</h3>@endunless
             <ul class="space-y-3">
                 @foreach ($readings as $reading)
                     @php($clickable = $open && $reading->isAvailable())
