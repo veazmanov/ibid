@@ -17,8 +17,8 @@ return [
         explode(',', env('BAS_ADMIN_EMAILS', ''))
     ))),
 
-    // Courses marked "restricted" in readings.json open only for admins and
-    // the readers listed here; everyone else sees them greyed out.
+    // Old list of readers per restricted course, imported once into the
+    // database by the course_access migration. Access is now set on /access.
     // Format: "course=email,email;course=email".
     'course_readers' => collect(explode(';', env('BAS_COURSE_READERS', '')))
         ->filter(fn ($part) => str_contains($part, '='))
