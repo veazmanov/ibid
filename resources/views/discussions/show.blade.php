@@ -8,6 +8,10 @@
             '' => $discussion->partLabel(),
         ])])
         <div class="bas-ref mt-2">{!! $reading?->apaHtml() !!}</div>
+        @if ($attachedReading = $discussion->attached())
+            {{-- The second reading Ibid reads alongside this one. --}}
+            <div class="bas-ref mt-1"><span class="bas-chip-inline" title="Attached: Ibid reads this alongside the main reading">@include('partials.clip-icon')</span> {!! $attachedReading->apaHtml() !!}</div>
+        @endif
         <div class="bas-meta mt-1">
             <span class="bas-part">{{ $discussion->settingsLabel() }}</span>
             Started {{ $discussion->created_at->format('j M Y, H:i') }}

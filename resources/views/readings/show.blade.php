@@ -13,19 +13,25 @@
 
     @include('partials.credit', ['user' => auth()->user()])
 
+    @if (session('status'))
+        <div class="rp-flash mb-4">{{ session('status') }}</div>
+    @endif
+
     {{-- Four ways in. The quizzes start at once (Easy, free answers); Find and Ask first open a text box. --}}
     @php($lastModel = auth()->user()->discussions()->latest('id')->value('model'))
     @php($models = \App\Bas\Tutor::models())
     @php($chosen = old('model', isset($models[$lastModel]) ? $lastModel : config('bas.anthropic.model')))
     <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" class="bas-setup"
-        x-data="{ busy: false, mode: @js(old('question') ? (old('part') === 'find' ? 'find' : 'ask') : null), part: '', text: @js(old('question', '')) }"
+        x-data="{ busy: false, mode: @js(old('question') ? (old('part') === 'find' ? 'find' : 'ask') : null), part: '', text: @js(old('question', '')), tModel: @js($chosen), tAttach: '' }"
         @submit="busy = true">
         @csrf
         <input type="hidden" name="level" value="easy">
         <input type="hidden" name="mode" value="free">
         <input type="hidden" name="part" x-bind:value="part">
         @php($tokensUrl = route('readings.tokens', $reading->slug))
-        <div x-data="basTokens(@js($tokensUrl.'?model='.$chosen))" @bas-model.window="load(@js($tokensUrl).'?model=' + $event.detail)">
+        <div x-data="basTokens(@js($tokensUrl.'?model='.$chosen))"
+            @bas-model.window="tModel = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach)"
+            @bas-attach="tAttach = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach)">
 
         <div class="bas-ways">
             <button type="button" class="bas-way" x-bind:class="mode === 'find' && 'is-active'" x-bind:disabled="busy"
@@ -39,17 +45,23 @@
                 @click="mode = null; part = 'arguments'; $nextTick(() => $el.form.requestSubmit())">Quiz (conceptual)<span class="bas-way-tokens" x-text="tokens('arguments')"></span></button>
         </div>
 
-        <div class="bas-compose bas-start mt-4" x-show="mode" x-cloak>
+        <div class="bas-compose bas-start mt-4" x-show="mode" x-cloak x-data="basAttach(@js($attachable))">
+            <input type="hidden" name="attach" x-bind:value="picked ? picked.slug : ''">
+            <div x-show="picked" class="mb-1"><span class="bas-chip">@include('partials.clip-icon') <span x-text="picked && (picked.label + ' · ' + picked.collection)"></span><button type="button" @click="remove()" aria-label="Remove the attached reading">×</button></span></div>
             <textarea name="question" rows="3" x-model="text" x-ref="text" maxlength="5000" aria-label="Your question about the text"
                 x-bind:disabled="!mode"
                 x-bind:placeholder="mode === 'find' ? 'What should Ibid find in the text?' : 'Ask Ibid anything about this text…'"
                 @keydown.meta.enter.prevent="text.trim() && $refs.send.click()" @keydown.ctrl.enter.prevent="text.trim() && $refs.send.click()"></textarea>
             <div class="flex items-center justify-end gap-3">
+                @if ($attachable)
+                    <button type="button" class="bas-link bas-clip mr-auto" x-show="!picked" @click="show()" title="Attach a second reading to compare with this one">@include('partials.clip-icon') Attach a reading</button>
+                @endif
                 <span class="bas-meta" x-text="tokens(mode === 'find' ? 'find' : 'ask', text)"></span>
                 <button type="button" x-ref="send" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''"
                     @click="part = mode === 'find' ? 'find' : 'discussion'; $nextTick(() => $el.form.requestSubmit())"
                     x-text="mode === 'find' ? 'Find' : 'Ask'">Ask</button>
             </div>
+            @include('partials.attach-picker')
         </div>
         </div>
         @error('question')<p class="rp-error mt-1">{{ $message }}</p>@enderror
@@ -63,4 +75,22 @@
             </select>
         </label>
     </form>
+
+    {{-- This reading's threads, newest first; and threads elsewhere that attached it. --}}
+    @if ($threads->isNotEmpty())
+        <section class="bas-threads">
+            <h2 class="bas-h2">Your threads on this reading</h2>
+            @foreach ($threads as $d)
+                @include('readings.thread', ['d' => $d])
+            @endforeach
+        </section>
+    @endif
+    @if ($mentioned->isNotEmpty())
+        <section class="bas-threads">
+            <h2 class="bas-h2">Mentioned in</h2>
+            @foreach ($mentioned as $d)
+                @include('readings.thread', ['d' => $d, 'main' => true])
+            @endforeach
+        </section>
+    @endif
 </x-app-layout>

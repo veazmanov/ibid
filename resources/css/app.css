@@ -943,3 +943,22 @@
 .bas-way { flex-direction: column; gap: 2px; }
 .bas-way-tokens { font-size: 11px; color: var(--ink-soft); min-height: 1em; }
 .bas-way-tokens:empty { display: none; }
+
+/* Attaching a second reading */
+.bas-clip { display: inline-flex; align-items: center; gap: 4px; }
+.bas-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); }
+.bas-chip button { color: var(--ink-soft); background: none; border: 0; cursor: pointer; font-size: 15px; line-height: 1; }
+.bas-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 10vh 16px 16px; }
+.bas-modal-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
+.bas-modal-box { position: relative; width: 100%; max-width: 560px; max-height: 75vh; overflow: auto; background: var(--paper, var(--bg, #1c1b19)); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.bas-attach-list { margin-top: 10px; }
+.bas-attach-list button { display: flex; width: 100%; justify-content: space-between; gap: 12px; text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
+.bas-attach-list button:hover { background: rgba(127, 127, 127, 0.08); }
+
+/* Threads on a reading */
+.bas-threads { margin-top: 36px; }
+.bas-thread { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.bas-thread a { color: var(--ink); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.bas-attach-list button > .bas-meta { white-space: nowrap; }
+.bas-chip-inline { display: inline-flex; vertical-align: -1px; color: var(--ink-soft); }

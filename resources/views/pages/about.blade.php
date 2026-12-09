@@ -12,11 +12,13 @@
 
         <h2 class="bas-h2">Ways to chat</h2>
         <ul>
-            <li><strong>Free discussion</strong>, the default: on a reading's page, type a question and Ibid answers from the text alone. When the text doesn't settle a question, it says so.</li>
-            <li><strong>Quiz me on the key terms</strong>: questions on what the author means by their key words and distinctions, one term at a time, until the text's key terms are covered.</li>
-            <li><strong>Quiz me on the main arguments</strong>: questions that walk through what the author is doing, step by step, until you reach the author's conclusion.</li>
+            <li><strong>Find a passage</strong>: a small model picks out the passages that bear on what you typed, word for word with their pages, and says nothing else.</li>
+            <li><strong>Ask a question</strong>: Ibid answers from the text alone. When the text doesn't settle a question, it says so. With the paperclip you can attach one more reading you have access to, and Ibid reads both and names whose words it quotes.</li>
+            <li><strong>Quiz (factual)</strong>: questions on what the author means by their key words and distinctions, one term at a time, until the text's key terms are covered.</li>
+            <li><strong>Quiz (conceptual)</strong>: questions that walk through what the author is doing, step by step, until you reach the author's conclusion.</li>
             <li>In the quizzes you answer in your own words, and Ibid assesses each answer as right, partly right or not quite. You can stop at any time. At the end you get a score and the pages worth rereading.</li>
         </ul>
+        <p>Each chat is a thread on its reading: the reading's page lists your threads on it, and threads that attached it under "Mentioned in". Every send button shows how many input tokens it will use.</p>
 
         <h2 class="bas-h2">Everything is quoted and checked</h2>
         <p>Every explanation comes with block quotations from the reading, with the key words highlighted (the highlighting is always Ibid's, not the author's). Before you see a quotation, Ibid checks it word for word against the transcription. If it is on a different page than claimed, the page is corrected; if it can't be found at all, it is marked in red as "not found in text".</p>

@@ -1,27 +1,37 @@
-{{-- Recent chats, beside every page (a drawer on narrow screens). --}}
-@php($chats = auth()->user()->discussions()->latest()->take(30)->get())
+{{-- Beside every page (a drawer on narrow screens): on a reading or a chat, that reading's threads; elsewhere, the collections. --}}
 @php($current = request()->route('discussion'))
-<aside class="bas-sidebar" :class="{ 'is-open': sidebar }" aria-label="Recent chats">
+@php($slug = $current?->reading_slug ?? (request()->routeIs('readings.*') ? request()->route('slug') : null))
+@php($library = app(\App\Readings\ReadingLibrary::class))
+@php($sideReading = $slug ? $library->find($slug) : null)
+<aside class="bas-sidebar" :class="{ 'is-open': sidebar }" aria-label="{{ $sideReading ? 'Threads' : 'Collections' }}">
     <div class="bas-sidebar-head">
-        <span class="bas-who">Recent chats</span>
+        <span class="bas-who">{{ $sideReading ? 'Threads' : 'Collections' }}</span>
         <button type="button" class="bas-sidebar-close" @click="sidebar = false" aria-label="Close">×</button>
     </div>
-    @if ($chats->isEmpty())
-        <p class="bas-meta px-3">None yet. Pick a reading and start a chat.</p>
+    @if ($sideReading)
+        @php($chats = auth()->user()->discussions()->with('turns')->where('reading_slug', $slug)->latest('id')->get())
+        <a href="{{ route('readings.show', $slug) }}" class="bas-sidebar-all">{{ $sideReading->author }} ({{ $sideReading->year }}): new thread</a>
+        @if ($chats->isEmpty())
+            <p class="bas-meta px-3">No threads on this reading yet.</p>
+        @else
+            <ul>
+                @foreach ($chats as $d)
+                    @php($att = $d->attached())
+                    <li>
+                        <a href="{{ route('discussions.show', $d) }}" class="{{ $current?->is($d) ? 'is-current' : '' }}">
+                            <span class="bas-sidebar-title">{{ $d->title() }}</span>
+                            <span class="bas-sidebar-sub">{{ $d->created_at->timezone('Europe/Amsterdam')->format('j M') }} · {{ $d->isFinished() ? 'finished' : 'in progress' }}{{ $att ? ' · + '.$att->author : '' }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     @else
         <ul>
-            @foreach ($chats as $d)
-                @php($r = $d->reading())
-                <li>
-                    <a href="{{ route('discussions.show', $d) }}" class="{{ $current?->is($d) ? 'is-current' : '' }}">
-                        <span class="bas-sidebar-title">{{ $r?->author }} ({{ $r?->year }}){{ $r?->hidden ? ', manuscript' : '' }}</span>
-                        <span class="bas-sidebar-sub"><em>{{ $r?->title }}</em></span>
-                        <span class="bas-sidebar-sub">{{ $d->partLabel() }} · {{ $d->isFinished() ? 'finished' : 'in progress' }} · {{ $d->created_at->format('j M') }}</span>
-                    </a>
-                </li>
+            @foreach ($library->courses()->filter(fn ($c, $s) => auth()->user()->canSeeCourse($c, $s)) as $s => $c)
+                <li><a href="{{ route('courses.show', $s) }}"><span class="bas-sidebar-title">{{ $c['title'] }}</span><span class="bas-sidebar-sub">{{ $c['name'] }}</span></a></li>
             @endforeach
         </ul>
-        <a href="{{ route('discussions.index') }}" class="bas-sidebar-all">All chats</a>
     @endif
     <div class="bas-sidebar-menu bas-narrow-only">
         <a href="{{ route('settings') }}">Settings</a>

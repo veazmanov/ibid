@@ -23,6 +23,7 @@
     @endif
 @endforeach
 
+@php($attached = $discussion->attached())
 @if ($discussion->canAsk())
     <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async
         class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
@@ -34,6 +35,12 @@
         <div class="flex items-center justify-between gap-3">
             <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send<span x-show="n('ask')" x-text="' · Ask ' + n('ask', text) + ', Find ' + n('find', text) + ' input tokens'"></span></span>
             <div class="flex items-center gap-2">
+                @if (! $attached && ($attachable = app(\App\Readings\ReadingLibrary::class)->attachable(auth()->user(), $discussion->reading_slug)))
+                    <span x-data="basAttach(@js($attachable), @js(route('discussions.attach', $discussion)))">
+                        <button type="button" class="rp-btn bas-clip" @click="show()" x-bind:disabled="busy" title="Attach a second reading to compare with this one. It stays for the rest of the chat.">@include('partials.clip-icon')<span class="sr-only">Attach a reading</span></button>
+                        @include('partials.attach-picker')
+                    </span>
+                @endif
                 <button type="submit" name="find" value="1" class="rp-btn" x-bind:disabled="busy || text.trim() === ''"
                     title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary.">@include('partials.find-icon') Find</button>
                 <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>

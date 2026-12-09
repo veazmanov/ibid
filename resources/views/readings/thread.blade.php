@@ -1,0 +1,12 @@
+{{-- One thread in a reading's list. $main: name the thread's main reading (for "Mentioned in"). --}}
+@php($attached = $d->attached())
+<div class="bas-thread">
+    <div>
+        <a href="{{ route('discussions.show', $d) }}">{{ $d->title() }}</a>
+        <div class="bas-meta">
+            @if ($main ?? false)@php($r = $d->reading()){{ $r?->author }} ({{ $r?->year }}) · @endif
+            {{ $d->created_at->timezone('Europe/Amsterdam')->format('j M Y') }} · {{ $d->statusLabel() }}
+            @if ($attached && ! ($main ?? false)) · <span class="bas-chip">@include('partials.clip-icon') {{ $attached->author }} ({{ $attached->year }})</span>@endif
+        </div>
+    </div>
+</div>

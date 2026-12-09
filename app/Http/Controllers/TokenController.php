@@ -22,9 +22,14 @@ class TokenController extends Controller
         abort_unless($reading && $reading->isAvailable(), 404);
         $course = $library->courses()->get($reading->course);
         abort_unless($request->user()->canReadCourse($course, $reading->course), 404);
-        $model = $request->validate(['model' => ['nullable', Rule::in(array_keys(Tutor::models()))]])['model'] ?? config('bas.anthropic.model');
+        $input = $request->validate([
+            'model' => ['nullable', Rule::in(array_keys(Tutor::models()))],
+            'attach' => ['nullable', Rule::in(array_column($library->attachable($request->user(), $slug), 'slug'))],
+        ]);
+        $model = $input['model'] ?? config('bas.anthropic.model');
 
-        $new = fn (string $part) => new Discussion(['part' => $part, 'level' => 'easy', 'mode' => 'free', 'model' => $model, 'reading_slug' => $slug]);
+        $new = fn (string $part) => new Discussion(['part' => $part, 'level' => 'easy', 'mode' => 'free', 'model' => $model, 'reading_slug' => $slug,
+            'attached_slug' => $part === 'discussion' ? ($input['attach'] ?? null) : null]);
         $key = $this->key($request);
 
         return response()->json([

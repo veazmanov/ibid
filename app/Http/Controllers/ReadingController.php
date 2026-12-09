@@ -58,9 +58,14 @@ class ReadingController extends Controller
         abort_unless(request()->user()->canSeeCourse($course, $reading->course), 404);
         abort_unless(request()->user()->canReadCourse($course, $reading->course), 403, 'Unavailable.');
 
+        $mine = request()->user()->discussions()->with('turns')->latest('id');
+
         return view('readings.show', [
             'reading' => $reading,
             'course' => $course,
+            'attachable' => $library->attachable(request()->user(), $reading->slug),
+            'threads' => (clone $mine)->where('reading_slug', $slug)->get(),
+            'mentioned' => (clone $mine)->where('attached_slug', $slug)->get(),
         ]);
     }
 }

@@ -20,13 +20,12 @@
     <header class="bas-header">
         <div class="bas-header-inner flex items-center gap-5 h-14">
             @auth
-                <button type="button" class="bas-sidebar-toggle" @click="sidebar = ! sidebar" aria-label="Recent chats">☰</button>
+                <button type="button" class="bas-sidebar-toggle" @click="sidebar = ! sidebar" aria-label="Threads and collections">☰</button>
             @endauth
             <a href="{{ auth()->check() ? route('home') : route('login') }}" class="bas-brand mr-auto"><span class="bas-brand-name">Ibid.</span></a>
             <nav class="flex items-center gap-5 text-sm">
                 @auth
-                <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home', 'courses.*', 'readings.*') ? 'is-active' : '' }}">Courses</a>
-                <a href="{{ route('discussions.index') }}" class="bas-nav {{ request()->routeIs('discussions.*') ? 'is-active' : '' }}">Chats</a>
+                <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home', 'courses.*', 'readings.*', 'discussions.*') ? 'is-active' : '' }}">Courses</a>
                 @include('partials.usage-ring')
                 @if (auth()->user()->isAdmin())
                     @php($waiting = \App\Models\User::pending()->count())

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Str;
 use App\Bas\Tutor;
 use App\Readings\Reading;
 use App\Readings\ReadingLibrary;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Discussion extends Model
 {
-    protected $fillable = ['reading_slug', 'part', 'level', 'mode', 'model', 'finished_at'];
+    protected $fillable = ['reading_slug', 'attached_slug', 'part', 'level', 'mode', 'model', 'finished_at'];
 
     protected function casts(): array
     {
@@ -78,6 +79,23 @@ class Discussion extends Model
     public function reading(): ?Reading
     {
         return app(ReadingLibrary::class)->find($this->reading_slug);
+    }
+
+    /** The second reading attached to this thread, if any. */
+    public function attached(): ?Reading
+    {
+        return $this->attached_slug ? app(ReadingLibrary::class)->find($this->attached_slug) : null;
+    }
+
+    /** A title for the thread list: the quiz kind, or the first thing the student asked. */
+    public function title(): string
+    {
+        if (! $this->isOpenEnded()) {
+            return $this->part === 'terms' ? 'Quiz (factual)' : ($this->part === 'arguments' ? 'Quiz (conceptual)' : $this->partLabel());
+        }
+        $first = $this->turns->firstWhere('role', Turn::STUDENT);
+
+        return $first ? Str::limit(preg_replace('/\s+/', ' ', $first->body), 80) : 'Discussion';
     }
 
     /** The quiz itself: every turn except questions asked on the side and their answers. */

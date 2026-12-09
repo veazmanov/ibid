@@ -55,6 +55,36 @@ Alpine.data('basTokens', (url) => ({
     },
 }));
 
+// The paperclip: pick a second reading to read alongside this one. On the
+// reading page it fills a form field; in a chat it attaches at once (postUrl).
+Alpine.data('basAttach', (items, postUrl = null) => ({
+    items,
+    open: false,
+    q: '',
+    picked: null,
+    error: '',
+    get results() {
+        const terms = this.q.toLowerCase().split(/\s+/).filter(Boolean);
+        return this.items.filter((i) => terms.every((t) => `${i.label} ${i.title} ${i.collection}`.toLowerCase().includes(t))).slice(0, 30);
+    },
+    show() { this.open = true; this.q = ''; this.$nextTick(() => this.$refs.search?.focus()); },
+    async pick(item) {
+        if (!postUrl) {
+            this.picked = item;
+            this.open = false;
+            this.$dispatch('bas-attach', item.slug);
+            return;
+        }
+        const r = await fetch(postUrl, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
+            body: JSON.stringify({ attach: item.slug }),
+        });
+        if (r.ok) location.reload(); else this.error = 'That reading could not be attached. Please try again.';
+    },
+    remove() { this.picked = null; this.$dispatch('bas-attach', ''); },
+}));
+
 Alpine.data('basDraft', (initial, url) => ({
     text: initial,
     busy: false,

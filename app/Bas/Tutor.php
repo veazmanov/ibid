@@ -93,6 +93,7 @@ class Tutor
 
         $free = $discussion->mode === 'free';
         $aside = $discussion->asideWaiting();
+        $attached = $discussion->isOpenEnded() ? $discussion->attached() : null;
         $open = $discussion->isOpenEnded() || $aside;
 
         $user = $discussion->user;
@@ -106,9 +107,9 @@ class Tutor
             $result = $this->send([
                 'api_key' => $key['key'],
                 'model' => $discussion->modelId(),
-                'system' => $this->system($reading),
+                'system' => $this->system($reading, $attached),
                 'messages' => $this->messages($discussion),
-                'schema' => $open ? self::answerSchema() : ($free ? self::freeSchema() : self::schema()),
+                'schema' => $open ? self::answerSchema($this->slugs($reading, $attached)) : ($free ? self::freeSchema() : self::schema()),
             ]);
         } catch (MissingApiKey $e) {
             if ($key['source'] === 'server') {
@@ -135,7 +136,7 @@ class Tutor
             return $discussion->turns()->create([
                 'role' => Turn::BAS,
                 'body' => self::plain($data['answer']),
-                'citations' => $this->checkCitations($reading, $data['citations'] ?? []),
+                'citations' => $this->checkCitations($reading, $data['citations'] ?? [], $attached),
                 'question' => '',
                 'aside' => $aside,
             ] + $usage);
@@ -175,17 +176,15 @@ class Tutor
         $user = $discussion->user;
         $key = $user->apiKeyForRequest() ?? throw new MissingApiKey('Add your Anthropic API key in Settings first.');
         $model = config('bas.anthropic.find_model');
+        $attached = $discussion->attached();
 
         $result = $this->send([
             'api_key' => $key['key'],
             'model' => $model,
             'effort' => config('bas.anthropic.find_effort'),
-            'system' => [
-                ['type' => 'text', 'text' => self::findInstructions()],
-                $this->system($reading)[1],
-            ],
+            'system' => $this->findSystem($reading, $attached),
             'messages' => [['role' => 'user', 'content' => "<find>\n{$request->body}\n</find>"]],
-            'schema' => self::findSchema(),
+            'schema' => self::findSchema($this->slugs($reading, $attached)),
         ]);
 
         $cost = Pricing::cost($result['usage'], $model);
@@ -197,7 +196,7 @@ class Tutor
             throw new RuntimeException('The search did not come out right. Please try again.');
         }
         $citations = array_values(array_filter(
-            $this->checkCitations($reading, array_slice($data['passages'], 0, 20)),
+            $this->checkCitations($reading, array_slice($data['passages'], 0, 20), $attached),
             fn (array $c) => $c['verified'],
         ));
 
@@ -226,14 +225,14 @@ class Tutor
     {
         if ($kind === 'find') {
             $model = config('bas.anthropic.find_model');
-            $system = [['type' => 'text', 'text' => self::findInstructions()], $this->system($reading)[1]];
-            $messages = [['role' => 'user', 'content' => "<find>
-
-</find>"]];
-            $schema = self::findSchema();
+            $attached = $discussion->attached();
+            $system = $this->findSystem($reading, $attached);
+            $messages = [['role' => 'user', 'content' => "<find>\n\n</find>"]];
+            $schema = self::findSchema($this->slugs($reading, $attached));
         } else {
             $model = $discussion->modelId();
-            $system = $this->system($reading);
+            $attached = $discussion->isOpenEnded() ? $discussion->attached() : null;
+            $system = $this->system($reading, $attached);
             $draft = $discussion->replicate();
             $draft->id = $discussion->id;
             $turns = $discussion->exists ? $discussion->turns()->get() : collect();
@@ -247,7 +246,7 @@ class Tutor
             $draft->setRelation('turns', $turns);
             $messages = $this->messages($draft);
             $open = $draft->isOpenEnded() || $kind === 'aside';
-            $schema = $open ? self::answerSchema() : (($draft->mode === 'free') ? self::freeSchema() : self::schema());
+            $schema = $open ? self::answerSchema($this->slugs($reading, $attached)) : (($draft->mode === 'free') ? self::freeSchema() : self::schema());
         }
 
         $request = ['model' => $model, 'system' => $system, 'messages' => $messages, 'schema' => $schema];
@@ -273,6 +272,22 @@ class Tutor
         )->inputTokens;
     }
 
+    /** The readings' slugs when a second one is attached (citations then say which they quote). */
+    private function slugs(Reading $reading, ?Reading $attached): ?array
+    {
+        return $attached ? [$reading->slug, $attached->slug] : null;
+    }
+
+    private function findSystem(Reading $reading, ?Reading $attached): array
+    {
+        $blocks = [['type' => 'text', 'text' => self::findInstructions()], $this->system($reading)[1]];
+        if ($attached) {
+            $blocks[] = $this->attachedBlock($reading, $attached);
+        }
+
+        return $blocks;
+    }
+
     /** What Ibid writes, as plain text: Markdown bold and headings removed (the chat shows text as is). */
     public static function plain(string $text): string
     {
@@ -294,7 +309,7 @@ class Tutor
         TXT;
     }
 
-    public static function findSchema(): array
+    public static function findSchema(?array $slugs = null): array
     {
         return [
             'type' => 'object',
@@ -307,8 +322,8 @@ class Tutor
                             'page' => ['type' => 'string'],
                             'quote' => ['type' => 'string'],
                             'highlight' => ['type' => 'string'],
-                        ],
-                        'required' => ['page', 'quote', 'highlight'],
+                        ] + ($slugs ? ['reading' => ['type' => 'string', 'enum' => $slugs]] : []),
+                        'required' => $slugs ? ['page', 'quote', 'highlight', 'reading'] : ['page', 'quote', 'highlight'],
                         'additionalProperties' => false,
                     ],
                 ],
@@ -374,14 +389,20 @@ class Tutor
         return $turn;
     }
 
-    private function checkCitations(Reading $reading, array $citations): array
+    private function checkCitations(Reading $main, array $citations, ?Reading $attached = null): array
     {
         return array_map(
-            function (array $c) use ($reading) {
+            function (array $c) use ($main, $attached) {
+                // With a second reading attached, each citation says which text it quotes.
+                $reading = $attached && ($c['reading'] ?? null) === $attached->slug ? $attached : $main;
                 $checked = $this->checker->check($reading, (string) $c['page'], trim((string) $c['quote']))
                     + ['highlight' => trim((string) ($c['highlight'] ?? ''))];
                 // The author's footnotes on the quoted words, shown under the quotation (the reference they give).
                 $notes = $checked['verified'] ? CitationChecker::notes($reading, $checked['page'], $checked['quote']) : [];
+
+                if ($attached) {
+                    $checked += ['reading' => $reading->slug, 'author' => $reading->author];
+                }
 
                 return $notes ? $checked + ['notes' => $notes] : $checked;
             },
@@ -467,9 +488,9 @@ class Tutor
         );
     }
 
-    private function system(Reading $reading): array
+    private function system(Reading $reading, ?Reading $attached = null): array
     {
-        return [
+        $blocks = [
             ['type' => 'text', 'text' => self::instructions()],
             [
                 'type' => 'text',
@@ -480,6 +501,28 @@ class Tutor
                 // question re-reads it at a fraction of the price.
                 'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h'],
             ],
+        ];
+        if ($attached) {
+            $blocks[] = $this->attachedBlock($reading, $attached);
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * A second reading the student attached to the thread. It comes after
+     * the main one, so attaching it partway keeps the main reading cached.
+     */
+    private function attachedBlock(Reading $main, Reading $attached): array
+    {
+        return [
+            'type' => 'text',
+            'text' => "<attached_reading>\n"
+                ."<instructions>The student has attached this second reading to the discussion of the main one ({$main->author} {$main->year}). Answer from both texts, and keep the main reading at the centre unless the question is about the second. Every citation names the reading it quotes: `reading` is \"{$main->slug}\" for the main reading and \"{$attached->slug}\" for this one. In your prose, name the author with the page when you cite this reading, e.g. ({$attached->author}, p. 12), so the student can tell the texts apart.</instructions>\n"
+                ."<reference>{$attached->apa}</reference>\n"
+                .($attached->note ? "<transcription_note>{$attached->note}</transcription_note>\n" : '')
+                ."<text>\n{$attached->forPrompt()}</text>\n</attached_reading>",
+            'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h'],
         ];
     }
 
@@ -550,13 +593,13 @@ class Tutor
     }
 
     /** Free discussion: Ibid answers the student's question from the text. */
-    public static function answerSchema(): array
+    public static function answerSchema(?array $slugs = null): array
     {
         return [
             'type' => 'object',
             'properties' => [
                 'answer' => ['type' => 'string', 'description' => 'Your answer to the student\'s question, from the text alone, citing pages inline as (p. 123). Plain prose, as long as the question needs (usually one to three short paragraphs). If the text does not settle the question, say so.'],
-                'citations' => self::citationsSchema(),
+                'citations' => self::citationsSchema($slugs),
             ],
             'required' => ['answer', 'citations'],
             'additionalProperties' => false,
@@ -580,7 +623,7 @@ class Tutor
         ];
     }
 
-    private static function citationsSchema(): array
+    private static function citationsSchema(?array $slugs = null): array
     {
         return [
             'type' => 'array',
@@ -591,8 +634,8 @@ class Tutor
                     'page' => ['type' => 'string', 'description' => 'The page label exactly as in the text, e.g. "p. 687" or "ms. p. 4".'],
                     'quote' => ['type' => 'string', 'description' => 'A passage of at least three lines (two to five sentences, roughly 40 to 120 words) copied exactly from that page, enough to read the point in its context.'],
                     'highlight' => ['type' => 'string', 'description' => 'The words in the passage that carry the point, copied exactly from within `quote` (a phrase or one sentence). Shown highlighted.'],
-                ],
-                'required' => ['page', 'quote', 'highlight'],
+                ] + ($slugs ? ['reading' => ['type' => 'string', 'enum' => $slugs, 'description' => 'Which reading the passage comes from.']] : []),
+                'required' => $slugs ? ['page', 'quote', 'highlight', 'reading'] : ['page', 'quote', 'highlight'],
                 'additionalProperties' => false,
             ],
         ];

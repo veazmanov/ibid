@@ -104,6 +104,28 @@ class ReadingLibrary
             ->filter(fn ($demo) => is_array($demo) && ! empty($demo['messages']));
     }
 
+    /**
+     * Readings this person can attach to a thread: transcribed, in a
+     * collection they can use, not hidden, and not the main reading.
+     *
+     * @return list<array{slug: string, label: string, title: string, collection: string}>
+     */
+    public function attachable(\App\Models\User $user, ?string $except = null): array
+    {
+        $courses = $this->courses();
+
+        return $this->all()
+            ->filter(fn (Reading $r) => $r->slug !== $except && $r->isAvailable() && ! $r->hidden
+                && ($course = $courses->get($r->course)) && $user->canSeeCourse($course, $r->course) && $user->canReadCourse($course, $r->course))
+            ->map(fn (Reading $r) => [
+                'slug' => $r->slug,
+                'label' => "{$r->author} ({$r->year})",
+                'title' => $r->title,
+                'collection' => $courses->get($r->course)['title'],
+            ])
+            ->values()->all();
+    }
+
     public function find(string $slug): ?Reading
     {
         return $this->all()->get($slug);

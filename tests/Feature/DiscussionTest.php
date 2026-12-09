@@ -238,12 +238,17 @@ test('discussions are private to their owner', function () {
     $this->actingAs($other)->post(route('discussions.next', $discussion))->assertNotFound();
 });
 
-test('past discussions are listed with their part', function () {
+test('a reading lists its threads; the old chat list redirects home', function () {
     $this->tutor->replies = [FakeTutor::reply()];
     $this->actingAs($this->user);
     start('woody-2015', 'arguments');
+    $this->post(route('discussions.store', 'woody-2015'), ['part' => 'discussion', 'question' => 'What does Woody mean by functional explanation?']);
 
-    $this->get('/chats')->assertOk()->assertSee('Re-orienting Discussions of Scientific Explanation')->assertSee('Arguments');
+    $this->get(route('readings.show', 'woody-2015'))->assertOk()
+        ->assertSee('Your threads on this reading')->assertSee('Quiz (conceptual)')->assertSee('What does Woody mean by functional explanation?');
+    $this->get(route('readings.show', 'hempel-1962'))->assertDontSee('Your threads on this reading');
+    $this->get('/chats')->assertRedirect('/');
+    $this->get('/')->assertDontSee('>Chats<', false);
 });
 
 test('discussions run on the user\'s own API key', function () {
@@ -304,7 +309,7 @@ test('a discussion can be deleted by its owner, without giving back free credit'
     $this->actingAs($other)->delete(route('discussions.destroy', $discussion))->assertNotFound();
 
     $this->actingAs($this->user)->delete(route('discussions.destroy', $discussion))
-        ->assertRedirect(route('discussions.index'));
+        ->assertRedirect(route('readings.show', $discussion->reading_slug));
     expect(Discussion::count())->toBe(0);
     expect(Turn::count())->toBe(0);
     expect($this->user->fresh()->server_spend_usd)->toEqual(0.25);
@@ -459,20 +464,23 @@ test('a question typed on the reading page starts a free discussion with it', fu
 
 test('the about page explains how Ibid works, to readers and to visitors who are not logged in', function () {
     $this->get(route('about'))->assertOk()->assertSee('How Ibid works')->assertSee('transcription')->assertSee('Claude')->assertSee('Log in');
-    $this->actingAs($this->user)->get(route('about'))->assertOk()->assertSee('Free discussion')->assertSee('Log out');
+    $this->actingAs($this->user)->get(route('about'))->assertOk()->assertSee('Find a passage')->assertSee('Mentioned in')->assertSee('Log out');
     $this->get(route('settings'))->assertSee('Each chat keeps the model it started with');
 });
 
-test('recent chats are in a sidebar on every page, and an ended chat with no answers shows no score', function () {
+test('the sidebar lists the reading\'s threads, and an ended chat with no answers shows no score', function () {
     $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments', 'mode' => 'choice']);
     $discussion = Discussion::sole();
     $this->post(route('discussions.finish', $discussion));
 
-    foreach (['/', route('about'), route('settings'), route('discussions.show', $discussion)] as $url) {
-        $this->get($url)->assertSee('bas-sidebar', false)->assertSee('Recent chats')->assertSee('Hempel (1962/1998)');
+    foreach (['/', route('about'), route('settings')] as $url) {
+        $this->get($url)->assertSee('bas-sidebar', false)->assertSee('Collections')->assertSee('POS II');
+    }
+    foreach ([route('readings.show', 'hempel-1962'), route('discussions.show', $discussion)] as $url) {
+        $this->get($url)->assertSee('Threads')->assertSee('Hempel (1962/1998): new thread')->assertSee('Quiz (conceptual)');
     }
     $this->get(route('discussions.show', $discussion))->assertSee('is-current', false);
-    $this->get(route('discussions.index'))->assertSee('finished')->assertDontSee('0 of 0 right');
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('finished')->assertDontSee('0 of 0 right');
 });
 
 test('free answers: "I don\'t know" (the button, or typed) gets a walk-through with no verdict and no red mark', function () {
@@ -853,4 +861,46 @@ test('every send shows how many input tokens it will use, with all its context',
 
     $other = User::factory()->create(['approved_at' => now()]);
     $this->actingAs($other)->getJson(route('discussions.tokens', $discussion))->assertNotFound();
+});
+
+test('a second reading can be attached to a free discussion, once, and is read and cited alongside', function () {
+    $this->actingAs($this->user);
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Attach a reading')->assertSee('woody-2015');
+
+    $this->tutor->replies = [['answer' => 'Both discuss explanation (Woody, p. 80).', 'citations' => [
+        ['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription', 'highlight' => 'stands in for', 'reading' => 'hempel-1962'],
+        ['page' => 'p. 79', 'quote' => 'Placeholder text for page 79', 'highlight' => 'page 79', 'reading' => 'woody-2015'],
+    ]]];
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'Compare them.', 'attach' => 'woody-2015'])->assertRedirect();
+    $discussion = Discussion::sole();
+    expect($discussion->attached_slug)->toBe('woody-2015');
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+
+    $request = $this->tutor->requests[0];
+    expect($request['system'])->toHaveCount(3)
+        ->and($request['system'][2]['text'])->toContain('<attached_reading>')->toContain('Placeholder text for page 79')
+        ->and($request['schema']['properties']['citations']['items']['properties']['reading']['enum'])->toBe(['hempel-1962', 'woody-2015']);
+    $citations = $discussion->turns()->where('role', Turn::BAS)->sole()->citations;
+    expect($citations[0])->toMatchArray(['verified' => true, 'reading' => 'hempel-1962'])
+        ->and($citations[1])->toMatchArray(['verified' => true, 'reading' => 'woody-2015', 'author' => 'Woody']);
+    $this->get(route('discussions.show', $discussion))->assertSee('bas-chip-inline', false)->assertSee('Re-orienting')->assertSee('Woody, <a', false)->assertSee('woody-2015/text#p-79', false);
+    $this->get(route('readings.show', 'woody-2015'))->assertSee('Mentioned in')->assertSee('Compare them.');
+
+    // Once attached, it can't be swapped.
+    $this->postJson(route('discussions.attach', $discussion), ['attach' => 'ismael-2018'])->assertStatus(422);
+    // Quizzes don't take a second reading; one that isn't accessible is refused.
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'terms', 'attach' => 'woody-2015']);
+    expect(Discussion::latest('id')->first()->attached_slug)->toBeNull();
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'attach' => 'no-such-reading'])->assertSessionHasErrors('attach');
+
+    // Attaching partway through a thread.
+    $this->tutor->replies = [['answer' => 'It is what is explained (p. 686).', 'citations' => []]];
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What is an explanandum?']);
+    $later = Discussion::latest('id')->first();
+    $this->post(route('discussions.next', $later));
+    $this->get(route('discussions.show', $later))->assertSee('Attach a reading');
+    $this->postJson(route('discussions.attach', $later), ['attach' => 'woody-2015'])->assertOk();
+    expect($later->fresh()->attached_slug)->toBe('woody-2015');
+    $counts = $this->getJson(route('discussions.tokens', $later))->json();
+    expect($this->tutor->counted[array_key_last($this->tutor->counted)]['system'])->toHaveCount(3);
 });

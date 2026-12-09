@@ -17,13 +17,6 @@ use Throwable;
 
 class DiscussionController extends Controller
 {
-    public function index(Request $request): View
-    {
-        return view('discussions.index', [
-            'discussions' => $request->user()->discussions()->with('turns')->latest()->get(),
-        ]);
-    }
-
     /**
      * Start a part (terms or arguments) on a reading. No API call here: the
      * chat opens at once and the page asks for question 1 in the background.
@@ -46,6 +39,8 @@ class DiscussionController extends Controller
             'level' => ['nullable', Rule::in([...array_keys(Tutor::LEVELS), 'medium'])],
             'mode' => ['nullable', Rule::in(array_keys(Tutor::MODES))],
             'model' => ['nullable', Rule::in(array_keys(Tutor::models()))],
+            // A second reading to read alongside this one (free discussions only).
+            'attach' => ['nullable', Rule::in(array_column($library->attachable($request->user(), $slug), 'slug'))],
         ]);
 
         if (! $request->user()->canDiscuss()) {
@@ -63,6 +58,7 @@ class DiscussionController extends Controller
             'level' => array_key_exists($input['level'] ?? '', Tutor::LEVELS) ? $input['level'] : 'easy',
             'mode' => $input['part'] === 'discussion' ? 'free' : ($input['mode'] ?? 'free'),
             'model' => $input['model'] ?? config('bas.anthropic.model'),
+            'attached_slug' => $input['part'] === 'discussion' ? ($input['attach'] ?? null) : null,
         ]);
 
         // Asked straight from the reading page: the chat page sends it to Ibid on load.
@@ -84,6 +80,19 @@ class DiscussionController extends Controller
     }
 
     /** The chat as HTML, for the page to swap in (used while another request is writing). */
+    /** Attach a second reading to a free discussion, once: it can't be swapped afterwards. */
+    public function attach(Request $request, Discussion $discussion, ReadingLibrary $library): JsonResponse
+    {
+        $this->authorizeOwner($request, $discussion);
+        abort_unless($discussion->isOpenEnded() && $discussion->attached_slug === null, 422, 'This chat already has a second reading.');
+        $input = $request->validate([
+            'attach' => ['required', Rule::in(array_column($library->attachable($request->user(), $discussion->reading_slug), 'slug'))],
+        ]);
+        $discussion->update(['attached_slug' => $input['attach']]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function chat(Request $request, Discussion $discussion): JsonResponse
     {
         $this->authorizeOwner($request, $discussion);
@@ -272,7 +281,7 @@ class DiscussionController extends Controller
         $discussion->turns()->delete();
         $discussion->delete();
 
-        return redirect()->route('discussions.index')->with('status', 'Chat deleted.');
+        return redirect()->route('readings.show', $discussion->reading_slug)->with('status', 'Chat deleted.');
     }
 
     public function finish(Request $request, Discussion $discussion): RedirectResponse
