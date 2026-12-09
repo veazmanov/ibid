@@ -37,7 +37,7 @@
                             @elseif ($reading->isAvailable())
                                 {{-- The whole card opens the reading. --}}
                                 <a class="bas-card-link" href="{{ route('readings.show', $reading->slug) }}" aria-label="Open {{ $reading->author }} ({{ $reading->year }})"></a>
-                                <span class="bas-meta">{{ $reading->pageRange() }} ›</span>
+                                <span class="bas-meta">{{ \App\Readings\Cite::page($reading->pageRange(), $style) }} ›</span>
                             @else
                                 <span class="bas-meta">No transcription yet</span>
                             @endif
