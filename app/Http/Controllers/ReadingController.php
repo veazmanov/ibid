@@ -12,7 +12,7 @@ class ReadingController extends Controller
     public function index(Request $request, ReadingLibrary $library): View
     {
         return view('courses.index', [
-            'courses' => $library->courses(),
+            'courses' => $library->courses()->filter(fn ($c, $slug) => $request->user()->canSeeCourse($c, $slug)),
             'logins' => $request->user()->isAdmin()
                 ? \App\Models\Login::with('user')->latest('id')->limit(20)->get()
                 : null,
@@ -23,6 +23,7 @@ class ReadingController extends Controller
     public function course(string $course, ReadingLibrary $library): View
     {
         $data = $library->courses()->get($course) ?? abort(404);
+        abort_unless(request()->user()->canSeeCourse($data, $course), 404);
         $query = trim((string) request()->query('q', ''));
         $terms = Reading::searchTerms($query);
         if ($terms !== []) {
@@ -54,6 +55,7 @@ class ReadingController extends Controller
         $reading = $library->find($slug);
         abort_unless($reading && $reading->isAvailable() && ! $reading->hidden, 404);
         $course = $library->courses()->get($reading->course);
+        abort_unless(request()->user()->canSeeCourse($course, $reading->course), 404);
         abort_unless(request()->user()->canReadCourse($course, $reading->course), 403, 'Unavailable.');
 
         return view('readings.show', [

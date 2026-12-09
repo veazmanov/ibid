@@ -12,6 +12,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->scoped(\App\Readings\CourseAccess::class);
         $this->app->singleton(ReadingLibrary::class, fn () => new ReadingLibrary(config('bas.readings_path'), config('bas.texts_path')));
     }
 

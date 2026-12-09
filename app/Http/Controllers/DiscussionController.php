@@ -32,7 +32,9 @@ class DiscussionController extends Controller
     {
         $reading = $library->find($slug);
         abort_if($reading === null || ! $reading->isAvailable(), 404);
-        abort_unless($request->user()->canReadCourse($library->courses()->get($reading->course), $reading->course), 403, 'Unavailable.');
+        $course = $library->courses()->get($reading->course);
+        abort_unless($request->user()->canSeeCourse($course, $reading->course), 404);
+        abort_unless($request->user()->canReadCourse($course, $reading->course), 403, 'Unavailable.');
 
         $input = $request->validate([
             // Without a part (Enter in the reading page's text box), it's a free discussion.

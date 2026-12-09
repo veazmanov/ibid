@@ -628,7 +628,7 @@ test('free answers: an aside keeps the half-written answer and the open question
 });
 
 test('a restricted course is greyed out for other readers and opens only for admins and listed readers', function () {
-    config(['bas.course_readers' => ['hok-2' => ['invited@example.com']]]);
+    app(\App\Readings\CourseAccess::class)->save([], ['hok-2' => ['invited@example.com']]);
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
 
     $this->actingAs($reader)->get('/')->assertSee('Unavailable');
@@ -786,3 +786,46 @@ test('the admin can open a reading\'s whole transcription from a chat; nobody el
         ->assertDontSee(route('readings.text', 'hempel-1962'));
 });
 
+
+test('a hidden collection is invisible to readers without access', function () {
+    app(\App\Readings\CourseAccess::class)->save(['hok-2' => 'hidden'], ['hok-2' => ['invited@example.com']]);
+    $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
+
+    $this->actingAs($reader)->get('/')->assertOk()->assertDontSee('HOK II')->assertSee('POS II');
+    $this->get(route('courses.show', 'hok-2'))->assertNotFound();
+    $this->get(route('readings.show', 'raj-2007'))->assertNotFound();
+    $this->post(route('discussions.store', 'raj-2007'), ['part' => 'terms'])->assertNotFound();
+
+    $invited = User::factory()->create(['email' => 'invited@example.com', 'approved_at' => now()]);
+    $this->actingAs($invited)->get('/')->assertSee('HOK II');
+    $this->get(route('readings.show', 'raj-2007'))->assertOk();
+    $this->actingAs($this->user)->get('/')->assertSee('HOK II');
+});
+
+test('the admin sets who can use each collection on the access page', function () {
+    $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
+    $this->actingAs($reader)->get(route('access.edit'))->assertNotFound();
+    $this->put(route('access.update'), ['modes' => ['pos-2' => 'hidden']])->assertNotFound();
+
+    $this->actingAs($this->user)->get(route('access.edit'))->assertOk()
+        ->assertSee('reader@example.com')->assertSee('POS II')->assertSee('HOK II');
+
+    $this->put(route('access.update'), [
+        'modes' => ['pos-2' => 'listed', 'hok-2' => 'hidden'],
+        'readers' => ['pos-2' => ['reader@example.com']],
+        'new_email' => 'Later@Example.com',
+        'new_courses' => ['hok-2', 'pos-2'],
+    ])->assertRedirect(route('access.edit'));
+
+    $access = app(\App\Readings\CourseAccess::class);
+    expect($access->readers())->toEqualCanonicalizing(['hok-2' => ['later@example.com'], 'pos-2' => ['later@example.com', 'reader@example.com']]);
+    $this->get(route('access.edit'))->assertSee('later@example.com')->assertSee('not signed up yet')
+        ->assertSee('value="hidden" selected', false);
+
+    $this->actingAs($reader)->get('/')->assertSee('POS II')->assertDontSee('HOK II');
+    $this->get(route('readings.show', 'hempel-1962'))->assertOk();
+
+    // Unticking removes access.
+    $this->actingAs($this->user)->put(route('access.update'), ['modes' => ['pos-2' => 'listed', 'hok-2' => 'hidden'], 'readers' => []]);
+    $this->actingAs($reader)->get(route('readings.show', 'hempel-1962'))->assertForbidden();
+});

@@ -31,6 +31,7 @@
                 @if (auth()->user()->isAdmin())
                     @php($waiting = \App\Models\User::pending()->count())
                     <a href="{{ route('signups.index') }}" class="bas-nav bas-wide-only {{ request()->routeIs('signups.*') ? 'is-active' : '' }}">Requests{{ $waiting ? " ({$waiting})" : '' }}</a>
+                    <a href="{{ route('access.edit') }}" class="bas-nav bas-wide-only {{ request()->routeIs('access.*') ? 'is-active' : '' }}">Access</a>
                 @endif
                 <a href="{{ route('settings') }}" class="bas-nav bas-wide-only {{ request()->routeIs('settings*') ? 'is-active' : '' }}">Settings</a>
                 <a href="{{ route('about') }}" class="bas-nav bas-wide-only {{ request()->routeIs('about') ? 'is-active' : '' }}">About</a>

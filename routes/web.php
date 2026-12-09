@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccessController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\SignupController;
 use App\Http\Controllers\DiscussionController;
@@ -19,6 +20,8 @@ Route::middleware('signed')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/signups', [SignupController::class, 'index'])->name('signups.index');
+    Route::get('/access', [AccessController::class, 'edit'])->name('access.edit');
+    Route::put('/access', [AccessController::class, 'update'])->name('access.update');
     Route::get('/', [ReadingController::class, 'index'])->name('home');
 
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');

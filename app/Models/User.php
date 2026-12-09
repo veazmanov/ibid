@@ -68,6 +68,7 @@ class User extends Authenticatable
             Turn::whereIn('discussion_id', $this->discussions()->select('id'))->delete();
             $this->discussions()->delete();
             DB::table('sessions')->where('user_id', $this->id)->delete();
+            app(\App\Readings\CourseAccess::class)->forget($this->email);
             $this->delete();
         });
     }
@@ -82,14 +83,16 @@ class User extends Authenticatable
         return in_array(strtolower($email), config('bas.admin_emails'), true);
     }
 
-    /** May use this course's readings: open courses for all, restricted ones for admins and listed readers. */
+    /** May use this collection's readings: see App\Readings\CourseAccess. */
     public function canReadCourse(?array $course, string $slug): bool
     {
-        if (! ($course['restricted'] ?? false) || $this->isAdmin()) {
-            return true;
-        }
+        return app(\App\Readings\CourseAccess::class)->canRead($this, $slug, $course);
+    }
 
-        return in_array(strtolower($this->email), config('bas.course_readers')[$slug] ?? [], true);
+    /** May see that this collection exists (hidden ones only for people with access). */
+    public function canSeeCourse(?array $course, string $slug): bool
+    {
+        return app(\App\Readings\CourseAccess::class)->canSee($this, $slug, $course);
     }
 
     /** Let in by an admin (or an admin). New sign-ups wait for this. */
