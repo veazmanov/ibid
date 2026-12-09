@@ -515,10 +515,13 @@ class Tutor
      */
     private function attachedBlock(Reading $main, Reading $attached): array
     {
+        // Cite it the way it is labelled: by page, or by paragraph (§) for texts like Hume's Enquiry.
+        $attachedExample = array_key_first($attached->pages()) ?? 'p. 12';
+
         return [
             'type' => 'text',
             'text' => "<attached_reading>\n"
-                ."<instructions>The student has attached this second reading to the discussion of the main one ({$main->author} {$main->year}). Answer from both texts, and keep the main reading at the centre unless the question is about the second. Every citation names the reading it quotes: `reading` is \"{$main->slug}\" for the main reading and \"{$attached->slug}\" for this one. In your prose, name the author with the page when you cite this reading, e.g. ({$attached->author}, p. 12), so the student can tell the texts apart.</instructions>\n"
+                ."<instructions>The student has attached this second reading to the discussion of the main one ({$main->author} {$main->year}). Answer from both texts, and keep the main reading at the centre unless the question is about the second. Every citation names the reading it quotes: `reading` is \"{$main->slug}\" for the main reading and \"{$attached->slug}\" for this one. In your prose, name the author with the page when you cite this reading, e.g. ({$attached->author}, {$attachedExample}), so the student can tell the texts apart.</instructions>\n"
                 ."<reference>{$attached->apa}</reference>\n"
                 .($attached->note ? "<transcription_note>{$attached->note}</transcription_note>\n" : '')
                 ."<text>\n{$attached->forPrompt()}</text>\n</attached_reading>",
@@ -598,7 +601,7 @@ class Tutor
         return [
             'type' => 'object',
             'properties' => [
-                'answer' => ['type' => 'string', 'description' => 'Your answer to the student\'s question, from the text alone, citing pages inline as (p. 123). Plain prose, as long as the question needs (usually one to three short paragraphs). If the text does not settle the question, say so.'],
+                'answer' => ['type' => 'string', 'description' => 'Your answer to the student\'s question, from the text alone, citing pages inline by their label, as (p. 123), or (§ 23) for a text labelled by paragraph. Plain prose, as long as the question needs (usually one to three short paragraphs). If the text does not settle the question, say so.'],
                 'citations' => self::citationsSchema($slugs),
             ],
             'required' => ['answer', 'citations'],
@@ -613,7 +616,7 @@ class Tutor
             'type' => 'object',
             'properties' => [
                 'verdict' => ['type' => 'string', 'enum' => ['none', 'right', 'partly', 'wrong'], 'description' => 'Your assessment of the answer just given; "none" before question 1 and when the student says they don\'t know.'],
-                'feedback' => ['type' => 'string', 'description' => 'Your response to the answer just given (empty before question 1; if the student does not know, a walk-through of the answer instead): what it gets right, what it misses, what it says that the text does not, citing pages inline as (p. 123). Two to five sentences.'],
+                'feedback' => ['type' => 'string', 'description' => 'Your response to the answer just given (empty before question 1; if the student does not know, a walk-through of the answer instead): what it gets right, what it misses, what it says that the text does not, citing pages inline by their label, as (p. 123), or (§ 23) for a text labelled by paragraph. Two to five sentences.'],
                 'citations' => self::citationsSchema(),
                 'question' => ['type' => 'string', 'description' => 'The next question, one or two sentences; empty after the last answer.'],
                 'last' => ['type' => 'boolean', 'description' => 'True if the question you ask here covers the last term or step worth asking about, so the quiz ends after it; false while there are more.'],
@@ -659,7 +662,7 @@ class Tutor
                         'properties' => [
                             'text' => ['type' => 'string', 'description' => 'The answer as the student sees it: one sentence, no letter prefix.'],
                             'correct' => ['type' => 'boolean'],
-                            'feedback' => ['type' => 'string', 'description' => 'Shown after the student picks this answer: why it is or is not the author\'s view, citing pages inline as (p. 123). Two to four sentences.'],
+                            'feedback' => ['type' => 'string', 'description' => 'Shown after the student picks this answer: why it is or is not the author\'s view, citing pages inline by their label, as (p. 123), or (§ 23) for a text labelled by paragraph. Two to four sentences.'],
                             'citations' => $citations,
                         ],
                         'required' => ['text', 'correct', 'feedback', 'citations'],
@@ -716,7 +719,7 @@ class Tutor
         - For every answer write the feedback the student sees if they pick it: for the right answer, why it is right; for a wrong one, what is wrong with it and what the text says instead. Two to four sentences, plain prose, direct, no praise.
         - Let the author speak. The student learns by reading the passage in context, so every answer comes with at least one generous block quotation in its `citations`: at least three lines of the text (two to five sentences), long enough to show what the author is doing there, not a clipped phrase. In `highlight`, give the words within that passage that carry the point; they are shown highlighted. Your feedback then points the student to it, citing the page inline as (p. 687), rather than retelling it.
         - Everything you say about the text must be backed by the text. Copy quotations exactly as they appear in the transcription, including its spelling, starting and ending at sensible places (whole sentences where possible); never paraphrase inside a quotation, never quote from memory, never cite a page you have not checked. A passage may run over a page break: give the page it starts on. If you cannot support a claim from the text, don't make it.
-        - Use the page labels exactly as given in the <page label="..."> tags. The transcription is OCR'd and may contain small errors (stray characters, broken words); read through them, but don't correct them inside quotations. Where footnotes are marked, a call is written as a number in square brackets, such as [7], and the note at the foot of the page begins with the same [7]; leave the calls out of quotations.
+        - Use the page labels exactly as given in the <page label="..."> tags. Some texts are labelled by numbered paragraph ("§ 23") rather than by page: cite those by paragraph, as § 23, never as a page. The transcription is OCR'd and may contain small errors (stray characters, broken words); read through them, but don't correct them inside quotations. Where footnotes are marked, a call is written as a number in square brackets, such as [7], and the note at the foot of the page begins with the same [7]; leave the calls out of quotations.
 
         Mathematics
         - Mathematical notation in the transcription is written in TeX: \$...\$ inline and \$\$...\$\$ for a displayed formula, e.g. \$X_i\$ or \$P(y \mid do(x))\$. Quote it exactly as it stands, delimiters included. When your own question, answers or feedback mention a variable, symbol or formula, write it the same way, in TeX between \$ signs; the page renders it. Don't use \$ for anything else.
