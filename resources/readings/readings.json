@@ -18,7 +18,8 @@
       "slug": "pos-2-essay",
       "title": "POSII essay",
       "name": "Philosophy of Science II: essay",
-      "hidden": true
+      "hidden": true,
+      "order": "year"
     }
   ],
   "readings": [
@@ -46,7 +47,14 @@
       "apa": "van Fraassen, B. C. (1977). The pragmatics of explanation. *American Philosophical Quarterly, 14*(2), 143–150.",
       "note": null,
       "file": "van-fraassen-1977.txt",
-      "zotero_item_id": 863
+      "zotero_item_id": 863,
+      "also": [
+        {
+          "course": "pos-2-essay",
+          "week": 1,
+          "week_title": "Covered in depth"
+        }
+      ]
     },
     {
       "slug": "woodward-2003",
@@ -98,7 +106,14 @@
       "apa": "Woody, A. I. (2015). Re-orienting discussions of scientific explanation: A functional perspective. *Studies in History and Philosophy of Science Part A, 52*, 79–87. https://doi.org/10.1016/j.shpsa.2015.03.005",
       "note": null,
       "file": "woody-2015.txt",
-      "zotero_item_id": 869
+      "zotero_item_id": 869,
+      "also": [
+        {
+          "course": "pos-2-essay",
+          "week": 2,
+          "week_title": "Mentioned in passing"
+        }
+      ]
     },
     {
       "slug": "ben-menahem-2018",
@@ -150,7 +165,14 @@
       "apa": "van Fraassen, B. C. (1998). Arguments concerning scientific realism. In M. Curd & J. A. Cover (Eds.), *Philosophy of science: The central issues* (pp. 1064–1087). W. W. Norton. (Original work published 1980)",
       "note": "Transcribed from the reprint in Curd & Cover (1998), so page numbers refer to that volume, not to The Scientific Image (1980, pp. 6–40).",
       "file": "van-fraassen-1980.txt",
-      "zotero_item_id": 1037
+      "zotero_item_id": 1037,
+      "also": [
+        {
+          "course": "pos-2-essay",
+          "week": 1,
+          "week_title": "Covered in depth"
+        }
+      ]
     },
     {
       "slug": "ladyman-2018",
@@ -820,7 +842,7 @@
       "slug": "mach-1898",
       "course": "pos-2-essay",
       "week": 1,
-      "week_title": "Sources",
+      "week_title": "Covered in depth",
       "author": "Mach",
       "title": "The Economical Nature of Physical Inquiry",
       "year": "1898",
@@ -833,7 +855,7 @@
       "slug": "hume-1748",
       "course": "pos-2-essay",
       "week": 1,
-      "week_title": "Sources",
+      "week_title": "Covered in depth",
       "author": "Hume",
       "title": "Sceptical Doubts concerning the Operations of the Understanding; Sceptical Solution of these Doubts",
       "year": "1748",
@@ -846,7 +868,7 @@
       "slug": "wheeler-2018",
       "course": "pos-2-essay",
       "week": 1,
-      "week_title": "Sources",
+      "week_title": "Covered in depth",
       "author": "Wheeler",
       "title": "The Algorithmic Theory of Laws",
       "year": "2018",

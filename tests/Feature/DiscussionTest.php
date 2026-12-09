@@ -937,3 +937,24 @@ test('a thread can be renamed by its owner, and an empty name restores the autom
     $other = User::factory()->create();
     $this->actingAs($other)->patchJson(route('discussions.rename', $discussion), ['title' => 'Mine'])->assertNotFound();
 });
+
+test('a reading can be listed in several collections, keeping one set of threads, and any of them grants access', function () {
+    $library = app(\App\Readings\ReadingLibrary::class);
+    $woody = $library->find('woody-2015');
+    expect($woody->courses())->toBe(['pos-2', 'pos-2-essay'])
+        ->and($library->byWeek('pos-2-essay')[2]->keys()->all())->toBe(['woody-2015'])
+        ->and($library->byWeek('pos-2-essay')[2]['woody-2015']->weekTitle)->toBe('Mentioned in passing');
+
+    // The admin sees it in both.
+    $this->actingAs($this->user)->get(route('courses.show', 'pos-2-essay'))->assertOk()->assertSee('Mentioned in passing')->assertSee('Woody');
+
+    // A reader of POS II reads it as before; the hidden essay collection stays out of sight.
+    $reader = User::factory()->create(['email' => 'reader@example.com', 'anthropic_api_key' => 'sk-ant-test-key']);
+    $this->actingAs($reader)->get(route('readings.show', 'woody-2015'))->assertOk()->assertSee('POS II')->assertDontSee('POSII essay');
+    $this->get(route('courses.show', 'pos-2-essay'))->assertNotFound();
+    expect($library->courseFor($reader, $woody))->toBe('pos-2');
+
+    // Once POS II is closed to them, being listed in a hidden collection gives them nothing.
+    app(\App\Readings\CourseAccess::class)->save(['pos-2' => 'hidden'], []);
+    $this->get(route('readings.show', 'woody-2015'))->assertNotFound();
+});

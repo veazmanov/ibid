@@ -1,7 +1,7 @@
 <x-app-layout :title="$reading->author.' ('.$reading->year.')'">
     @include('partials.breadcrumb', ['crumbs' => [
         route('home') => 'Courses',
-        route('courses.show', $reading->course) => $course['title'] ?? $reading->course,
+        route('courses.show', $courseSlug) => $course['title'] ?? $courseSlug,
         '' => $reading->author.' ('.$reading->year.')',
     ]])
     <p class="bas-meta mb-2">Week {{ $reading->week }}: {{ $reading->weekTitle }}</p>

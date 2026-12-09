@@ -26,7 +26,22 @@ class Reading
         private readonly ?string $path,
         public readonly bool $hidden = false,
         public readonly string $course = '',
+        /** Every collection it is listed in, its own first: [['course' => ..., 'week' => ..., 'week_title' => ...]]. */
+        public readonly array $listings = [],
     ) {}
+
+    /** @return list<string> the collections this reading is listed in */
+    public function courses(): array
+    {
+        return array_values(array_unique([$this->course, ...array_column($this->listings, 'course')]));
+    }
+
+    /** The same reading as listed in another collection, with that collection's week. */
+    public function asListedIn(array $listing): self
+    {
+        return new self($this->slug, (int) $listing['week'], $listing['week_title'], $this->author, $this->title, $this->year,
+            $this->apa, $this->note, $this->path, $this->hidden, $listing['course'], $this->listings);
+    }
 
     /** The APA reference as HTML: escaped, with *asterisks* as italics. */
     public function apaHtml(): string

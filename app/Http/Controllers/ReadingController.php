@@ -54,15 +54,17 @@ class ReadingController extends Controller
     {
         $reading = $library->find($slug);
         abort_unless($reading && $reading->isAvailable() && ! $reading->hidden, 404);
-        $course = $library->courses()->get($reading->course);
-        abort_unless(request()->user()->canSeeCourse($course, $reading->course), 404);
-        abort_unless(request()->user()->canReadCourse($course, $reading->course), 403, 'Unavailable.');
+        // Shown under the first collection it is listed in that this person can use.
+        $courseSlug = $library->courseOrAbort(request()->user(), $reading);
+        $course = $library->courses()->get($courseSlug);
+        $reading = $reading->asListedIn(collect($reading->listings)->firstWhere('course', $courseSlug));
 
         $mine = request()->user()->discussions()->with('turns')->latest('id');
 
         return view('readings.show', [
             'reading' => $reading,
             'course' => $course,
+            'courseSlug' => $courseSlug,
             'attachable' => $library->attachable(request()->user(), $reading->slug),
             'threads' => (clone $mine)->where('reading_slug', $slug)->get(),
             'mentioned' => (clone $mine)->where('attached_slug', $slug)->get(),

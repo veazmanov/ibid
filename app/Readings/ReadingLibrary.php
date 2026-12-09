@@ -30,6 +30,8 @@ class ReadingLibrary
                 note: $r['note'] ?? null,
                 path: ($r['file'] ?? null) ? $this->textsPath.'/'.$r['file'] : null,
                 hidden: (bool) ($r['hidden'] ?? false),
+                // "also": further collections it is listed in, each with its own week.
+                listings: [['course' => $r['course'], 'week' => $r['week'], 'week_title' => $r['week_title']], ...($r['also'] ?? [])],
             )]);
     }
 
@@ -115,14 +117,14 @@ class ReadingLibrary
         $courses = $this->courses();
 
         return $this->all()
-            ->filter(fn (Reading $r) => $r->slug !== $except && $r->isAvailable() && ! $r->hidden
-                && ($course = $courses->get($r->course)) && $user->canSeeCourse($course, $r->course) && $user->canReadCourse($course, $r->course))
-            ->map(fn (Reading $r) => [
+            ->filter(fn (Reading $r) => $r->slug !== $except && $r->isAvailable() && ! $r->hidden)
+            ->map(fn (Reading $r) => ($slug = $this->courseFor($user, $r)) ? [
                 'slug' => $r->slug,
                 'label' => "{$r->author} ({$r->year})",
                 'title' => $r->title,
-                'collection' => $courses->get($r->course)['title'],
-            ])
+                'collection' => $courses->get($slug)['title'],
+            ] : null)
+            ->filter()
             ->values()->all();
     }
 
@@ -140,8 +142,56 @@ class ReadingLibrary
      */
     public function byWeek(?string $course = null): Collection
     {
-        return $this->all()
-            ->reject(fn (Reading $r) => $r->hidden || ($course !== null && $r->course !== $course))
+        $listed = $course === null
+            ? $this->all()
+            : $this->all()->map(function (Reading $r) use ($course) {
+                $listing = collect($r->listings)->firstWhere('course', $course);
+
+                return $listing ? $r->asListedIn($listing) : null;
+            })->filter();
+
+        // A collection with "order": "year" (an essay's sources) lists each week oldest first.
+        $byYear = $course !== null && (collect($this->data()['courses'] ?? [])->firstWhere('slug', $course)['order'] ?? null) === 'year';
+
+        return $listed
+            ->reject(fn (Reading $r) => $r->hidden)
+            ->sortBy($byYear ? [fn ($a, $b) => [$a->week, (int) $a->year] <=> [$b->week, (int) $b->year]] : fn (Reading $r) => $r->week)
             ->groupBy(fn (Reading $r) => $r->week, preserveKeys: true);
+    }
+
+    /**
+     * The collection to show this reading under for this person: its own if
+     * they can use it, else the first other collection it is listed in that
+     * they can. Null when none lets them read it. Access is granted by any.
+     */
+    public function visibleTo(\App\Models\User $user, Reading $reading): bool
+    {
+        $courses = $this->courses();
+
+        return collect($reading->courses())->contains(fn (string $slug) => ($c = $courses->get($slug)) && $user->canSeeCourse($c, $slug));
+    }
+
+    /** As courseFor(), but answering 404 when no collection of it is visible, and 403 when one is but none can be read. */
+    public function courseOrAbort(\App\Models\User $user, Reading $reading): string
+    {
+        $slug = $this->courseFor($user, $reading);
+        if ($slug === null) {
+            abort($this->visibleTo($user, $reading) ? 403 : 404, 'Unavailable.');
+        }
+
+        return $slug;
+    }
+
+    public function courseFor(\App\Models\User $user, Reading $reading): ?string
+    {
+        $courses = $this->courses();
+        foreach ($reading->courses() as $slug) {
+            $course = $courses->get($slug);
+            if ($course && $user->canSeeCourse($course, $slug) && $user->canReadCourse($course, $slug)) {
+                return $slug;
+            }
+        }
+
+        return null;
     }
 }

@@ -20,8 +20,7 @@ class TokenController extends Controller
     {
         $reading = $library->find($slug);
         abort_unless($reading && $reading->isAvailable(), 404);
-        $course = $library->courses()->get($reading->course);
-        abort_unless($request->user()->canReadCourse($course, $reading->course), 404);
+        abort_if($library->courseFor($request->user(), $reading) === null, 404);
         $input = $request->validate([
             'model' => ['nullable', Rule::in(array_keys(Tutor::models()))],
             'attach' => ['nullable', Rule::in(array_column($library->attachable($request->user(), $slug), 'slug'))],

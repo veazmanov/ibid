@@ -1,9 +1,10 @@
 <x-app-layout :title="$reading?->title">
     <div class="mb-8">
-        @php($course = $reading ? app(\App\Readings\ReadingLibrary::class)->courses()->get($reading->course) : null)
+        @php($courseSlug = $reading ? app(\App\Readings\ReadingLibrary::class)->courseFor(auth()->user(), $reading) : null)
+        @php($course = $courseSlug ? app(\App\Readings\ReadingLibrary::class)->courses()->get($courseSlug) : null)
         @include('partials.breadcrumb', ['crumbs' => array_filter([
             route('home') => 'Courses',
-            ($course ? route('courses.show', $reading->course) : '-') => $course['title'] ?? null,
+            ($course ? route('courses.show', $courseSlug) : '-') => $course['title'] ?? null,
             ($reading && ! $reading->hidden && $reading->isAvailable() ? route('readings.show', $reading->slug) : '--') => $reading ? $reading->author.' ('.$reading->year.')' : null,
             '' => $discussion->partLabel(),
         ])])
