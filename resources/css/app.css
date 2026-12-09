@@ -922,3 +922,21 @@
 .bas-access-table th, .bas-access-table td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); text-align: center; }
 .bas-access-table th:first-child, .bas-access-table td:first-child { text-align: left; }
 .bas-access-table input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: var(--ink); }
+
+/* Reading page: four ways in; Find and Ask open a text box. */
+.bas-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.bas-way {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 15px;
+    cursor: pointer;
+}
+.bas-way:hover { border-color: var(--ink-soft); }
+.bas-way.is-active { border-color: var(--ink); }
+.bas-way:disabled { opacity: 0.5; cursor: default; }
+.bas-model-pick { display: flex; align-items: center; gap: 8px; }
+.bas-model-select { background: transparent; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font-size: 13px; }

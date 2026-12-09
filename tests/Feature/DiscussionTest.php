@@ -24,10 +24,10 @@ function start(string $slug = 'hempel-1962', string $part = 'terms')
     return $discussion ? test()->post(route('discussions.next', $discussion)) : $response;
 }
 
-test('the reading page offers only the model, a text box and two quizzes, and starts a chat', function () {
+test('the reading page offers four ways in, a model choice, and starts a chat', function () {
     $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
         ->assertOk()
-        ->assertSee('Quiz me on the key terms')->assertSee('Quiz me on the main arguments')
+        ->assertSee('Find a passage')->assertSee('Ask a question')->assertSee('Quiz (factual)')->assertSee('Quiz (conceptual)')
         ->assertSee('Ask Ibid anything about this text')
         ->assertDontSee('Hard')->assertDontSee('Multiple choice')
         ->assertSee(route('discussions.store', 'hempel-1962'));
@@ -443,7 +443,7 @@ test('in a free discussion the student asks and Ibid answers from the text, as l
 
 test('a question typed on the reading page starts a free discussion with it', function () {
     $this->tutor->replies = [['answer' => 'It is what is explained (p. 686).', 'citations' => []]];
-    $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))->assertSee('value="discussion"', false);
+    $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))->assertSee("'discussion'", false);
 
     $this->post(route('discussions.store', 'hempel-1962'), ['question' => 'What is an explanandum?', 'level' => 'easy', 'mode' => 'free'])->assertRedirect();
     $discussion = Discussion::sole();
@@ -659,7 +659,7 @@ test('admins see recent logins on the home page; other readers do not', function
 
 test('the reader picks the model when starting a chat; Sonnet is the default and the chat keeps its model', function () {
     $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
-        ->assertSee('Claude Sonnet 5.5')->assertSee('Claude Opus 5.5')->assertSee('About $0.06 per question');
+        ->assertSee('Claude Sonnet 5.5')->assertSee('Claude Opus 5.5')->assertSee('about $0.06 per question');
 
     $this->tutor->replies = [FakeTutor::reply(), FakeTutor::reply()];
     start();
@@ -672,7 +672,7 @@ test('the reader picks the model when starting a chat; Sonnet is the default and
     expect($opus->model)->toBe('claude-opus-5-5');
     expect($this->tutor->requests[1]['model'])->toBe('claude-opus-5-5');
     $this->get(route('discussions.show', $opus))->assertSee('Claude Opus 5.5');
-    $this->get(route('readings.show', 'hempel-1962'))->assertSee('value="claude-opus-5-5" checked', false);
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('value="claude-opus-5-5" selected', false);
 
     $this->post('/readings/hempel-1962/chats', ['part' => 'terms', 'model' => 'gpt-9'])->assertSessionHasErrors('model');
 });
@@ -743,7 +743,7 @@ test('Find asks a small model for the passages only, checks them, and keeps them
         ]],
         ['answer' => 'It is what is explained (p. 686).', 'citations' => []],
     ];
-    $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))->assertSee('value="find"', false)->assertSee('with no commentary');
+    $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))->assertSee("'find'", false)->assertSee('with no commentary');
 
     $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'find', 'question' => 'explanandum'])->assertRedirect();
     $discussion = Discussion::sole();
