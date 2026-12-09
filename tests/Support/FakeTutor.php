@@ -33,6 +33,17 @@ class FakeTutor extends Tutor
         ];
     }
 
+    /** @var list<array> */
+    public array $counted = [];
+
+    /** Token counting without the API: a quarter of the request's length. */
+    protected function count(array $request, string $apiKey): int
+    {
+        $this->counted[] = $request;
+
+        return intdiv(strlen(json_encode($request)), 4);
+    }
+
     /** A question with four answers; the one at $correct is right and cites a real Hempel passage. */
     public static function reply(string $question = 'What does Hempel mean by the explanandum?', int $correct = 1, array $citations = [], bool $last = false): array
     {

@@ -940,3 +940,6 @@
 .bas-way:disabled { opacity: 0.5; cursor: default; }
 .bas-model-pick { display: flex; align-items: center; gap: 8px; }
 .bas-model-select { background: transparent; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font-size: 13px; }
+.bas-way { flex-direction: column; gap: 2px; }
+.bas-way-tokens { font-size: 11px; color: var(--ink-soft); min-height: 1em; }
+.bas-way-tokens:empty { display: none; }

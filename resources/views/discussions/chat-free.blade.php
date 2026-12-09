@@ -41,18 +41,20 @@
     <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async
         class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
         @csrf
+        <div x-data="basTokens(@js(route('discussions.tokens', $discussion).'?n='.$turns->count()))" style="display: contents">
         <textarea name="answer" rows="4" x-model="text" required maxlength="5000" aria-label="Your answer"
             placeholder="Your answer, in your own words. Take your time: what you write is saved as you go."
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
-            <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send</span>
+            <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send<span x-show="n('answer')" x-text="' · ' + tokens('answer', text)"></span></span>
             <div class="flex items-center gap-2">
                 @if ($discussion->canAskAside())
                     <button type="button" class="rp-btn" x-bind:disabled="busy" @click="$dispatch('bas-ask')">Ask a question</button>
                 @endif
-                <button type="submit" form="bas-dont-know" class="rp-btn" x-bind:disabled="busy">I don't know</button>
+                <button type="submit" form="bas-dont-know" class="rp-btn" x-bind:disabled="busy" x-bind:title="tokens('dont_know')">I don't know</button>
                 <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Send</button>
             </div>
+        </div>
         </div>
     </form>
     </div>

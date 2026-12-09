@@ -829,3 +829,28 @@ test('the admin sets who can use each collection on the access page', function (
     $this->actingAs($this->user)->put(route('access.update'), ['modes' => ['pos-2' => 'listed', 'hok-2' => 'hidden'], 'readers' => []]);
     $this->actingAs($reader)->get(route('readings.show', 'hempel-1962'))->assertForbidden();
 });
+
+test('every send shows how many input tokens it will use, with all its context', function () {
+    $this->actingAs($this->user);
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('hempel-1962\\/tokens', false);
+
+    $counts = $this->getJson(route('readings.tokens', ['slug' => 'hempel-1962', 'model' => 'claude-opus-5-5']))->assertOk()->json();
+    expect(array_keys($counts))->toBe(['ask', 'find', 'terms', 'arguments']);
+    // The whole reading is in every count.
+    expect($counts['ask'])->toBeGreaterThan(intdiv(strlen(app(\App\Readings\ReadingLibrary::class)->find('hempel-1962')->forPrompt()), 4));
+    expect($this->tutor->counted[0]['model'])->toBe('claude-opus-5-5')
+        ->and($this->tutor->counted[1]['model'])->toBe(config('bas.anthropic.find_model'));
+    $this->getJson(route('readings.tokens', ['slug' => 'hempel-1962', 'model' => 'gpt-9']))->assertUnprocessable();
+
+    // In a chat, the count grows with the history.
+    $this->tutor->replies = [['answer' => 'It is what is explained (p. 686).', 'citations' => []]];
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What is an explanandum?']);
+    $discussion = Discussion::sole();
+    $this->post(route('discussions.next', $discussion));
+    $chat = $this->getJson(route('discussions.tokens', $discussion))->assertOk()->json();
+    expect(array_keys($chat))->toBe(['ask', 'find'])->and($chat['ask'])->toBeGreaterThan($counts['ask'] - 50);
+    $this->get(route('discussions.show', $discussion))->assertSee('chats\\/'.$discussion->id.'\\/tokens', false);
+
+    $other = User::factory()->create(['approved_at' => now()]);
+    $this->actingAs($other)->getJson(route('discussions.tokens', $discussion))->assertNotFound();
+});

@@ -27,16 +27,18 @@
     <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async
         class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
         @csrf
+        <div x-data="basTokens(@js(route('discussions.tokens', $discussion).'?n='.$turns->count()))" style="display: contents">
         <textarea name="answer" rows="3" x-model="text" required maxlength="5000" aria-label="Your question"
             placeholder="{{ $turns->isEmpty() ? 'Ask Ibid about the text…' : 'Ask a follow-up, or something new…' }}"
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
-            <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send</span>
+            <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send<span x-show="n('ask')" x-text="' · Ask ' + n('ask', text) + ', Find ' + n('find', text) + ' input tokens'"></span></span>
             <div class="flex items-center gap-2">
                 <button type="submit" name="find" value="1" class="rp-btn" x-bind:disabled="busy || text.trim() === ''"
                     title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary.">@include('partials.find-icon') Find</button>
                 <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
             </div>
+        </div>
         </div>
     </form>
 @endif

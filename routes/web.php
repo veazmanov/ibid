@@ -6,6 +6,7 @@ use App\Http\Controllers\SignupController;
 use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TokenController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/about', 'pages.about')->name('about');
@@ -42,6 +43,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/chats', [DiscussionController::class, 'index'])->name('discussions.index');
     Route::get('/chats/{discussion}', [DiscussionController::class, 'show'])->name('discussions.show');
+    Route::get('/readings/{slug}/tokens', [TokenController::class, 'reading'])->name('readings.tokens');
+    Route::get('/chats/{discussion}/tokens', [TokenController::class, 'chat'])->name('discussions.tokens');
     Route::get('/chats/{discussion}/chat', [DiscussionController::class, 'chat'])->name('discussions.chat');
     Route::get('/chats/{discussion}/export.txt', [DiscussionController::class, 'export'])->name('discussions.export');
     Route::put('/chats/{discussion}/draft', [DiscussionController::class, 'saveDraft'])->name('discussions.draft');

@@ -24,17 +24,19 @@
         <input type="hidden" name="level" value="easy">
         <input type="hidden" name="mode" value="free">
         <input type="hidden" name="part" x-bind:value="part">
+        @php($tokensUrl = route('readings.tokens', $reading->slug))
+        <div x-data="basTokens(@js($tokensUrl.'?model='.$chosen))" @bas-model.window="load(@js($tokensUrl).'?model=' + $event.detail)">
 
         <div class="bas-ways">
             <button type="button" class="bas-way" x-bind:class="mode === 'find' && 'is-active'" x-bind:disabled="busy"
                 @click="mode = 'find'; $nextTick(() => $refs.text.focus())"
-                title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary.">@include('partials.find-icon') Find a passage</button>
+                title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary."><span class="inline-flex items-center gap-1.5">@include('partials.find-icon') Find a passage</span><span class="bas-way-tokens" x-text="tokens('find')"></span></button>
             <button type="button" class="bas-way" x-bind:class="mode === 'ask' && 'is-active'" x-bind:disabled="busy"
-                @click="mode = 'ask'; $nextTick(() => $refs.text.focus())">Ask a question</button>
+                @click="mode = 'ask'; $nextTick(() => $refs.text.focus())">Ask a question<span class="bas-way-tokens" x-text="tokens('ask')"></span></button>
             <button type="button" class="bas-way" x-bind:disabled="busy"
-                @click="mode = null; part = 'terms'; $nextTick(() => $el.form.requestSubmit())">Quiz (factual)</button>
+                @click="mode = null; part = 'terms'; $nextTick(() => $el.form.requestSubmit())">Quiz (factual)<span class="bas-way-tokens" x-text="tokens('terms')"></span></button>
             <button type="button" class="bas-way" x-bind:disabled="busy"
-                @click="mode = null; part = 'arguments'; $nextTick(() => $el.form.requestSubmit())">Quiz (conceptual)</button>
+                @click="mode = null; part = 'arguments'; $nextTick(() => $el.form.requestSubmit())">Quiz (conceptual)<span class="bas-way-tokens" x-text="tokens('arguments')"></span></button>
         </div>
 
         <div class="bas-compose bas-start mt-4" x-show="mode" x-cloak>
@@ -42,17 +44,19 @@
                 x-bind:disabled="!mode"
                 x-bind:placeholder="mode === 'find' ? 'What should Ibid find in the text?' : 'Ask Ibid anything about this text…'"
                 @keydown.meta.enter.prevent="text.trim() && $refs.send.click()" @keydown.ctrl.enter.prevent="text.trim() && $refs.send.click()"></textarea>
-            <div class="flex justify-end">
+            <div class="flex items-center justify-end gap-3">
+                <span class="bas-meta" x-text="tokens(mode === 'find' ? 'find' : 'ask', text)"></span>
                 <button type="button" x-ref="send" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''"
                     @click="part = mode === 'find' ? 'find' : 'discussion'; $nextTick(() => $el.form.requestSubmit())"
                     x-text="mode === 'find' ? 'Find' : 'Ask'">Ask</button>
             </div>
         </div>
+        </div>
         @error('question')<p class="rp-error mt-1">{{ $message }}</p>@enderror
 
         <label class="bas-model-pick bas-meta mt-6">
             Model
-            <select name="model" class="bas-model-select">
+            <select name="model" class="bas-model-select" @change="$dispatch('bas-model', $event.target.value)">
                 @foreach ($models as $id => $m)
                     <option value="{{ $id }}" @selected($chosen === $id)>{{ $m['label'] }}, about ${{ number_format($m['question_estimate'], 2) }} per question</option>
                 @endforeach

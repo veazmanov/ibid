@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Bas\Tutor;
+use App\Models\Discussion;
+use App\Readings\ReadingLibrary;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/**
+ * How many input tokens each send will use, with all its context, shown
+ * beside the send buttons. The page adds an estimate for the typed text.
+ */
+class TokenController extends Controller
+{
+    /** A new chat from the reading page: Ask, Find, or either quiz. */
+    public function reading(Request $request, string $slug, ReadingLibrary $library, Tutor $tutor): JsonResponse
+    {
+        $reading = $library->find($slug);
+        abort_unless($reading && $reading->isAvailable(), 404);
+        $course = $library->courses()->get($reading->course);
+        abort_unless($request->user()->canReadCourse($course, $reading->course), 404);
+        $model = $request->validate(['model' => ['nullable', Rule::in(array_keys(Tutor::models()))]])['model'] ?? config('bas.anthropic.model');
+
+        $new = fn (string $part) => new Discussion(['part' => $part, 'level' => 'easy', 'mode' => 'free', 'model' => $model, 'reading_slug' => $slug]);
+        $key = $this->key($request);
+
+        return response()->json([
+            'ask' => $tutor->inputTokens($reading, $new('discussion'), 'ask', $key),
+            'find' => $tutor->inputTokens($reading, $new('discussion'), 'find', $key),
+            'terms' => $tutor->inputTokens($reading, $new('terms'), 'terms', $key),
+            'arguments' => $tutor->inputTokens($reading, $new('arguments'), 'arguments', $key),
+        ]);
+    }
+
+    /** The next send in an existing chat. */
+    public function chat(Request $request, Discussion $discussion, Tutor $tutor): JsonResponse
+    {
+        abort_unless($discussion->user_id === $request->user()->id, 404);
+        $reading = $discussion->reading() ?? abort(404);
+        $key = $this->key($request);
+        $kinds = $discussion->canAsk() ? ['ask', 'find'] : [];
+        if (! $discussion->isOpenEnded() && $discussion->openQuestion() && ! $discussion->isFinished() && ! $discussion->awaitingQuestion()) {
+            $kinds = $discussion->mode === 'free' ? ['answer', 'dont_know'] : [];
+            if ($discussion->canAskAside()) {
+                $kinds[] = 'aside';
+            }
+        }
+
+        return response()->json(collect($kinds)->mapWithKeys(fn ($k) => [$k => $tutor->inputTokens($reading, $discussion, $k, $key)]));
+    }
+
+    /** Counting is free: any working key will do. */
+    private function key(Request $request): string
+    {
+        return $request->user()->apiKeyForRequest()['key'] ?? (string) config('bas.anthropic.server_key');
+    }
+}

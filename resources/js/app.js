@@ -31,6 +31,30 @@ Alpine.data('basThinking', (pages, kind) => ({
 // go (after a 1.5s pause, at least every 15s, and when the tab is hidden), with
 // a copy in localStorage for when the server can't be reached. The server
 // clears it when the answer or question is sent.
+// Input tokens each send will use, with all its context (counted on the
+// server). The typed text is added as an estimate: about 4 characters a token.
+const basTokenCounts = {};
+window.basTokenCounts = (url) => (basTokenCounts[url] ??= fetch(url, { headers: { Accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+Alpine.data('basTokens', (url) => ({
+    counts: {},
+    url,
+    init() { this.load(this.url); },
+    load(url) {
+        this.url = url;
+        window.basTokenCounts(url).then((c) => { if (this.url === url) this.counts = c; });
+    },
+    n(kind, text = '') {
+        const base = this.counts[kind];
+        if (base == null) return '';
+        return '≈ ' + (base + Math.ceil((text || '').trim().length / 4)).toLocaleString('en-US');
+    },
+    tokens(kind, text = '') {
+        const n = this.n(kind, text);
+        return n ? `${n} input tokens` : '';
+    },
+}));
+
 Alpine.data('basDraft', (initial, url) => ({
     text: initial,
     busy: false,

@@ -11,6 +11,7 @@ use App\Models\Discussion;
 use App\Models\Turn;
 use App\Readings\CitationChecker;
 use App\Readings\Reading;
+use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 
 /**
@@ -211,6 +212,65 @@ class Tutor
             'key_source' => $key['source'],
             'cost_usd' => $cost,
         ]);
+    }
+
+    /**
+     * Input tokens the next request of this kind will use, with all its
+     * context (instructions, the whole reading, the chat so far), before the
+     * student has typed anything: the page adds an estimate for the typed
+     * text. Kinds: ask, find, answer, aside, dont_know, terms, arguments
+     * (the last two start a new quiz). Counted by Anthropic's token-counting
+     * endpoint, which is free; cached, since the context only grows by turn.
+     */
+    public function inputTokens(Reading $reading, Discussion $discussion, string $kind, string $apiKey): ?int
+    {
+        if ($kind === 'find') {
+            $model = config('bas.anthropic.find_model');
+            $system = [['type' => 'text', 'text' => self::findInstructions()], $this->system($reading)[1]];
+            $messages = [['role' => 'user', 'content' => "<find>
+
+</find>"]];
+            $schema = self::findSchema();
+        } else {
+            $model = $discussion->modelId();
+            $system = $this->system($reading);
+            $draft = $discussion->replicate();
+            $draft->id = $discussion->id;
+            $turns = $discussion->exists ? $discussion->turns()->get() : collect();
+            if (in_array($kind, ['ask', 'answer', 'aside', 'dont_know'], true)) {
+                $turns->push(new Turn([
+                    'role' => Turn::STUDENT,
+                    'body' => $kind === 'dont_know' ? "I don't know." : '',
+                    'aside' => $kind === 'aside',
+                ] + ($kind === 'dont_know' ? ['verdict' => Turn::UNSURE] : [])));
+            }
+            $draft->setRelation('turns', $turns);
+            $messages = $this->messages($draft);
+            $open = $draft->isOpenEnded() || $kind === 'aside';
+            $schema = $open ? self::answerSchema() : (($draft->mode === 'free') ? self::freeSchema() : self::schema());
+        }
+
+        $request = ['model' => $model, 'system' => $system, 'messages' => $messages, 'schema' => $schema];
+
+        return Cache::remember('bas-tokens:'.sha1(json_encode($request)), now()->addDay(), function () use ($request, $apiKey) {
+            try {
+                return $this->count($request, $apiKey);
+            } catch (\Throwable $e) {
+                report($e);
+
+                return null;
+            }
+        });
+    }
+
+    protected function count(array $request, string $apiKey): int
+    {
+        return (new Client(apiKey: $apiKey))->messages->countTokens(
+            model: $request['model'],
+            system: $request['system'],
+            messages: $request['messages'],
+            outputConfig: ['format' => ['type' => 'json_schema', 'schema' => $request['schema']]],
+        )->inputTokens;
     }
 
     /** What Ibid writes, as plain text: Markdown bold and headings removed (the chat shows text as is). */
