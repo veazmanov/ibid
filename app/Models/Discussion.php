@@ -12,11 +12,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Discussion extends Model
 {
-    protected $fillable = ['reading_slug', 'attached_slug', 'title', 'part', 'level', 'mode', 'model', 'finished_at'];
+    protected $fillable = ['reading_slug', 'attached_slugs', 'title', 'part', 'level', 'mode', 'model', 'finished_at'];
 
     protected function casts(): array
     {
-        return ['finished_at' => 'datetime'];
+        return ['finished_at' => 'datetime', 'attached_slugs' => 'array'];
     }
 
     /**
@@ -81,10 +81,24 @@ class Discussion extends Model
         return app(ReadingLibrary::class)->find($this->reading_slug);
     }
 
-    /** The second reading attached to this thread, if any. */
-    public function attached(): ?Reading
+    /** Most readings a thread can have attached besides its own. */
+    public const MAX_ATTACHED = 5;
+
+    /**
+     * The other readings attached to this thread, in the order attached.
+     *
+     * @return list<Reading>
+     */
+    public function attached(): array
     {
-        return $this->attached_slug ? app(ReadingLibrary::class)->find($this->attached_slug) : null;
+        $library = app(ReadingLibrary::class);
+
+        return array_values(array_filter(array_map(fn ($slug) => $library->find($slug), $this->attached_slugs ?? [])));
+    }
+
+    public function canAttachMore(): bool
+    {
+        return $this->isOpenEnded() && count($this->attached_slugs ?? []) < self::MAX_ATTACHED;
     }
 
     /** A title for the thread list: the quiz kind, or the first thing the student asked. */

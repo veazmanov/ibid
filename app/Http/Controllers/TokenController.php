@@ -23,12 +23,16 @@ class TokenController extends Controller
         abort_if($library->courseFor($request->user(), $reading) === null, 404);
         $input = $request->validate([
             'model' => ['nullable', Rule::in(array_keys(Tutor::models()))],
-            'attach' => ['nullable', Rule::in(array_column($library->attachable($request->user(), $slug), 'slug'))],
+            // Comma-separated, as the page builds the URL.
+            'attach' => ['nullable', 'string'],
         ]);
+        $allowed = array_column($library->attachable($request->user(), $slug), 'slug');
+        $attach = array_values(array_unique(array_filter(explode(',', $input['attach'] ?? ''))));
+        abort_unless(count($attach) <= Discussion::MAX_ATTACHED && ! array_diff($attach, $allowed), 422);
         $model = $input['model'] ?? config('bas.anthropic.model');
 
         $new = fn (string $part) => new Discussion(['part' => $part, 'level' => 'easy', 'mode' => 'free', 'model' => $model, 'reading_slug' => $slug,
-            'attached_slug' => $part === 'discussion' ? ($input['attach'] ?? null) : null]);
+            'attached_slugs' => $part === 'discussion' && $attach ? $attach : null]);
         $key = $this->key($request);
 
         return response()->json([

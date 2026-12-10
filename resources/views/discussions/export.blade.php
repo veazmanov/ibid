@@ -5,9 +5,9 @@
 {!! $r ? $r->author.' ('.$r->year.'), '.$r->title : $discussion->reading_slug !!}
 {!! $discussion->settingsLabel() !!}
 {!! $r ? strip_tags(str_replace('*', '', $r->apa)) : '' !!}
-@if ($discussion->attached())
-Also reading: {!! strip_tags(str_replace('*', '', $discussion->attached()->apa)) !!}
-@endif
+@foreach ($discussion->attached() as $a)
+Also reading: {!! strip_tags(str_replace('*', '', $a->apa)) !!}
+@endforeach
 
 Chat with Ibid, the HPS Chatbot ({!! \App\Bas\Tutor::modelLabel($discussion->modelId()) !!}), started {!! $discussion->created_at->format('j F Y, H:i') !!}, {!! $discussion->statusLabel() !!}.
 Exported {!! now()->format('j F Y, H:i') !!} from {!! url('/') !!}

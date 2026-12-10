@@ -115,12 +115,13 @@ class ReadingLibrary
      *
      * @return list<array{slug: string, label: string, title: string, collection: string}>
      */
-    public function attachable(\App\Models\User $user, ?string $except = null): array
+    public function attachable(\App\Models\User $user, string|array|null $except = null): array
     {
         $courses = $this->courses();
+        $except = (array) $except;
 
         return $this->all()
-            ->filter(fn (Reading $r) => $r->slug !== $except && $r->isAvailable() && ! $r->hidden)
+            ->filter(fn (Reading $r) => ! in_array($r->slug, $except, true) && $r->isAvailable() && ! $r->hidden)
             ->map(fn (Reading $r) => ($slug = $this->courseFor($user, $r)) ? [
                 'slug' => $r->slug,
                 'label' => "{$r->author} ({$r->year})",
@@ -130,6 +131,19 @@ class ReadingLibrary
             ->filter()
             ->values()->all();
     }
+
+    /**
+     * Whether a reading and those attached to it fit in one request, with
+     * room left for the chat: every model offered reads up to a million
+     * tokens, and the texts may take at most about half of that.
+     */
+    public static function fitTogether(Reading ...$readings): bool
+    {
+        return array_sum(array_map(fn (Reading $r) => mb_strlen($r->forPrompt()), $readings)) <= self::MAX_TEXT_CHARS;
+    }
+
+    /** About 500,000 tokens of text, at roughly four characters a token. */
+    public const MAX_TEXT_CHARS = 2_000_000;
 
     public function find(string $slug): ?Reading
     {

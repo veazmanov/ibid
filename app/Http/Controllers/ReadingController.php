@@ -67,7 +67,7 @@ class ReadingController extends Controller
             'courseSlug' => $courseSlug,
             'attachable' => $library->attachable(request()->user(), $reading->slug),
             'threads' => (clone $mine)->where('reading_slug', $slug)->get(),
-            'mentioned' => (clone $mine)->where('attached_slug', $slug)->get(),
+            'mentioned' => (clone $mine)->where('attached_slugs', 'like', '%"'.$slug.'"%')->get(),
         ]);
     }
 }

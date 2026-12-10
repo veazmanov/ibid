@@ -43,7 +43,7 @@
         class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
         @csrf
         <div x-data="basTokens(@js(route('discussions.tokens', $discussion).'?n='.$turns->count()))" style="display: contents">
-        <textarea name="answer" rows="4" x-model="text" required maxlength="5000" aria-label="Your answer"
+        <textarea name="answer" rows="4" x-model="text" required maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your answer"
             placeholder="Your answer, in your own words. Take your time: what you write is saved as you go."
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">

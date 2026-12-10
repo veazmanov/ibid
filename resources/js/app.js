@@ -55,24 +55,27 @@ Alpine.data('basTokens', (url) => ({
     },
 }));
 
-// The paperclip: pick a second reading to read alongside this one. On the
-// reading page it fills a form field; in a chat it attaches at once (postUrl).
+// The paperclip: pick other readings (up to five) to read alongside this one.
+// On the reading page it fills form fields; in a chat it attaches at once (postUrl).
 Alpine.data('basAttach', (items, postUrl = null) => ({
     items,
     open: false,
     q: '',
-    picked: null,
+    picked: [],
+    max: 5,
     error: '',
     get results() {
         const terms = this.q.toLowerCase().split(/\s+/).filter(Boolean);
-        return this.items.filter((i) => terms.every((t) => `${i.label} ${i.title} ${i.collection}`.toLowerCase().includes(t))).slice(0, 30);
+        return this.items.filter((i) => !this.picked.some((p) => p.slug === i.slug)
+            && terms.every((t) => `${i.label} ${i.title} ${i.collection}`.toLowerCase().includes(t))).slice(0, 30);
     },
+    slugs() { return this.picked.map((p) => p.slug).join(','); },
     show() { this.open = true; this.q = ''; this.$nextTick(() => this.$refs.search?.focus()); },
     async pick(item) {
         if (!postUrl) {
-            this.picked = item;
+            if (this.picked.length < this.max) this.picked.push(item);
             this.open = false;
-            this.$dispatch('bas-attach', item.slug);
+            this.$dispatch('bas-attach', this.slugs());
             return;
         }
         const r = await fetch(postUrl, {
@@ -80,9 +83,11 @@ Alpine.data('basAttach', (items, postUrl = null) => ({
             headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
             body: JSON.stringify({ attach: item.slug }),
         });
-        if (r.ok) location.reload(); else this.error = 'That reading could not be attached. Please try again.';
+        if (r.ok) return location.reload();
+        const why = (await r.json().catch(() => ({}))).message;
+        this.error = r.status === 422 && why ? why : 'That reading could not be attached. Please try again.';
     },
-    remove() { this.picked = null; this.$dispatch('bas-attach', ''); },
+    remove(item) { this.picked = this.picked.filter((p) => p.slug !== item.slug); this.$dispatch('bas-attach', this.slugs()); },
 }));
 
 Alpine.data('basDraft', (initial, url) => ({

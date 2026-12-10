@@ -871,9 +871,9 @@ test('a second reading can be attached to a free discussion, once, and is read a
         ['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription', 'highlight' => 'stands in for', 'reading' => 'hempel-1962'],
         ['page' => 'p. 79', 'quote' => 'Placeholder text for page 79', 'highlight' => 'page 79', 'reading' => 'woody-2015'],
     ]]];
-    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'Compare them.', 'attach' => 'woody-2015'])->assertRedirect();
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'Compare them.', 'attach' => ['woody-2015']])->assertRedirect();
     $discussion = Discussion::sole();
-    expect($discussion->attached_slug)->toBe('woody-2015');
+    expect($discussion->attached_slugs)->toBe(['woody-2015']);
     $this->postJson(route('discussions.next', $discussion))->assertOk();
 
     $request = $this->tutor->requests[0];
@@ -886,12 +886,28 @@ test('a second reading can be attached to a free discussion, once, and is read a
     $this->get(route('discussions.show', $discussion))->assertSee('bas-chip-inline', false)->assertSee('Re-orienting')->assertSee('Woody, <a', false)->assertSee('woody-2015/text#p-79', false);
     $this->get(route('readings.show', 'woody-2015'))->assertSee('Mentioned in')->assertSee('Compare them.');
 
-    // Once attached, it can't be swapped.
-    $this->postJson(route('discussions.attach', $discussion), ['attach' => 'ismael-2018'])->assertStatus(422);
-    // Quizzes don't take a second reading; one that isn't accessible is refused.
-    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'terms', 'attach' => 'woody-2015']);
-    expect(Discussion::latest('id')->first()->attached_slug)->toBeNull();
-    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'attach' => 'no-such-reading'])->assertSessionHasErrors('attach');
+    // More can be added (not the same one twice), up to five; none is swapped or removed.
+    $this->postJson(route('discussions.attach', $discussion), ['attach' => 'woody-2015'])->assertStatus(422);
+    $others = collect(app(\App\Readings\ReadingLibrary::class)->attachable($this->user, ['hempel-1962', 'woody-2015']))->pluck('slug');
+    foreach ($others->take(4) as $slug) {
+        $this->postJson(route('discussions.attach', $discussion), ['attach' => $slug])->assertOk();
+    }
+    expect($discussion->fresh()->attached_slugs)->toBe(['woody-2015', ...$others->take(4)->all()]);
+    $this->postJson(route('discussions.attach', $discussion), ['attach' => $others[4]])->assertStatus(422);
+    $this->getJson(route('discussions.tokens', $discussion))->assertOk();
+    $system = $this->tutor->counted[array_key_last($this->tutor->counted)]['system'];
+    // Instructions, the main reading, five attached; a cache breakpoint on the main reading and the last attached only.
+    expect($system)->toHaveCount(7)
+        ->and(array_keys(array_filter(array_map(fn ($b) => isset($b['cacheControl']), $system))))->toBe([1, 6]);
+
+    // Quizzes don't take other readings; one that isn't accessible is refused, as are more than five.
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'terms', 'attach' => ['woody-2015']]);
+    expect(Discussion::latest('id')->first()->attached_slugs)->toBeNull();
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'attach' => ['no-such-reading']])->assertSessionHasErrors('attach.0');
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'attach' => ['woody-2015', ...$others->take(5)->all()]])->assertSessionHasErrors('attach');
+    $this->getJson(route('readings.tokens', 'hempel-1962').'?attach='.$others->take(2)->implode(','))->assertOk();
+    // Ask counts the main reading and both attached; the quizzes don't take them.
+    expect(collect($this->tutor->counted)->slice(-4)->map(fn ($r) => count($r['system']))->values()->all())->toBe([4, 4, 2, 2]);
 
     // Attaching partway through a thread.
     $this->tutor->replies = [['answer' => 'It is what is explained (p. 686).', 'citations' => []]];
@@ -900,7 +916,7 @@ test('a second reading can be attached to a free discussion, once, and is read a
     $this->post(route('discussions.next', $later));
     $this->get(route('discussions.show', $later))->assertSee('Attach a reading');
     $this->postJson(route('discussions.attach', $later), ['attach' => 'woody-2015'])->assertOk();
-    expect($later->fresh()->attached_slug)->toBe('woody-2015');
+    expect($later->fresh()->attached_slugs)->toBe(['woody-2015']);
     $counts = $this->getJson(route('discussions.tokens', $later))->json();
     expect($this->tutor->counted[array_key_last($this->tutor->counted)]['system'])->toHaveCount(3);
 });

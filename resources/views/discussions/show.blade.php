@@ -12,10 +12,10 @@
         <h1 class="bas-thread-title mt-2">@include('partials.rename-thread', ['d' => $discussion])</h1>
         @php($style = \App\Readings\Cite::forDiscussion($discussion))
         <div class="bas-ref mt-2">{!! $reading?->referenceHtml($style) !!}</div>
-        @if ($attachedReading = $discussion->attached())
-            {{-- The second reading Ibid reads alongside this one. --}}
+        @foreach ($discussion->attached() as $attachedReading)
+            {{-- The other readings Ibid reads alongside this one. --}}
             <div class="bas-ref mt-1"><span class="bas-chip-inline" title="Attached: Ibid reads this alongside the main reading">@include('partials.clip-icon')</span> {!! $attachedReading->referenceHtml($style) !!}</div>
-        @endif
+        @endforeach
         <div class="bas-meta mt-1">
             <span class="bas-part">{{ $discussion->settingsLabel() }}</span>
             Started {{ $discussion->created_at->format('j M Y, H:i') }}

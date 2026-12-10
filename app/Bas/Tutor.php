@@ -37,6 +37,9 @@ class Tutor
      */
     public const MAX_QUESTIONS = 25;
 
+    /** The longest question or answer a student can send, in characters: room for an essay draft (about 12,000 tokens). */
+    public const MAX_CHARS = 50000;
+
     public const PARTS = [
         'terms' => 'Terms',
         'arguments' => 'Arguments',
@@ -93,7 +96,7 @@ class Tutor
 
         $free = $discussion->mode === 'free';
         $aside = $discussion->asideWaiting();
-        $attached = $discussion->isOpenEnded() ? $discussion->attached() : null;
+        $attached = $discussion->isOpenEnded() ? $discussion->attached() : [];
         $open = $discussion->isOpenEnded() || $aside;
 
         $user = $discussion->user;
@@ -231,7 +234,7 @@ class Tutor
             $schema = self::findSchema($this->slugs($reading, $attached));
         } else {
             $model = $discussion->modelId();
-            $attached = $discussion->isOpenEnded() ? $discussion->attached() : null;
+            $attached = $discussion->isOpenEnded() ? $discussion->attached() : [];
             $system = $this->system($reading, $attached);
             $draft = $discussion->replicate();
             $draft->id = $discussion->id;
@@ -272,20 +275,20 @@ class Tutor
         )->inputTokens;
     }
 
-    /** The readings' slugs when a second one is attached (citations then say which they quote). */
-    private function slugs(Reading $reading, ?Reading $attached): ?array
+    /**
+     * The readings' slugs when others are attached (citations then say which they quote).
+     *
+     * @param  list<Reading>  $attached
+     */
+    private function slugs(Reading $reading, array $attached): ?array
     {
-        return $attached ? [$reading->slug, $attached->slug] : null;
+        return $attached ? [$reading->slug, ...array_map(fn (Reading $r) => $r->slug, $attached)] : null;
     }
 
-    private function findSystem(Reading $reading, ?Reading $attached): array
+    /** @param  list<Reading>  $attached */
+    private function findSystem(Reading $reading, array $attached): array
     {
-        $blocks = [['type' => 'text', 'text' => self::findInstructions()], $this->system($reading)[1]];
-        if ($attached) {
-            $blocks[] = $this->attachedBlock($reading, $attached);
-        }
-
-        return $blocks;
+        return [['type' => 'text', 'text' => self::findInstructions()], $this->system($reading)[1], ...$this->attachedBlocks($reading, $attached)];
     }
 
     /** What Ibid writes, as plain text: Markdown bold and headings removed (the chat shows text as is). */
@@ -389,12 +392,15 @@ class Tutor
         return $turn;
     }
 
-    private function checkCitations(Reading $main, array $citations, ?Reading $attached = null): array
+    /** @param  list<Reading>  $attached */
+    private function checkCitations(Reading $main, array $citations, array $attached = []): array
     {
+        $bySlug = collect($attached)->keyBy('slug');
+
         return array_map(
-            function (array $c) use ($main, $attached) {
-                // With a second reading attached, each citation says which text it quotes.
-                $reading = $attached && ($c['reading'] ?? null) === $attached->slug ? $attached : $main;
+            function (array $c) use ($main, $attached, $bySlug) {
+                // With other readings attached, each citation says which text it quotes.
+                $reading = $bySlug->get($c['reading'] ?? '') ?? $main;
                 $checked = $this->checker->check($reading, (string) $c['page'], trim((string) $c['quote']))
                     + ['highlight' => trim((string) ($c['highlight'] ?? ''))];
                 // The author's footnotes on the quoted words, shown under the quotation (the reference they give).
@@ -518,7 +524,8 @@ class Tutor
         );
     }
 
-    private function system(Reading $reading, ?Reading $attached = null): array
+    /** @param  list<Reading>  $attached */
+    private function system(Reading $reading, array $attached = []): array
     {
         $blocks = [
             ['type' => 'text', 'text' => self::instructions()],
@@ -532,18 +539,26 @@ class Tutor
                 'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h'],
             ],
         ];
-        if ($attached) {
-            $blocks[] = $this->attachedBlock($reading, $attached);
-        }
-
-        return $blocks;
+        return [...$blocks, ...$this->attachedBlocks($reading, $attached)];
     }
 
     /**
-     * A second reading the student attached to the thread. It comes after
-     * the main one, so attaching it partway keeps the main reading cached.
+     * The other readings the student attached, in the order attached. They
+     * come after the main one and are only ever added to, so attaching one
+     * partway keeps everything before it cached. Only the last carries a
+     * cache breakpoint (a request allows four); the cache finds the earlier
+     * prefixes by looking back from it.
+     *
+     * @param  list<Reading>  $attached
      */
-    private function attachedBlock(Reading $main, Reading $attached): array
+    private function attachedBlocks(Reading $main, array $attached): array
+    {
+        $last = array_key_last($attached);
+
+        return array_map(fn (Reading $r, int $i) => $this->attachedBlock($main, $r, $i === $last), $attached, array_keys($attached));
+    }
+
+    private function attachedBlock(Reading $main, Reading $attached, bool $breakpoint): array
     {
         // Cite it the way it is labelled: by page, or by paragraph (§) for texts like Hume's Enquiry.
         $attachedExample = array_key_first($attached->pages()) ?? 'p. 12';
@@ -551,12 +566,11 @@ class Tutor
         return [
             'type' => 'text',
             'text' => "<attached_reading>\n"
-                ."<instructions>The student has attached this second reading to the discussion of the main one ({$main->author} {$main->year}). Answer from both texts, and keep the main reading at the centre unless the question is about the second. Every citation names the reading it quotes: `reading` is \"{$main->slug}\" for the main reading and \"{$attached->slug}\" for this one. In your prose, name the author with the page when you cite this reading, e.g. ({$attached->author}, {$attachedExample}), so the student can tell the texts apart.</instructions>\n"
+                ."<instructions>The student has attached this reading to the discussion of the main one ({$main->author} {$main->year}). Answer from the main text and the attached ones, and keep the main reading at the centre unless the question is about another. Every citation names the reading it quotes: `reading` is \"{$main->slug}\" for the main reading and \"{$attached->slug}\" for this one. In your prose, name the author with the page when you cite this reading, e.g. ({$attached->author}, {$attachedExample}), so the student can tell the texts apart.</instructions>\n"
                 ."<reference>{$attached->apa}</reference>\n"
                 .($attached->note ? "<transcription_note>{$attached->note}</transcription_note>\n" : '')
                 ."<text>\n{$attached->forPrompt()}</text>\n</attached_reading>",
-            'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h'],
-        ];
+        ] + ($breakpoint ? ['cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h']] : []);
     }
 
     /** The discussion as API messages: Ibid's turns replayed verbatim, the student's answers as user turns. */

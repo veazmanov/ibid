@@ -13,7 +13,7 @@
         <h2 class="bas-h2">Ways to chat</h2>
         <ul>
             <li><strong>Find a passage</strong>: a small model picks out the passages that bear on what you typed, word for word with their pages, and says nothing else.</li>
-            <li><strong>Ask a question</strong>: Ibid answers from the text alone. When the text doesn't settle a question, it says so. With the paperclip you can attach one more reading you have access to, and Ibid reads both and names whose words it quotes.</li>
+            <li><strong>Ask a question</strong>: Ibid answers from the text alone. When the text doesn't settle a question, it says so. With the paperclip you can attach up to five more readings you have access to, and Ibid reads them all and names whose words it quotes.</li>
             <li><strong>Quiz (factual)</strong>: questions on what the author means by their key words and distinctions, one term at a time, until the text's key terms are covered.</li>
             <li><strong>Quiz (conceptual)</strong>: questions that walk through what the author is doing, step by step, until you reach the author's conclusion.</li>
             <li>In the quizzes you answer in your own words, and Ibid assesses each answer as right, partly right or not quite. You can stop at any time. At the end you get a score and the pages worth rereading.</li>

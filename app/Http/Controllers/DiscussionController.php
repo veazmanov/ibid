@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
@@ -32,14 +33,19 @@ class DiscussionController extends Controller
             // "find": a free discussion that opens with a Find request.
             'part' => ['nullable', Rule::in([...array_keys(Tutor::PARTS), 'find'])],
             // The first question of a free discussion, asked from the reading page.
-            'question' => ['nullable', 'string', 'max:5000'],
+            'question' => ['nullable', 'string', 'max:'.Tutor::MAX_CHARS],
             // 'medium' is no longer offered; the end-of-chat buttons of older chats still send it.
             'level' => ['nullable', Rule::in([...array_keys(Tutor::LEVELS), 'medium'])],
             'mode' => ['nullable', Rule::in(array_keys(Tutor::MODES))],
             'model' => ['nullable', Rule::in(array_keys(Tutor::models()))],
-            // A second reading to read alongside this one (free discussions only).
-            'attach' => ['nullable', Rule::in(array_column($library->attachable($request->user(), $slug), 'slug'))],
+            // Other readings to read alongside this one (free discussions only), up to five.
+            'attach' => ['nullable', 'array', 'max:'.Discussion::MAX_ATTACHED],
+            'attach.*' => ['distinct', Rule::in(array_column($library->attachable($request->user(), $slug), 'slug'))],
         ]);
+        $attach = array_values(array_filter($input['attach'] ?? []));
+        if ($attach && ! ReadingLibrary::fitTogether($reading, ...array_map(fn ($s) => $library->find($s), $attach))) {
+            throw ValidationException::withMessages(['attach' => 'Those readings together are too long for Ibid to read at once. Attach fewer.']);
+        }
 
         if (! $request->user()->canDiscuss()) {
             return $this->needsKey($request);
@@ -56,7 +62,7 @@ class DiscussionController extends Controller
             'level' => array_key_exists($input['level'] ?? '', Tutor::LEVELS) ? $input['level'] : 'easy',
             'mode' => $input['part'] === 'discussion' ? 'free' : ($input['mode'] ?? 'free'),
             'model' => $input['model'] ?? config('bas.anthropic.model'),
-            'attached_slug' => $input['part'] === 'discussion' ? ($input['attach'] ?? null) : null,
+            'attached_slugs' => $input['part'] === 'discussion' && $attach ? $attach : null,
         ]);
 
         // Asked straight from the reading page: the chat page sends it to Ibid on load.
@@ -94,11 +100,15 @@ class DiscussionController extends Controller
     public function attach(Request $request, Discussion $discussion, ReadingLibrary $library): JsonResponse
     {
         $this->authorizeOwner($request, $discussion);
-        abort_unless($discussion->isOpenEnded() && $discussion->attached_slug === null, 422, 'This chat already has a second reading.');
+        // Readings are only ever added, never swapped, so what Ibid has already read stays cached.
+        abort_unless($discussion->canAttachMore(), 422, 'This chat already has '.Discussion::MAX_ATTACHED.' other readings attached.');
+        $already = $discussion->attached_slugs ?? [];
         $input = $request->validate([
-            'attach' => ['required', Rule::in(array_column($library->attachable($request->user(), $discussion->reading_slug), 'slug'))],
+            'attach' => ['required', Rule::in(array_column($library->attachable($request->user(), [$discussion->reading_slug, ...$already]), 'slug'))],
         ]);
-        $discussion->update(['attached_slug' => $input['attach']]);
+        abort_unless(ReadingLibrary::fitTogether($discussion->reading(), ...$discussion->attached(), ...[$library->find($input['attach'])]), 422,
+            'With that one the readings are too long for Ibid to read at once.');
+        $discussion->update(['attached_slugs' => [...$already, $input['attach']]]);
 
         return response()->json(['ok' => true]);
     }
@@ -129,7 +139,7 @@ class DiscussionController extends Controller
     public function saveDraft(Request $request, Discussion $discussion): JsonResponse
     {
         $this->authorizeOwner($request, $discussion);
-        $draft = (string) $request->validate(['draft' => ['nullable', 'string', 'max:5000']])['draft'];
+        $draft = (string) $request->validate(['draft' => ['nullable', 'string', 'max:'.Tutor::MAX_CHARS]])['draft'];
         $discussion->forceFill(['draft' => trim($draft) === '' ? null : $draft])->save();
 
         return response()->json(['saved' => true, 'saved_at' => now()->toIso8601String()]);
@@ -149,7 +159,7 @@ class DiscussionController extends Controller
         if ($discussion->isOpenEnded()) {
             // The student's question; Ibid answers it on the next call.
             abort_unless($discussion->canAsk(), 409);
-            $text = trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
+            $text = trim($request->validate(['answer' => ['required', 'string', 'max:'.Tutor::MAX_CHARS]])['answer']);
             // "Find" asks the small model for the passages only.
             $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text, 'find' => $request->boolean('find')]);
 
@@ -161,7 +171,7 @@ class DiscussionController extends Controller
         if ($request->boolean('aside')) {
             // A question on the side, mid-quiz; Ibid answers it on the next call and the open question stays open.
             abort_unless($discussion->canAskAside(), 409);
-            $text = trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
+            $text = trim($request->validate(['answer' => ['required', 'string', 'max:'.Tutor::MAX_CHARS]])['answer']);
             $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text, 'aside' => true]);
 
             return $request->expectsJson()
@@ -177,7 +187,7 @@ class DiscussionController extends Controller
             // "I don't know" (the button, or typed) isn't graded: Ibid walks through it instead.
             $text = $request->boolean('dont_know')
                 ? "I don't know"
-                : trim($request->validate(['answer' => ['required', 'string', 'max:5000']])['answer']);
+                : trim($request->validate(['answer' => ['required', 'string', 'max:'.Tutor::MAX_CHARS]])['answer']);
             $discussion->turns()->create([
                 'role' => Turn::STUDENT,
                 'body' => $text,

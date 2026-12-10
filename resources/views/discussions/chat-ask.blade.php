@@ -30,15 +30,15 @@
         class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
         @csrf
         <div x-data="basTokens(@js(route('discussions.tokens', $discussion).'?n='.$turns->count()))" style="display: contents">
-        <textarea name="answer" rows="3" x-model="text" required maxlength="5000" aria-label="Your question"
+        <textarea name="answer" rows="3" x-model="text" required maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question"
             placeholder="{{ $turns->isEmpty() ? 'Ask Ibid about the text…' : 'Ask a follow-up, or something new…' }}"
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
             <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send<span x-show="n('ask')" x-text="' · Ask ' + n('ask', text) + ', Find ' + n('find', text) + ' input tokens'"></span></span>
             <div class="flex items-center gap-2">
-                @if (! $attached && ($attachable = app(\App\Readings\ReadingLibrary::class)->attachable(auth()->user(), $discussion->reading_slug)))
+                @if ($discussion->canAttachMore() && ($attachable = app(\App\Readings\ReadingLibrary::class)->attachable(auth()->user(), [$discussion->reading_slug, ...($discussion->attached_slugs ?? [])])))
                     <span x-data="basAttach(@js($attachable), @js(route('discussions.attach', $discussion)))">
-                        <button type="button" class="rp-btn bas-clip" @click="show()" x-bind:disabled="busy" title="Attach a second reading to compare with this one. It stays for the rest of the chat.">@include('partials.clip-icon')<span class="sr-only">Attach a reading</span></button>
+                        <button type="button" class="rp-btn bas-clip" @click="show()" x-bind:disabled="busy" title="Attach another reading to compare with this one ({{ count($attached) }} of {{ \App\Models\Discussion::MAX_ATTACHED }} attached). It stays for the rest of the chat.">@include('partials.clip-icon')<span class="sr-only">Attach a reading</span></button>
                         @include('partials.attach-picker')
                     </span>
                 @endif

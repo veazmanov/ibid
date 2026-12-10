@@ -23,7 +23,7 @@
                     <li>
                         <a href="{{ route('discussions.show', $d) }}" class="{{ $current?->is($d) ? 'is-current' : '' }}">
                             <span class="bas-sidebar-title">{{ $d->title() }}</span>
-                            <span class="bas-sidebar-sub">{{ $d->created_at->timezone('Europe/Amsterdam')->format('j M') }} · {{ $d->isFinished() ? 'finished' : 'in progress' }}{{ $att ? ' · + '.$att->author : '' }}</span>
+                            <span class="bas-sidebar-sub">{{ $d->created_at->timezone('Europe/Amsterdam')->format('j M') }} · {{ $d->isFinished() ? 'finished' : 'in progress' }}{{ $att ? ' · + '.implode(', ', array_map(fn ($a) => $a->author, $att)) : '' }}</span>
                         </a>
                     </li>
                 @endforeach

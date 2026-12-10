@@ -6,7 +6,7 @@
         <div class="bas-meta">
             @if ($main ?? false)@php($r = $d->reading()){{ $r?->author }} ({{ $r?->year }}) · @endif
             {{ $d->created_at->timezone('Europe/Amsterdam')->format('j M Y') }} · {{ $d->statusLabel() }}
-            @if ($attached && ! ($main ?? false)) · <span class="bas-chip">@include('partials.clip-icon') {{ $attached->author }} ({{ $attached->year }})</span>@endif
+            @unless ($main ?? false)@foreach ($attached as $a) · <span class="bas-chip">@include('partials.clip-icon') {{ $a->author }} ({{ $a->year }})</span>@endforeach @endunless
         </div>
     </div>
 </div>

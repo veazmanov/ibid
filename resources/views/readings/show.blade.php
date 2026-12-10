@@ -48,15 +48,15 @@
         </div>
 
         <div class="bas-compose bas-start mt-4" x-show="mode" x-cloak x-data="basAttach(@js($attachable))">
-            <input type="hidden" name="attach" x-bind:value="picked ? picked.slug : ''">
-            <div x-show="picked" class="mb-1"><span class="bas-chip">@include('partials.clip-icon') <span x-text="picked && (picked.label + ' · ' + picked.collection)"></span><button type="button" @click="remove()" aria-label="Remove the attached reading">×</button></span></div>
-            <textarea name="question" rows="3" x-model="text" x-ref="text" maxlength="5000" aria-label="Your question about the text"
+            <template x-for="p in picked" :key="p.slug"><input type="hidden" name="attach[]" x-bind:value="p.slug"></template>
+            <div x-show="picked.length" class="mb-1 flex flex-wrap gap-1"><template x-for="p in picked" :key="p.slug"><span class="bas-chip">@include('partials.clip-icon') <span x-text="p.label + ' · ' + p.collection"></span><button type="button" @click="remove(p)" x-bind:aria-label="'Remove ' + p.label">×</button></span></template></div>
+            <textarea name="question" rows="3" x-model="text" x-ref="text" maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question about the text"
                 x-bind:disabled="!mode"
                 x-bind:placeholder="mode === 'find' ? 'What should Ibid find in the text?' : 'Ask Ibid anything about this text…'"
                 @keydown.meta.enter.prevent="text.trim() && $refs.send.click()" @keydown.ctrl.enter.prevent="text.trim() && $refs.send.click()"></textarea>
             <div class="flex items-center justify-end gap-3">
                 @if ($attachable)
-                    <button type="button" class="bas-link bas-clip mr-auto" x-show="!picked" @click="show()" title="Attach a second reading to compare with this one">@include('partials.clip-icon') Attach a reading</button>
+                    <button type="button" class="bas-link bas-clip mr-auto" x-show="picked.length < max" @click="show()" title="Attach up to five other readings to compare with this one">@include('partials.clip-icon') Attach a reading</button>
                 @endif
                 <span class="bas-meta" x-text="tokens(mode === 'find' ? 'find' : 'ask', text)"></span>
                 <button type="button" x-ref="send" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''"
@@ -67,6 +67,7 @@
         </div>
         </div>
         @error('question')<p class="rp-error mt-1">{{ $message }}</p>@enderror
+        @error('attach')<p class="rp-error mt-1">{{ $message }}</p>@enderror
 
         <label class="bas-model-pick bas-meta mt-6">
             Model

@@ -10,7 +10,7 @@
             @csrf
             <input type="hidden" name="aside" value="1">
             <div x-data="basTokens(@js(route('discussions.tokens', $discussion).'?n='.$discussion->turns->count()))" style="display: contents">
-            <textarea name="answer" rows="3" x-ref="aside" x-model="text" required maxlength="5000" aria-label="Your question for Ibid"
+            <textarea name="answer" rows="3" x-ref="aside" x-model="text" required maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question for Ibid"
                 placeholder="For example: show me every passage about the College of Fort William. The question above stays open."
                 @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
             <div class="flex items-center justify-between gap-3">
