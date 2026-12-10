@@ -65,13 +65,13 @@ class Tutor
     public function __construct(private readonly CitationChecker $checker) {}
 
     /** The model's name for people, e.g. "claude-opus-5-5" -> "Claude Opus 5.5". */
-    /** A model's list prices per token, as readers see them: "$0.00001 per token written, $0.000002 per token read". */
+    /** A model's list prices per million tokens, as readers see them: "$10 per million tokens written, $2 per million read". */
     public static function perToken(?string $model = null): string
     {
         $p = config('bas.anthropic.models')[$model ?? config('bas.anthropic.model')]['prices'];
-        $usd = fn (float $perMillion) => '$'.rtrim(rtrim(number_format($perMillion / 1_000_000, 8, '.', ''), '0'), '.');
+        $usd = fn (float $perMillion) => '$'.rtrim(rtrim(number_format($perMillion, 2, '.', ''), '0'), '.');
 
-        return $usd($p['output']).' per token written, '.$usd($p['input']).' per token read';
+        return $usd($p['output']).' per million tokens written, '.$usd($p['input']).' per million read';
     }
 
     public static function modelLabel(?string $model = null): string
