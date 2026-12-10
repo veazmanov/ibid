@@ -1072,3 +1072,11 @@ test('public-domain texts come from Plain Old Text, open to everyone signed in, 
     $this->get(route('readings.show', 'hume-1777-enquiry-04-section-iv'))->assertOk()->assertSee('§ 20–21');
     expect(collect(app(\App\Readings\ReadingLibrary::class)->attachable($reader))->pluck('slug'))->toContain('hume-1777-enquiry-04-section-iv');
 });
+
+test('on the access page everyone is ticked for a collection open to everyone, such as Public domain', function () {
+    User::factory()->create(['email' => 'later@example.com', 'approved_at' => now()]);
+    $this->actingAs($this->user)->get(route('access.edit'))->assertOk()
+        ->assertSee('aria-label="later@example.com: Public domain" title="Open to everyone"', false);
+    $reader = User::factory()->create(['approved_at' => now()]);
+    expect($reader->canReadCourse(app(\App\Readings\ReadingLibrary::class)->courses()->get('public-domain'), 'public-domain'))->toBeTrue();
+});

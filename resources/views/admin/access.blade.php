@@ -23,7 +23,7 @@
         @endforeach
 
         <h2 class="bas-h2 mt-8">People</h2>
-        <p class="bas-meta mb-3">A tick matters only for collections that aren't open to everyone.</p>
+        <p class="bas-meta mb-3">In a collection open to everyone, such as Public domain, everyone is ticked, including people who sign up later.</p>
         <div class="bas-access-table">
             <table>
                 <thead>
@@ -39,8 +39,10 @@
                             <td>{{ $email }}@if ($admin) <span class="bas-meta">(admin)</span>@elseif (! isset($signedUp[$email])) <span class="bas-meta">(not signed up yet)</span>@endif</td>
                             @foreach ($courses as $slug => $course)
                                 <td>
-                                    @if ($admin)
-                                        <input type="checkbox" checked disabled aria-label="{{ $email }}: {{ $course['title'] }}">
+                                    @if ($admin || $modes[$slug] === \App\Readings\CourseAccess::EVERYONE)
+                                        {{-- Admins have every collection; a collection open to everyone (Public domain) is everyone's, now and later. --}}
+                                        <input type="checkbox" checked disabled aria-label="{{ $email }}: {{ $course['title'] }}" title="{{ $admin ? 'Admins can use every collection' : 'Open to everyone' }}">
+                                        @if (! $admin && in_array($email, $readers[$slug] ?? [], true))<input type="hidden" name="readers[{{ $slug }}][]" value="{{ $email }}">@endif
                                     @else
                                         <input type="checkbox" name="readers[{{ $slug }}][]" value="{{ $email }}" @checked(in_array($email, $readers[$slug] ?? [], true)) aria-label="{{ $email }}: {{ $course['title'] }}">
                                     @endif
@@ -51,7 +53,7 @@
                     <tr>
                         <td><input type="email" name="new_email" class="rp-input" placeholder="Add someone by email" aria-label="Add someone by email"></td>
                         @foreach ($courses as $slug => $course)
-                            <td><input type="checkbox" name="new_courses[]" value="{{ $slug }}" aria-label="New person: {{ $course['title'] }}"></td>
+                            <td>@if ($modes[$slug] === \App\Readings\CourseAccess::EVERYONE)<input type="checkbox" checked disabled title="Open to everyone" aria-label="New person: {{ $course['title'] }}">@else<input type="checkbox" name="new_courses[]" value="{{ $slug }}" aria-label="New person: {{ $course['title'] }}">@endif</td>
                         @endforeach
                     </tr>
                 </tbody>
