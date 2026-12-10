@@ -17,6 +17,9 @@ class FakeTutor extends Tutor
     /** @var list<array|\Throwable> */
     public array $replies = [];
 
+    /** Wikipedia articles each reply "looked up", in order. */
+    public array $sources = [];
+
     protected function send(array $request): array
     {
         $this->requests[] = $request;
@@ -30,6 +33,7 @@ class FakeTutor extends Tutor
             'text' => $text,
             'blocks' => [['type' => 'thinking', 'thinking' => '', 'signature' => 'sig-'.count($this->requests)], ['type' => 'text', 'text' => $text]],
             'usage' => $this->usage,
+            'sources' => array_shift($this->sources) ?? [],
         ];
     }
 

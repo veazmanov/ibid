@@ -32,6 +32,9 @@ IBID:
 @if (filled($t->beyond))
 {!! filled($t->body) ? 'BEYOND THE TEXT (general knowledge, not from the reading):' : 'GENERAL KNOWLEDGE (no reading attached yet; unchecked):' !!}
 {!! $wrap($t->beyond) !!}
+@foreach ($t->sources ?? [] as $source)
+    Wikipedia: {!! $source['title'] !!}, {!! $source['url'] !!}
+@endforeach
 
 @endif
 @else

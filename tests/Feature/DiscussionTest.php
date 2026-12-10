@@ -7,6 +7,7 @@ use App\Models\Turn;
 use App\Models\User;
 use App\Readings\CitationChecker;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Tests\Support\FakeTutor;
 
 beforeEach(function () {
@@ -1031,7 +1032,7 @@ test('chat first: a chat can start with no reading, then take one, and the home 
     $request = $this->tutor->requests[0];
     expect($request['system'])->toHaveCount(1)->and($request['schema']['required'])->toBe(['answer']);
     $this->get(route('discussions.show', $discussion))->assertOk()
-        ->assertSee('No reading attached')->assertSee('General knowledge · unchecked')->assertSee('reliability of sources')
+        ->assertSee('No reading attached')->assertSee('General knowledge · no reading attached, unchecked')->assertSee('reliability of sources')
         ->assertDontSee('name="find"', false)->assertDontSee('Quiz yourself on');
     $this->getJson(route('discussions.tokens', $discussion))->assertOk();
     $this->getJson(route('discussions.start-tokens'))->assertOk();
@@ -1079,4 +1080,47 @@ test('on the access page everyone is ticked for a collection open to everyone, s
         ->assertSee('aria-label="later@example.com: Public domain" title="Open to everyone"', false);
     $reader = User::factory()->create(['approved_at' => now()]);
     expect($reader->canReadCourse(app(\App\Readings\ReadingLibrary::class)->courses()->get('public-domain'), 'public-domain'))->toBeTrue();
+});
+
+test('general knowledge is checked against Wikipedia: the tool is offered only where Ibid may add some, and the articles are linked', function () {
+    $this->actingAs($this->user);
+
+    // A chat with no reading: the tool is offered; the article read is linked under the answer and in the export.
+    $this->tutor->replies = [['answer' => 'The Warburg Institute is a research institute in London.']];
+    $this->tutor->sources = [[['title' => 'Warburg Institute', 'url' => 'https://en.wikipedia.org/wiki/Warburg_Institute']]];
+    $this->post(route('discussions.start'), ['question' => 'What was the Warburg Institute?']);
+    $discussion = Discussion::sole();
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    expect($this->tutor->requests[0]['tools'][0]['name'])->toBe('wikipedia');
+    $this->get(route('discussions.show', $discussion))
+        ->assertSee('Checked against Wikipedia')->assertSee('https://en.wikipedia.org/wiki/Warburg_Institute', false)
+        ->assertDontSee('attached, unchecked');
+    $this->get(route('discussions.export', $discussion))->assertSee('Wikipedia: Warburg Institute, https://en.wikipedia.org/wiki/Warburg_Institute');
+
+    // A quiz question never gets the tool.
+    $quiz = $this->user->discussions()->create(['reading_slug' => 'hempel-1962', 'part' => 'terms', 'level' => 'medium', 'mode' => 'choice']);
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->postJson(route('discussions.next', $quiz))->assertOk();
+    expect($this->tutor->requests[1]['tools'])->toBeNull();
+});
+
+test('a Wikipedia lookup reads the best-matching article, identifies itself, and is cached', function () {
+    Http::fake(['en.wikipedia.org/*' => Http::sequence()->push(['query' => ['pages' => [[
+        'title' => 'Warburg Institute', 'fullurl' => 'https://en.wikipedia.org/wiki/Warburg_Institute', 'extract' => str_repeat('The Warburg Institute is in London. ', 1000),
+    ]]]])->push(['batchcomplete' => true])]);
+    $found = app(\App\Bas\Wikipedia::class)->lookup('warburg institute');
+    expect($found['title'])->toBe('Warburg Institute')->and(mb_strlen($found['text']))->toBe(\App\Bas\Wikipedia::MAX_CHARS);
+    app(\App\Bas\Wikipedia::class)->lookup('Warburg Institute');
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => str_contains($r->header('User-Agent')[0], 'ibid.vjbe.net') && $r['gsrsearch'] === 'warburg institute');
+
+    expect(app(\App\Bas\Wikipedia::class)->lookup('no such thing at all'))->toBeNull();
+});
+
+test('a reply that took several calls is priced call by call', function () {
+    $call = ['input_tokens' => 0, 'output_tokens' => 1_000_000, 'cache_read_input_tokens' => 0, 'cache_creation_input_tokens' => 0];
+    $one = \App\Bas\Pricing::cost($call, 'claude-sonnet-5-5');
+    $sum = Tutor::addUsage(Tutor::addUsage([], $call), $call);
+    expect(\App\Bas\Pricing::cost($sum + ['ibid' => ['calls' => [$call, $call]]], 'claude-sonnet-5-5'))->toBe(2 * $one)
+        ->and($sum['output_tokens'])->toBe(2_000_000);
 });

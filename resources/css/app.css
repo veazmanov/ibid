@@ -1014,3 +1014,6 @@
 .bas-issues { margin-top: 12px; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 6px; font-size: 14px; }
 .bas-issues ul { margin: 4px 0 0; padding: 0; list-style: none; }
 .bas-issues li { margin: 2px 0; }
+
+.bas-beyond-sources { margin-top: .5rem; font-size: .8rem; color: var(--ink-soft); }
+.bas-beyond-sources a { text-decoration: underline; text-underline-offset: 2px; }

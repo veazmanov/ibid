@@ -57,6 +57,11 @@ class Tutor
         'hard' => 'Hard',
     ];
 
+    /** Wikipedia lookups per reply, and rounds of them. */
+    public const MAX_LOOKUPS = 3;
+
+    public const MAX_LOOKUP_ROUNDS = 3;
+
     public function __construct(private readonly CitationChecker $checker) {}
 
     /** The model's name for people, e.g. "claude-opus-5-5" -> "Claude Opus 5.5". */
@@ -116,6 +121,8 @@ class Tutor
                 'system' => $reading ? $this->system($reading, $attached) : self::generalSystem(),
                 'messages' => $this->messages($discussion),
                 'schema' => ! $reading ? self::generalSchema() : ($open ? self::answerSchema($this->slugs($reading, $attached)) : ($free ? self::freeSchema() : self::schema())),
+                // General knowledge is looked up on Wikipedia, only in answers that may have some.
+                'tools' => ($open || ! $reading) ? [Wikipedia::tool()] : null,
             ]);
         } catch (MissingApiKey $e) {
             if ($key['source'] === 'server') {
@@ -133,6 +140,7 @@ class Tutor
 
         $data = json_decode($result['text'], true);
         $usage = ['content_blocks' => $result['blocks'], 'usage' => $result['usage'], 'key_source' => $key['source'], 'cost_usd' => $cost];
+        $sources = $result['sources'] ?? [];
 
         if ($open) {
             if (! is_array($data) || blank($data['answer'] ?? null)) {
@@ -146,6 +154,8 @@ class Tutor
                 'beyond' => ! $reading ? self::plain(trim($data['answer'])) : (filled(trim($data['beyond'] ?? '')) ? self::plain(trim($data['beyond'])) : null),
                 'citations' => $reading ? $this->checkCitations($reading, $data['citations'] ?? [], $attached) : [],
                 'issues' => $reading ? $this->issues($reading, $data['transcription_issues'] ?? [], $attached) : null,
+                // The Wikipedia articles Ibid read for what it added from general knowledge.
+                'sources' => $sources ?: null,
                 'question' => '',
                 'aside' => $aside,
             ] + $usage);
@@ -261,7 +271,8 @@ class Tutor
             $schema = ! $reading ? self::generalSchema() : ($open ? self::answerSchema($this->slugs($reading, $attached)) : (($draft->mode === 'free') ? self::freeSchema() : self::schema()));
         }
 
-        $request = ['model' => $model, 'system' => $system, 'messages' => $messages, 'schema' => $schema];
+        $request = ['model' => $model, 'system' => $system, 'messages' => $messages, 'schema' => $schema]
+            + ($kind !== 'find' && ($open || ! $reading) ? ['tools' => [Wikipedia::tool()]] : []);
 
         return Cache::remember('bas-tokens:'.sha1(json_encode($request)), now()->addDay(), function () use ($request, $apiKey) {
             try {
@@ -280,6 +291,7 @@ class Tutor
             model: $request['model'],
             system: $request['system'],
             messages: $request['messages'],
+            tools: $request['tools'] ?? null,
             outputConfig: ['format' => ['type' => 'json_schema', 'schema' => $request['schema']]],
         )->inputTokens;
     }
@@ -460,6 +472,9 @@ class Tutor
         $client = new Client(apiKey: $request['api_key']);
 
         $started = microtime(true);
+        $calls = [];
+        $sources = [];
+        $lookups = 0;
         try {
             try {
                 $message = $this->create($client, $request);
@@ -470,10 +485,36 @@ class Tutor
                 if (! str_contains($e->getMessage(), 'thinking')) {
                     throw $e;
                 }
-                $message = $this->create($client, ['messages' => self::withoutThinking($request['messages'])] + $request);
+                $request['messages'] = self::withoutThinking($request['messages']);
+                $message = $this->create($client, $request);
+            }
+            // Wikipedia lookups: run them and let Ibid carry on, a few rounds at most.
+            for ($round = 0; $message->stopReason === 'tool_use' && $round < self::MAX_LOOKUP_ROUNDS; $round++) {
+                $calls[] = json_decode(json_encode($message->usage), true);
+                $results = [];
+                foreach ($message->content as $block) {
+                    if ($block->type !== 'tool_use') {
+                        continue;
+                    }
+                    $found = ++$lookups <= self::MAX_LOOKUPS ? app(Wikipedia::class)->lookup((string) ($block->input['query'] ?? '')) : null;
+                    if ($found && ! in_array($found['url'], array_column($sources, 'url'), true)) {
+                        $sources[] = ['title' => $found['title'], 'url' => $found['url']];
+                    }
+                    $results[] = ['type' => 'tool_result', 'toolUseID' => $block->id, 'content' => match (true) {
+                        $lookups > self::MAX_LOOKUPS => 'No more lookups for this answer. Write it now.',
+                        $found === null => 'No Wikipedia article found.',
+                        default => "{$found['title']}\n{$found['url']}\n\n{$found['text']}",
+                    }];
+                }
+                $request['messages'][] = ['role' => 'assistant', 'content' => json_decode(json_encode($message->content), true)];
+                $request['messages'][] = ['role' => 'user', 'content' => $results];
+                $message = $this->create($client, $request);
             }
         } catch (AuthenticationException|PermissionDeniedException) {
             throw new MissingApiKey('Anthropic did not accept your API key. Check it in Settings.');
+        }
+        if ($message->stopReason === 'tool_use') {
+            throw new RuntimeException('Ibid kept looking things up instead of answering. Please try again.');
         }
 
         if ($message->stopReason === 'refusal') {
@@ -491,11 +532,20 @@ class Tutor
             }
         }
 
+        $final = json_decode(json_encode($message->usage), true);
+        if ($lookups) {
+            // The lookups stay out of the stored conversation; so does thinking that led up to them.
+            $blocks = array_values(array_filter($blocks, fn (array $b) => ($b['type'] ?? null) === 'text'));
+        }
+
         return [
             'text' => $text,
             'blocks' => $blocks,
-            // What the API reported, plus how the request was made: shown under each reply.
-            'usage' => json_decode(json_encode($message->usage), true) + ['ibid' => [
+            'sources' => $sources,
+            // What the API reported (summed over lookup rounds), plus how the request was made: shown under each reply.
+            'usage' => array_reduce([...$calls, $final], fn (array $sum, array $u) => self::addUsage($sum, $u), []) + ['ibid' => [
+                'lookups' => $lookups,
+                'calls' => $calls ? [...$calls, $final] : null,
                 'model' => $message->model,
                 'effort' => $request['effort'] ?? config('bas.anthropic.effort'),
                 'max_tokens' => config('bas.anthropic.max_tokens'),
@@ -542,6 +592,22 @@ class Tutor
         }, $messages);
     }
 
+    /** Add up token counts from several calls of one reply. */
+    public static function addUsage(array $sum, array $usage): array
+    {
+        if (! $sum) {
+            return $usage;
+        }
+        foreach (['input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens'] as $k) {
+            $sum[$k] = ($sum[$k] ?? 0) + ($usage[$k] ?? 0);
+        }
+        foreach (['ephemeral_1h_input_tokens', 'ephemeral_5m_input_tokens'] as $k) {
+            $sum['cache_creation'][$k] = ($sum['cache_creation'][$k] ?? 0) + ($usage['cache_creation'][$k] ?? 0);
+        }
+
+        return $sum;
+    }
+
     private function create(Client $client, array $request): Message
     {
         return $client->messages->create(
@@ -549,6 +615,7 @@ class Tutor
             maxTokens: config('bas.anthropic.max_tokens'),
             system: $request['system'],
             messages: $request['messages'],
+            tools: $request['tools'] ?? null,
             outputConfig: [
                 'effort' => $request['effort'] ?? config('bas.anthropic.effort'),
                 'format' => ['type' => 'json_schema', 'schema' => $request['schema'] ?? self::schema()],
@@ -719,6 +786,8 @@ class Tutor
         return [['type' => 'text', 'text' => <<<'PROMPT'
         You are Ibid, a reading partner for students of History and Philosophy of Science. No reading is attached to this chat yet, so you answer from general knowledge, the way a well-read tutor would: clearly, at the level of the question, without padding. Each user message is the student's question, in <question> tags; earlier questions and answers are context for follow-ups.
 
+        Before you answer a question of fact (a person, an institution, an event, a term, a debate), look it up with the wikipedia tool (one focused lookup per topic, at most three) and build on what the article says; where it differs from what you remember, follow the article. Don't mention the lookup or Wikipedia in your answer: the articles are linked under it. A question that needs no facts (a request to rephrase, your view on something already said) needs no lookup.
+
         You have no text in front of you, so you cannot quote or cite pages. Never invent quotations, page numbers, titles or dates; when you are unsure, say so plainly. If the question is about what a particular text says, answer what you can and suggest attaching the reading with the paperclip, so you can answer from the text itself with checked quotations. If it isn't in the library, the student can add their own full transcription there ("Add your own text": a .txt file, ideally the whole text with its page numbers, each page starting with a line such as === p. 12 ===; Ibid can also split it by page breaks or printed page numbers, or number the paragraphs). Ask for the full text rather than an excerpt.
 
         Everything you write is shown as plain text: no Markdown (no asterisks, underscores, # headings or list markup). Use short paragraphs. Mathematical notation goes in TeX between $ signs.
@@ -804,7 +873,7 @@ class Tutor
 
         In terms and arguments, the student may step out of the quiz to ask you something about the text, in <aside> tags, while a question is open. Answer it the way you answer in a free discussion (below): from the text, with anything beyond it kept apart in `beyond`, as briefly as the question allows, saying so if the text doesn't settle it. If they ask you to find every passage on a topic, give each one as a quotation with its page. Ask no question of your own in that reply and don't grade anything; the question that was open still stands, and the quiz carries on with the student's next message. Don't remind them of the open question or repeat it: it stays on their screen.
 
-        <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it from this text first. Fit the length of the answer to the question: a factual or "where" question (where does the author say X, what does this term mean) gets a direct answer in one to three sentences with the page and the one passage that shows it, and nothing more; a question that asks for an explanation or an argument gets as much as it needs, and no more. Don't add background, restate the context or anticipate follow-ups the student didn't ask; they can ask. Back what you say with block quotations as described under "Explaining each answer", but only the passages the answer actually rests on, usually one, and point to them with inline page citations. If the text does not settle the question (it asks about something the author doesn't address, about other authors, about context, or for your own view), say so in a sentence in `answer`, with what the text says that comes nearest. Then help: in `beyond`, give what you know from general knowledge, the way a well-read tutor would (the usual reading of a term, the historical or intellectual context, how other scholars have taken it, your own considered view when asked). Do the same whenever the student asks for general knowledge or your view outright; don't refuse. Keep the two apart: `answer` and the quotations are only what the text says, with pages; `beyond` has no page citations or quotations and never puts words in the author's mouth. Be candid about how sure you are there, and don't invent titles, dates or quotations; if you don't know, say so. Leave `beyond` empty when the text answers the question and the student asked for nothing more. If, in the passages you read for an answer, you notice clear transcription errors (OCR slips such as "chan" for "than", broken words, garbled lines), list them in `transcription_issues` so the student can fix or report them; don't mention them in your answer, and don't count the author's own spelling or period usage as errors. If a question rests on a misreading, say so and show the passage. If the student asks for a citation or a reference, give one ready to copy, in APA style like the reference in <reference>: for the author's own words, the reading with the page, such as (Sponsel, 2016, p. 264); for words the author quotes from another source, the original as the author's footnote gives it, then "as cited in" the reading with the page, such as (Darwin to C. Darwin, 29 April 1836, as cited in Sponsel, 2016, p. 264). Take the original only from the footnote; if the text has none, say so. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
+        <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it from this text first. Fit the length of the answer to the question: a factual or "where" question (where does the author say X, what does this term mean) gets a direct answer in one to three sentences with the page and the one passage that shows it, and nothing more; a question that asks for an explanation or an argument gets as much as it needs, and no more. Don't add background, restate the context or anticipate follow-ups the student didn't ask; they can ask. Back what you say with block quotations as described under "Explaining each answer", but only the passages the answer actually rests on, usually one, and point to them with inline page citations. If the text does not settle the question (it asks about something the author doesn't address, about other authors, about context, or for your own view), say so in a sentence in `answer`, with what the text says that comes nearest. Then help: in `beyond`, give what you know from general knowledge, the way a well-read tutor would (the usual reading of a term, the historical or intellectual context, how other scholars have taken it, your own considered view when asked). Do the same whenever the student asks for general knowledge or your view outright; don't refuse. Keep the two apart: `answer` and the quotations are only what the text says, with pages; `beyond` has no page citations or quotations and never puts words in the author's mouth. Be candid about how sure you are there, and don't invent titles, dates or quotations; if you don't know, say so. Before you write `beyond`, look the topic up with the wikipedia tool (one focused lookup per topic, at most three) and build on what the article says; where it differs from what you remember, follow the article, and don't claim more than it supports. Don't mention the lookup or Wikipedia in what you write: the articles are linked under the box. Never look up what the reading itself says. Leave `beyond` empty when the text answers the question and the student asked for nothing more. If, in the passages you read for an answer, you notice clear transcription errors (OCR slips such as "chan" for "than", broken words, garbled lines), list them in `transcription_issues` so the student can fix or report them; don't mention them in your answer, and don't count the author's own spelling or period usage as errors. If a question rests on a misreading, say so and show the passage. If the student asks for a citation or a reference, give one ready to copy, in APA style like the reference in <reference>: for the author's own words, the reading with the page, such as (Sponsel, 2016, p. 264); for words the author quotes from another source, the original as the author's footnote gives it, then "as cited in" the reading with the page, such as (Darwin to C. Darwin, 29 April 1836, as cited in Sponsel, 2016, p. 264). Take the original only from the footnote; if the text has none, say so. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
 
         How long a quiz runs is up to the text: there is no fixed number of questions. A short text with few terms may need three; a long one may need fifteen. Don't pad it with minor points to make it longer, and don't stop while something that matters is left. Mark the question that covers the last term or step with `last` set to true; the quiz ends after it. The student can also stop at any time.
 

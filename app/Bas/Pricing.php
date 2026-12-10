@@ -7,6 +7,10 @@ class Pricing
 {
     public static function cost(array $usage, ?string $model = null): float
     {
+        // A reply with Wikipedia lookups took several calls: each is priced on its own (long-context rates are per call).
+        if (! empty($usage['ibid']['calls'])) {
+            return array_sum(array_map(fn (array $u) => self::cost($u, $model), $usage['ibid']['calls']));
+        }
         $models = config('bas.anthropic.models');
         $p = $model !== null && $model === config('bas.anthropic.find_model')
             ? config('bas.anthropic.find_prices')
