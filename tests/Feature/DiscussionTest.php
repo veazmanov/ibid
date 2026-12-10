@@ -1135,3 +1135,25 @@ test('a reply that took several calls is priced call by call', function () {
     expect(\App\Bas\Pricing::cost($sum + ['ibid' => ['calls' => [$call, $call]]], 'claude-sonnet-5-5'))->toBe(2 * $one)
         ->and($sum['output_tokens'])->toBe(2_000_000);
 });
+
+test('quotations sit right after the paragraph that marks them; unmarked ones follow, and old answers look as before', function () {
+    $this->actingAs($this->user);
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What are the parts?']);
+    $discussion = Discussion::sole();
+    $quote = ['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription', 'highlight' => 'stands in for'];
+    $this->tutor->replies = [['answer' => "First point (p. 685). [Q2]\n\nSecond point. [Q1]", 'beyond' => '', 'citations' => [['highlight' => 'placeholder page'] + $quote, $quote], 'transcription_issues' => []]];
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    $turn = $discussion->turns()->get()->last();
+
+    [$parts, $rest] = $turn->inlineQuotes();
+    expect($parts[0][0])->toBe('First point (p. 685).')->and($parts[0][1][0]['highlight'])->toBe('stands in for')
+        ->and($parts[1][0])->toBe('Second point.')->and($parts[1][1][0]['highlight'])->toBe('placeholder page')
+        ->and($rest)->toBe([]);
+    $this->get(route('discussions.show', $discussion))->assertOk()->assertDontSee('[Q1]')
+        ->assertSeeInOrder(['First point', '<mark>stands in for</mark>', 'Second point', '<mark>placeholder page</mark>'], false);
+    $this->get(route('discussions.export', $discussion))->assertDontSee('[Q2]')->assertSeeInOrder(['First point', 'placeholder page stands', 'Second point']);
+
+    // No marks: the answer, then all its quotations.
+    $turn->update(['body' => 'Just prose.']);
+    expect($turn->fresh()->inlineQuotes())->toBe([[['Just prose.', []]], $turn->citations]);
+});

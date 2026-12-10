@@ -16,8 +16,7 @@
                 @if ($turn->find)
                     <div class="bas-who">{{ count($turn->citations ?? []) === 1 ? '1 passage' : count($turn->citations ?? []).' passages' }} · found by {{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}</div>
                 @endif
-                @if (filled($turn->body))<div class="bas-prose bas-math bas-free-answer">{{ \App\Readings\Cite::text(\App\Bas\Tutor::plain($turn->body), \App\Readings\Cite::forDiscussion($discussion)) }}</div>@endif
-                @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
+                @include('discussions.answer')
                 @include('discussions.beyond')
                 @include('discussions.issues')
                 @include('discussions.usage')

@@ -21,12 +21,19 @@ Exported {!! now()->format('j F Y, H:i') !!} from {!! url('/') !!}
 
 @elseif ($kind !== 'question')
 IBID:
-@if (filled($t->body))
-{!! $wrap($t->body) !!}
-@endif
+@php([$parts, $rest] = $t->inlineQuotes())
+@foreach ($parts as [$paragraph, $quotes])
+@if (filled($paragraph))
+{!! $wrap($paragraph) !!}
 
-@if ($t->citations)
-{!! $quote($t->citations) !!}
+@endif
+@if ($quotes)
+{!! $quote($quotes) !!}
+
+@endif
+@endforeach
+@if ($rest)
+{!! $quote($rest) !!}
 
 @endif
 @if (filled($t->beyond))

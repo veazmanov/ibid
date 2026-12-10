@@ -56,4 +56,39 @@ class Turn extends Model
     {
         return $this->belongsTo(Discussion::class);
     }
+
+    /** Marks such as [Q2] in an answer: the quotation that supports that point. */
+    public const QUOTE_MARK = '/\s*\[Q(\d+)\]/';
+
+    /**
+     * The answer paragraph by paragraph, each with the quotations its [Qn]
+     * marks call for, shown right after it; then the quotations no mark
+     * called for. An answer without marks is one paragraph with none.
+     *
+     * @return array{0: list<array{0: string, 1: list<array>}>, 1: list<array>}
+     */
+    public function inlineQuotes(): array
+    {
+        $citations = $this->citations ?? [];
+        $body = (string) $this->body;
+        if (! preg_match(self::QUOTE_MARK, $body)) {
+            return [[[$body, []]], $citations];
+        }
+        $used = [];
+        $parts = [];
+        foreach (preg_split('/\n\s*\n/', $body) as $paragraph) {
+            preg_match_all(self::QUOTE_MARK, $paragraph, $m);
+            $here = [];
+            foreach ($m[1] as $n) {
+                $i = (int) $n - 1;
+                if (isset($citations[$i]) && ! isset($used[$i])) {
+                    $used[$i] = true;
+                    $here[] = $citations[$i];
+                }
+            }
+            $parts[] = [trim(preg_replace(self::QUOTE_MARK, '', $paragraph)), $here];
+        }
+
+        return [$parts, array_values(array_diff_key($citations, $used))];
+    }
 }

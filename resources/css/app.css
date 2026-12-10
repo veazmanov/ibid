@@ -1024,3 +1024,6 @@ html { scroll-behavior: smooth; }
 
 .bas-beyond-sources { margin-top: .5rem; font-size: .8rem; color: var(--ink-soft); }
 .bas-beyond-sources a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Answers with quotations inline: a paragraph, the passage it rests on, the next paragraph. */
+.bas-free-answer + .bas-free-answer, .bas-quote + .bas-free-answer { margin-top: 12px; }
