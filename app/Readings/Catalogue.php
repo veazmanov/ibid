@@ -58,7 +58,11 @@ class Catalogue
         $notePath = $this->cache.'/'.$slug.'.note';
         if (! is_file($file) || filemtime($file) < filemtime($md)) {
             [$text, $note] = self::convert(file_get_contents($md));
-            @mkdir($this->cache, 0775, true);
+            if (! is_dir($this->cache)) {
+                @mkdir($this->cache, 0775, true);
+                @chmod($this->cache, 0775);
+                @chmod(dirname($this->cache), 0775);
+            }
             file_put_contents($file, $text);
             file_put_contents($notePath, $note);
             // Group-writable: the web server and the deploy user both refresh it.
