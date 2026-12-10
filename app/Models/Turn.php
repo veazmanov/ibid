@@ -11,7 +11,7 @@ class Turn extends Model
 
     public const STUDENT = 'student';
 
-    protected $fillable = ['role', 'body', 'question', 'citations', 'content_blocks', 'usage', 'key_source', 'cost_usd', 'options', 'choice', 'correct', 'verdict', 'aside', 'last_question', 'find'];
+    protected $fillable = ['role', 'body', 'beyond', 'question', 'citations', 'content_blocks', 'usage', 'key_source', 'cost_usd', 'options', 'choice', 'correct', 'verdict', 'aside', 'last_question', 'find'];
 
     protected function casts(): array
     {

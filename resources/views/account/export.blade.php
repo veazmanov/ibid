@@ -23,6 +23,10 @@ Started {!! $d->created_at->format('j F Y, H:i') !!}{!! $d->isFinished() ? ', '.
 @else
 @if (filled($t->body))
 **Ibid:** {!! $t->body !!}
+@if (filled($t->beyond))
+
+**Beyond the text** (general knowledge, not from the reading): {!! $t->beyond !!}
+@endif
 
 @if ($t->citations)
 {!! $quote($t->citations) !!}

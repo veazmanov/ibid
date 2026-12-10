@@ -27,6 +27,11 @@ IBID:
 {!! $quote($t->citations) !!}
 
 @endif
+@if (filled($t->beyond))
+BEYOND THE TEXT (general knowledge, not from the reading):
+{!! $wrap($t->beyond) !!}
+
+@endif
 @else
 @php($n++)
 QUESTION {!! $n !!}:

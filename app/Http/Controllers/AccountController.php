@@ -73,6 +73,7 @@ class AccountController extends Controller
                     'question' => $t->question ?: null,
                     'options' => $t->options ?: null,
                     'text' => $t->body ?: null,
+                    'beyond' => $t->beyond ?: null,
                     'citations' => $t->citations ?: null,
                     'choice' => $t->choice,
                     'correct' => $t->correct,
