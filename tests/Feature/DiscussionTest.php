@@ -999,8 +999,9 @@ test('each reader picks APA 7 or Chicago 17 per collection; quotes and inline ci
     $this->put(route('settings.citation-style'), ['course' => 'pos-2', 'style' => 'mla'])->assertSessionHasErrors('style');
 });
 
-test('when the text does not settle a question, Ibid adds general knowledge, set apart from the text', function () {
+test('when the text does not settle a question, Ibid adds what Wikipedia says, set apart from the text, and nothing from memory', function () {
     $this->tutor->replies = [['answer' => 'Hempel does not say (p. 686).', 'beyond' => 'Generally, the covering-law model is credited to Hempel and Oppenheim (1948).', 'citations' => []]];
+    $this->tutor->sources = [[['title' => 'Deductive-nomological model', 'url' => 'https://en.wikipedia.org/wiki/Deductive-nomological_model']]];
     $this->actingAs($this->user);
     $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'Who else held this view?']);
     $discussion = Discussion::sole();
@@ -1008,9 +1009,15 @@ test('when the text does not settle a question, Ibid adds general knowledge, set
 
     expect($discussion->turns()->where('role', Turn::BAS)->sole()->beyond)->toContain('Oppenheim')
         ->and($this->tutor->requests[0]['schema']['required'])->toContain('beyond')
-        ->and($this->tutor->requests[0]['system'][0]['text'])->toContain('general knowledge');
+        ->and($this->tutor->requests[0]['system'][0]['text'])->toContain('Nothing from memory goes in `beyond`');
     $this->get(route('discussions.show', $discussion))->assertSee('Beyond the text')->assertSee('Oppenheim (1948)', false);
     $this->get(route('discussions.export', $discussion))->assertSee('BEYOND THE TEXT', false);
+
+    // A box with no article behind it is dropped: Ibid doesn't answer from memory.
+    $this->tutor->replies = [['answer' => 'Hempel does not say (p. 686).', 'beyond' => 'From memory, Popper held it too.', 'citations' => []]];
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'Did Popper agree?']);
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    expect($discussion->turns()->get()->last()->beyond)->toBeNull();
 
     // Nothing beyond the text: nothing shown.
     $this->tutor->replies = [['answer' => 'It is what is explained (p. 686).', 'beyond' => '  ', 'citations' => []]];
