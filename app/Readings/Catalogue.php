@@ -61,6 +61,9 @@ class Catalogue
             @mkdir($this->cache, 0775, true);
             file_put_contents($file, $text);
             file_put_contents($notePath, $note);
+            // Group-writable: the web server and the deploy user both refresh it.
+            @chmod($file, 0664);
+            @chmod($notePath, 0664);
         }
         $author = $d['author'] ?? 'Anonymous';
         $parts = preg_split('/\s+/', trim($author));
