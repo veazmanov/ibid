@@ -667,7 +667,7 @@ test('admins see recent logins on the home page; other readers do not', function
 
 test('the reader picks the model when starting a chat; Sonnet is the default and the chat keeps its model', function () {
     $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
-        ->assertSee('Claude Sonnet 5.5')->assertSee('Claude Opus 5.5')->assertSee('about $0.06 per question');
+        ->assertSee('Claude Sonnet 5.5')->assertSee('Claude Opus 5.5')->assertSee('$0.00001 per token written, $0.000002 per token read');
 
     $this->tutor->replies = [FakeTutor::reply(), FakeTutor::reply()];
     start();

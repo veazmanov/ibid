@@ -73,7 +73,7 @@
             Model
             <select name="model" class="bas-model-select" @change="$dispatch('bas-model', $event.target.value)">
                 @foreach ($models as $id => $m)
-                    <option value="{{ $id }}" @selected($chosen === $id)>{{ $m['label'] }}, about ${{ number_format($m['question_estimate'], 2) }} per question</option>
+                    <option value="{{ $id }}" @selected($chosen === $id)>{{ $m['label'] }}, {{ \App\Bas\Tutor::perToken($id) }}</option>
                 @endforeach
             </select>
         </label>
