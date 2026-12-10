@@ -123,7 +123,6 @@ class DiscussionController extends Controller
             'attachable' => $attachable,
             // "Chat about this" from a text's page: it comes already attached.
             'picked' => array_values(array_filter($attachable, fn ($a) => $a['slug'] === $request->query('attach'))),
-            'recent' => $request->user()->discussions()->with('turns')->latest('id')->limit(5)->get(),
         ]);
     }
 

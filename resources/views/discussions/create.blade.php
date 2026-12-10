@@ -55,13 +55,4 @@
             </select>
         </label>
     </form>
-
-    @if ($recent->isNotEmpty())
-        <section class="bas-threads">
-            <h2 class="bas-h2">Recent chats</h2>
-            @foreach ($recent as $d)
-                @include('readings.thread', ['d' => $d, 'main' => true])
-            @endforeach
-        </section>
-    @endif
 </x-app-layout>
