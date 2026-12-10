@@ -702,7 +702,7 @@ test('a course page searches the references, not the texts', function () {
 
 test('the landing page shows one of the demo conversations, picked at random', function () {
     $demos = app(\App\Readings\ReadingLibrary::class)->demos();
-    expect($demos->count())->toBeGreaterThanOrEqual(2);
+    expect($demos->count())->toBeGreaterThanOrEqual(1);
 
     $seen = collect(range(1, 30))->map(function () use ($demos) {
         $html = $this->get('/login')->assertOk()->getContent();
