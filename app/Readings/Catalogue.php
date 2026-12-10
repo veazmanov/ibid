@@ -7,9 +7,9 @@ namespace App\Readings;
  * built articles folder, which Ibid shares on the same server
  * (BAS_CATALOGUE_PATH: index.json, collections.json and <slug>/main.md).
  * A collection in readings.json with "catalogue": [Plain Old Text
- * collections] lists their articles, one reading each, one week per
- * collection. Each article's Markdown is converted once (again when it
- * changes) to Ibid's page-marked text in storage/app/catalogue.
+ * collections] has one reading per collection (one work): its articles'
+ * Markdown, converted to Ibid's page-marked text and joined, once (again
+ * when any of them changes) in storage/app/catalogue.
  */
 class Catalogue
 {
@@ -38,13 +38,11 @@ class Catalogue
         $collections = is_file($this->path.'/collections.json') ? json_decode(file_get_contents($this->path.'/collections.json'), true) : [];
         $out = [];
         foreach ($courses as $course) {
-            foreach (array_values($course['catalogue']) as $w => $collection) {
-                foreach ($index as $article) {
-                    $d = $article['data'] ?? [];
-                    if (($d['collection'] ?? null) !== $collection || ! is_file($md = $this->path.'/'.$article['slug'].'/main.md')) {
-                        continue;
-                    }
-                    $out[] = $this->reading($article['slug'], $d, $md, $course['slug'], $w + 1, $collections[$collection]['title'] ?? $collection);
+            foreach (array_values($course['catalogue']) as $collection) {
+                $articles = array_values(array_filter($index, fn (array $a) => ($a['data']['collection'] ?? null) === $collection
+                    && is_file($this->path.'/'.$a['slug'].'/main.md')));
+                if ($articles) {
+                    $out[] = $this->reading($collection, $collections[$collection] ?? [], $articles, $course['slug']);
                 }
             }
         }
@@ -52,45 +50,77 @@ class Catalogue
         return $out;
     }
 
-    private function reading(string $slug, array $d, string $md, string $course, int $week, string $weekTitle): array
+    /**
+     * One work, one reading: its articles (sections, parts) joined in order,
+     * each opening with its heading. Where the parts number their paragraphs
+     * afresh, the labels carry the part ("Part II, § 3").
+     */
+    private function reading(string $collection, array $c, array $articles, string $course): array
     {
-        $file = $this->cache.'/'.$slug.'.txt';
-        $notePath = $this->cache.'/'.$slug.'.note';
-        if (! is_file($file) || filemtime($file) < filemtime($md)) {
-            [$text, $note] = self::convert(file_get_contents($md));
+        $file = $this->cache.'/'.$collection.'.txt';
+        $newest = max(array_map(fn (array $a) => filemtime($this->path.'/'.$a['slug'].'/main.md'), $articles));
+        if (! is_file($file) || filemtime($file) < $newest || filemtime($file) < filemtime(__FILE__)) {
+            $parts = [];
+            foreach ($articles as $a) {
+                [$text] = self::convert(file_get_contents($this->path.'/'.$a['slug'].'/main.md'));
+                $parts[] = [rtrim($a['data']['title'] ?? $a['slug'], '.'), $text];
+            }
+            $labels = [];
+            foreach ($parts as [, $text]) {
+                preg_match_all('/^=== (.+) ===$/m', $text, $m);
+                array_push($labels, ...$m[1]);
+            }
+            $clash = count($labels) !== count(array_unique($labels));
+            $joined = '';
+            foreach ($parts as $i => [$title, $text]) {
+                // "Part II", "Section IV"; an unnumbered opening piece (Pamphilus to Hermippus) is the prologue.
+                $prefix = match (true) {
+                    (bool) preg_match('/^((?:Part|Section|Book|Chapter|Essay)\s+(?:[IVXLC]+|\d+))\b/i', $title, $m) => $m[1],
+                    $i === 0 => 'Prologue',
+                    default => strtok($title, ' ,.'),
+                };
+                if ($clash) {
+                    $text = preg_replace('/^=== (.+) ===$/m', "=== {$prefix}, \$1 ===", $text);
+                }
+                // The part's heading opens its first page.
+                $joined .= preg_replace('/^(=== .+ ===\n\n)/', "\$1{$title}\n\n", $text, 1);
+            }
             if (! is_dir($this->cache)) {
                 @mkdir($this->cache, 0775, true);
                 @chmod($this->cache, 0775);
                 @chmod(dirname($this->cache), 0775);
             }
-            file_put_contents($file, $text);
-            file_put_contents($notePath, $note);
+            file_put_contents($file, $joined);
             // Group-writable: the web server and the deploy user both refresh it.
             @chmod($file, 0664);
-            @chmod($notePath, 0664);
         }
+        $d = $articles[0]['data'];
         $author = $d['author'] ?? 'Anonymous';
-        $parts = preg_split('/\s+/', trim($author));
-        $family = array_pop($parts);
-        $title = rtrim($d['title'] ?? $slug, '.');
-        $url = 'https://sources.vjbe.net/stable/'.($d['id'] ?? '');
+        $names = preg_split('/\s+/', trim($author));
+        $family = array_pop($names);
+        $title = $c['title'] ?? $d['full_title'] ?? $collection;
+        $url = 'https://sources.vjbe.net/stable/'.($c['id'] ?? $d['id'] ?? '');
+        $note = trim(implode(' ', array_filter([
+            isset($c['source']) ? 'From '.self::plain($c['source']) : null,
+            isset($c['transcribed_from']) ? 'Transcribed from '.self::plain($c['transcribed_from']) : null,
+            isset($c['copyright']) ? self::plain($c['copyright']) : null,
+        ])));
 
         return [
-            'slug' => $slug,
+            'slug' => $collection,
             'course' => $course,
-            'week' => $week,
-            'week_title' => $weekTitle,
+            'week' => 1,
+            'week_title' => '',
             'author' => $family,
             'title' => $title,
             'year' => (string) ($d['year'] ?? 'n.d.'),
-            'note' => trim((is_file($notePath) ? file_get_contents($notePath) : '').' Public domain, from Plain Old Text: '.$url),
+            'note' => trim($note.' Public domain, from Plain Old Text: '.$url),
             'path' => $file,
             'ref' => array_filter([
-                'type' => 'chapter',
-                'authors' => [['family' => $family, 'given' => implode(' ', array_map(fn ($p) => mb_substr($p, 0, 1).'.', $parts)), 'full' => implode(' ', $parts) ?: null]],
+                'type' => 'book',
+                'authors' => [['family' => $family, 'given' => implode(' ', array_map(fn ($p) => mb_substr($p, 0, 1).'.', $names)), 'full' => implode(' ', $names) ?: null]],
                 'year' => (string) ($d['year'] ?? 'n.d.'),
                 'title' => $title,
-                'container' => $d['full_title'] ?? $d['publication'] ?? $weekTitle,
                 'url' => $url,
             ]),
         ];

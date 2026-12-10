@@ -65,7 +65,8 @@ class ReadingLibrary
                 'restricted' => (bool) ($c['restricted'] ?? false),
                 'hidden' => (bool) ($c['hidden'] ?? false),
                 // "flat": one list, no week headings (an essay's sources).
-                'flat' => (bool) ($c['flat'] ?? false),
+                // Public-domain works have no weeks either.
+                'flat' => (bool) ($c['flat'] ?? false) || ! empty($c['catalogue']),
                 // Public-domain texts from Plain Old Text: grouped by work, not week.
                 'catalogue' => ! empty($c['catalogue']),
                 'intro' => $c['intro'] ?? null,

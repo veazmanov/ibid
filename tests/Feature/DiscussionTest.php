@@ -1065,20 +1065,24 @@ test('chat first: a chat can start with no reading, then take one, and the home 
     $this->post(route('discussions.start'), ['part' => 'terms'])->assertSessionHasErrors('attach');
 });
 
-test('public-domain texts come from Plain Old Text, open to everyone signed in, cited by paragraph', function () {
+test('public-domain texts come from Plain Old Text, one reading per work, open to everyone signed in, cited by paragraph', function () {
     $reader = User::factory()->create(['approved_at' => now(), 'anthropic_api_key' => 'sk-ant-test']);
-    $this->actingAs($reader)->get('/library')->assertSee('Public domain');
-    $this->get(route('courses.show', 'public-domain'))->assertOk()->assertSee('An Enquiry Concerning Human Understanding')->assertSee('Sceptical Doubts');
+    $this->actingAs($reader)->get('/library')->assertSee('Public domain')->assertSee('2 readings');
+    $this->get(route('courses.show', 'public-domain'))->assertOk()->assertSee('An Enquiry Concerning Human Understanding')
+        ->assertSee('Dialogues Concerning Natural Religion')->assertDontSee('Week 1');
 
-    $reading = app(\App\Readings\ReadingLibrary::class)->find('hume-1777-enquiry-04-section-iv');
+    $reading = app(\App\Readings\ReadingLibrary::class)->find('hume-1777-enquiry');
     expect(array_keys($reading->pages()))->toBe(['§ 20', '§ 21'])
-        ->and($reading->pages()['§ 20'])->toStartWith("Part I.\n\n20. All the objects")->toContain('Relations of Ideas, and')
+        ->and($reading->pages()['§ 20'])->toStartWith("Section IV. Sceptical Doubts concerning the Operations of the Understanding\n\nPart I.\n\n20. All the objects")
         ->and($reading->pages()['§ 21'])->toContain('truth[1]')->toContain('[1] A note on truth.')->toContain('A second paragraph')
-        ->and($reading->note)->toContain('Selby-Bigge')->toContain('sources.vjbe.net/stable/s1sqg')
-        ->and($reading->apa)->toBe('Hume, D. (1777). Section IV. Sceptical Doubts concerning the Operations of the Understanding. In *An Enquiry Concerning Human Understanding*. https://sources.vjbe.net/stable/s1sqg')
-        ->and($reading->reference->chicago())->toStartWith('Hume, David. “Section IV.');
-    $this->get(route('readings.show', 'hume-1777-enquiry-04-section-iv'))->assertOk()->assertSee('§ 20–21');
-    expect(collect(app(\App\Readings\ReadingLibrary::class)->attachable($reader))->pluck('slug'))->toContain('hume-1777-enquiry-04-section-iv');
+        ->and($reading->note)->toContain('Selby-Bigge')->toContain('sources.vjbe.net/stable/cn2ry')
+        ->and($reading->apa)->toBe('Hume, D. (1777). *An Enquiry Concerning Human Understanding*. https://sources.vjbe.net/stable/cn2ry')
+        ->and($reading->reference->chicago())->toStartWith('Hume, David. *An Enquiry Concerning Human Understanding*.');
+    // Parts that number their paragraphs afresh carry the part in the label.
+    expect(array_keys(app(\App\Readings\ReadingLibrary::class)->find('hume-1779-dialogues')->pages()))
+        ->toBe(['Part I, § 1', 'Part I, § 2', 'Part II, § 1', 'Part II, § 2']);
+    $this->get(route('readings.show', 'hume-1777-enquiry'))->assertOk()->assertSee('§ 20–21');
+    expect(collect(app(\App\Readings\ReadingLibrary::class)->attachable($reader))->pluck('slug'))->toContain('hume-1777-enquiry');
 });
 
 test('on the access page everyone is ticked for a collection open to everyone, such as Public domain', function () {
