@@ -1035,6 +1035,8 @@ test('chat first: a chat can start with no reading, then take one, and the home 
         ->assertDontSee('name="find"', false)->assertDontSee('Quiz yourself on');
     $this->getJson(route('discussions.tokens', $discussion))->assertOk();
     $this->getJson(route('discussions.start-tokens'))->assertOk();
+    // The export keeps a reply that is all general knowledge.
+    $this->get(route('discussions.export', $discussion))->assertSee('IBID:')->assertSee('reliability of sources');
 
     // The first reading attached becomes the chat's reading; then quizzes and Find appear.
     $this->postJson(route('discussions.attach', $discussion), ['attach' => 'hempel-1962'])->assertOk();

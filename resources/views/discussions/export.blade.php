@@ -21,14 +21,16 @@ Exported {!! now()->format('j F Y, H:i') !!} from {!! url('/') !!}
 
 @elseif ($kind !== 'question')
 IBID:
+@if (filled($t->body))
 {!! $wrap($t->body) !!}
+@endif
 
 @if ($t->citations)
 {!! $quote($t->citations) !!}
 
 @endif
 @if (filled($t->beyond))
-BEYOND THE TEXT (general knowledge, not from the reading):
+{!! filled($t->body) ? 'BEYOND THE TEXT (general knowledge, not from the reading):' : 'GENERAL KNOWLEDGE (no reading attached yet; unchecked):' !!}
 {!! $wrap($t->beyond) !!}
 
 @endif

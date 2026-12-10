@@ -46,7 +46,8 @@ class Discussion extends Model
 
                 continue;
             }
-            if (filled($turn->body)) {
+            // Ibid's reply: its words, what it adds beyond the text, or passages alone (Find).
+            if (filled($turn->body) || filled($turn->beyond) || (! filled($turn->question) && ! empty($turn->citations))) {
                 $out[] = ['body', $turn];
             }
             if (filled($turn->question)) {
