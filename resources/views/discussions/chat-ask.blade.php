@@ -19,6 +19,7 @@
                 @if (filled($turn->body))<div class="bas-prose bas-math bas-free-answer">{{ \App\Readings\Cite::text(\App\Bas\Tutor::plain($turn->body), \App\Readings\Cite::forDiscussion($discussion)) }}</div>@endif
                 @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
                 @include('discussions.beyond')
+                @include('discussions.issues')
                 @include('discussions.usage')
             </div>
         </div>
@@ -40,7 +41,7 @@
                 @if ($discussion->canAttachMore() && ($attachable = app(\App\Readings\ReadingLibrary::class)->attachable(auth()->user(), [$discussion->reading_slug, ...($discussion->attached_slugs ?? [])])))
                     <span x-data="basAttach(@js($attachable), @js(route('discussions.attach', $discussion)))">
                         <button type="button" class="rp-btn bas-clip" @click="show()" x-bind:disabled="busy" title="{{ $discussion->reading_slug ? 'Attach another reading to compare with this one ('.count($attached).' of '.\App\Models\Discussion::MAX_ATTACHED.' attached). It stays for the rest of the chat.' : 'Attach a reading: Ibid then answers from the text, with pages' }}">@include('partials.clip-icon')<span class="sr-only">Attach a reading</span></button>
-                        @include('partials.attach-picker', $discussion->reading_slug ? [] : ['pickerIntro' => "It becomes this chat's reading: from then on Ibid answers from the text, with pages, and you can find passages or take a quiz on it. Up to five more can be attached after it."])
+                        @include('partials.attach-picker', ['addUrl' => route('texts.index', ['chat' => $discussion->id]).'#add'] + ($discussion->reading_slug ? [] : ['pickerIntro' => "It becomes this chat's reading: from then on Ibid answers from the text, with pages, and you can find passages or take a quiz on it. Up to five more can be attached after it."]))
                     </span>
                 @endif
                 @if ($discussion->reading_slug)<button type="submit" name="find" value="1" class="rp-btn" x-bind:disabled="busy || text.trim() === ''"

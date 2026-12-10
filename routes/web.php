@@ -29,6 +29,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/chats/new/tokens', [TokenController::class, 'start'])->name('discussions.start-tokens');
     Route::get('/library', [ReadingController::class, 'index'])->name('library');
 
+    // Readers' own transcriptions, private to them.
+    Route::get('/texts', [\App\Http\Controllers\TextController::class, 'index'])->name('texts.index');
+    Route::post('/texts', [\App\Http\Controllers\TextController::class, 'store'])->name('texts.store');
+    Route::get('/texts/{text}', [\App\Http\Controllers\TextController::class, 'show'])->name('texts.show');
+    Route::get('/texts/{text}/edit', [\App\Http\Controllers\TextController::class, 'edit'])->name('texts.edit');
+    Route::put('/texts/{text}', [\App\Http\Controllers\TextController::class, 'update'])->name('texts.update');
+    Route::delete('/texts/{text}', [\App\Http\Controllers\TextController::class, 'destroy'])->name('texts.destroy');
+
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
     Route::put('/citation-style', [SettingsController::class, 'citationStyle'])->name('settings.citation-style');
     Route::put('/settings/api-key', [SettingsController::class, 'update'])->name('settings.api-key.update');
@@ -52,6 +60,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/readings/{slug}/tokens', [TokenController::class, 'reading'])->name('readings.tokens');
     Route::get('/chats/{discussion}/tokens', [TokenController::class, 'chat'])->name('discussions.tokens');
     Route::patch('/chats/{discussion}/title', [DiscussionController::class, 'rename'])->name('discussions.rename');
+    Route::post('/chats/{discussion}/turns/{turn}/issues/{issue}/report', [DiscussionController::class, 'report'])->whereNumber('issue')->name('discussions.report');
     Route::post('/chats/{discussion}/attach', [DiscussionController::class, 'attach'])->name('discussions.attach');
     Route::get('/chats/{discussion}/chat', [DiscussionController::class, 'chat'])->name('discussions.chat');
     Route::get('/chats/{discussion}/export.txt', [DiscussionController::class, 'export'])->name('discussions.export');

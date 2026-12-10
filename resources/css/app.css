@@ -1005,3 +1005,12 @@
 .bas-tabs a:hover { color: var(--ink); }
 .bas-tabs a.is-on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 .bas-quiz-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* Readers' own texts */
+.bas-text-form .rp-input[type=file] { padding: 6px; }
+.bas-text-edit { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.5; }
+.bas-attach-add { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.bas-attach-add.is-prominent { justify-content: space-between; padding: 10px; border: 1px dashed var(--line); border-radius: 8px; }
+.bas-issues { margin-top: 12px; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 6px; font-size: 14px; }
+.bas-issues ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.bas-issues li { margin: 2px 0; }

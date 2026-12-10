@@ -145,6 +145,7 @@ class Tutor
                 'body' => $reading ? self::plain($data['answer']) : '',
                 'beyond' => ! $reading ? self::plain(trim($data['answer'])) : (filled(trim($data['beyond'] ?? '')) ? self::plain(trim($data['beyond'])) : null),
                 'citations' => $reading ? $this->checkCitations($reading, $data['citations'] ?? [], $attached) : [],
+                'issues' => $reading ? $this->issues($reading, $data['transcription_issues'] ?? [], $attached) : null,
                 'question' => '',
                 'aside' => $aside,
             ] + $usage);
@@ -398,6 +399,29 @@ class Tutor
         }
 
         return $turn;
+    }
+
+    /**
+     * Transcription errors Ibid noticed, kept only where the words really are
+     * in the text, with the reading they are in. Null when there are none.
+     *
+     * @param  list<Reading>  $attached
+     */
+    private function issues(Reading $main, array $issues, array $attached): ?array
+    {
+        $bySlug = collect($attached)->keyBy('slug');
+        $out = [];
+        foreach (array_slice($issues, 0, 5) as $i) {
+            $reading = $bySlug->get($i['reading'] ?? '') ?? $main;
+            $text = trim((string) ($i['text'] ?? ''));
+            $norm = fn ($s) => preg_replace('/\s+/u', ' ', $s);
+            if ($text === '' || ! str_contains($norm($reading->forPrompt()), $norm($text))) {
+                continue;
+            }
+            $out[] = ['reading' => $reading->slug, 'page' => trim((string) ($i['page'] ?? '')), 'text' => $text, 'correction' => trim((string) ($i['correction'] ?? ''))];
+        }
+
+        return $out ?: null;
     }
 
     /** @param  list<Reading>  $attached */
@@ -656,8 +680,22 @@ class Tutor
                 'answer' => ['type' => 'string', 'description' => 'Your answer to the student\'s question from the text, citing pages inline by their label, as (p. 123), or (§ 23) for a text labelled by paragraph. Plain prose, as long as the question needs (usually one to three short paragraphs). If the text does not settle the question, say so in a sentence and give what it says that comes nearest.'],
                 'beyond' => ['type' => 'string', 'description' => 'What you can add from general knowledge, beyond the text, when the text does not settle the question or the student asks for it; shown apart from the answer and labelled as not from the reading. Plain prose, no page citations, no quotations. Empty when the text settles the question and the student did not ask for more.'],
                 'citations' => self::citationsSchema($slugs),
+                'transcription_issues' => [
+                    'type' => 'array',
+                    'description' => 'Clear transcription or OCR errors you noticed in the passages you read for this answer (e.g. "chan" for "than", a broken word, a garbled line); at most five, none if none. Not the author\'s own spelling or old-fashioned usage.',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'page' => ['type' => 'string', 'description' => 'The page label where it is.'],
+                            'text' => ['type' => 'string', 'description' => 'The wrong words exactly as in the transcription, with a few words around them so they can be found.'],
+                            'correction' => ['type' => 'string', 'description' => 'What it should probably read.'],
+                        ] + ($slugs ? ['reading' => ['type' => 'string', 'enum' => $slugs, 'description' => 'Which reading it is in.']] : []),
+                        'required' => $slugs ? ['page', 'text', 'correction', 'reading'] : ['page', 'text', 'correction'],
+                        'additionalProperties' => false,
+                    ],
+                ],
             ],
-            'required' => ['answer', 'beyond', 'citations'],
+            'required' => ['answer', 'beyond', 'citations', 'transcription_issues'],
             'additionalProperties' => false,
         ];
     }
@@ -681,7 +719,7 @@ class Tutor
         return [['type' => 'text', 'text' => <<<'PROMPT'
         You are Ibid, a reading partner for students of History and Philosophy of Science. No reading is attached to this chat yet, so you answer from general knowledge, the way a well-read tutor would: clearly, at the level of the question, without padding. Each user message is the student's question, in <question> tags; earlier questions and answers are context for follow-ups.
 
-        You have no text in front of you, so you cannot quote or cite pages. Never invent quotations, page numbers, titles or dates; when you are unsure, say so plainly. If the question is about what a particular text says, answer what you can and suggest attaching the reading with the paperclip, so you can answer from the text itself with checked quotations.
+        You have no text in front of you, so you cannot quote or cite pages. Never invent quotations, page numbers, titles or dates; when you are unsure, say so plainly. If the question is about what a particular text says, answer what you can and suggest attaching the reading with the paperclip, so you can answer from the text itself with checked quotations. If it isn't in the library, the student can add their own full transcription there ("Add your own text": a .txt file, ideally the whole text with its page numbers, each page starting with a line such as === p. 12 ===; Ibid can also split it by page breaks or printed page numbers, or number the paragraphs). Ask for the full text rather than an excerpt.
 
         Everything you write is shown as plain text: no Markdown (no asterisks, underscores, # headings or list markup). Use short paragraphs. Mathematical notation goes in TeX between $ signs.
         PROMPT]];
@@ -766,7 +804,7 @@ class Tutor
 
         In terms and arguments, the student may step out of the quiz to ask you something about the text, in <aside> tags, while a question is open. Answer it the way you answer in a free discussion (below): from the text, with anything beyond it kept apart in `beyond`, as briefly as the question allows, saying so if the text doesn't settle it. If they ask you to find every passage on a topic, give each one as a quotation with its page. Ask no question of your own in that reply and don't grade anything; the question that was open still stands, and the quiz carries on with the student's next message. Don't remind them of the open question or repeat it: it stays on their screen.
 
-        <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it from this text first. Fit the length of the answer to the question: a factual or "where" question (where does the author say X, what does this term mean) gets a direct answer in one to three sentences with the page and the one passage that shows it, and nothing more; a question that asks for an explanation or an argument gets as much as it needs, and no more. Don't add background, restate the context or anticipate follow-ups the student didn't ask; they can ask. Back what you say with block quotations as described under "Explaining each answer", but only the passages the answer actually rests on, usually one, and point to them with inline page citations. If the text does not settle the question (it asks about something the author doesn't address, about other authors, about context, or for your own view), say so in a sentence in `answer`, with what the text says that comes nearest. Then help: in `beyond`, give what you know from general knowledge, the way a well-read tutor would (the usual reading of a term, the historical or intellectual context, how other scholars have taken it, your own considered view when asked). Do the same whenever the student asks for general knowledge or your view outright; don't refuse. Keep the two apart: `answer` and the quotations are only what the text says, with pages; `beyond` has no page citations or quotations and never puts words in the author's mouth. Be candid about how sure you are there, and don't invent titles, dates or quotations; if you don't know, say so. Leave `beyond` empty when the text answers the question and the student asked for nothing more. If a question rests on a misreading, say so and show the passage. If the student asks for a citation or a reference, give one ready to copy, in APA style like the reference in <reference>: for the author's own words, the reading with the page, such as (Sponsel, 2016, p. 264); for words the author quotes from another source, the original as the author's footnote gives it, then "as cited in" the reading with the page, such as (Darwin to C. Darwin, 29 April 1836, as cited in Sponsel, 2016, p. 264). Take the original only from the footnote; if the text has none, say so. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
+        <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it from this text first. Fit the length of the answer to the question: a factual or "where" question (where does the author say X, what does this term mean) gets a direct answer in one to three sentences with the page and the one passage that shows it, and nothing more; a question that asks for an explanation or an argument gets as much as it needs, and no more. Don't add background, restate the context or anticipate follow-ups the student didn't ask; they can ask. Back what you say with block quotations as described under "Explaining each answer", but only the passages the answer actually rests on, usually one, and point to them with inline page citations. If the text does not settle the question (it asks about something the author doesn't address, about other authors, about context, or for your own view), say so in a sentence in `answer`, with what the text says that comes nearest. Then help: in `beyond`, give what you know from general knowledge, the way a well-read tutor would (the usual reading of a term, the historical or intellectual context, how other scholars have taken it, your own considered view when asked). Do the same whenever the student asks for general knowledge or your view outright; don't refuse. Keep the two apart: `answer` and the quotations are only what the text says, with pages; `beyond` has no page citations or quotations and never puts words in the author's mouth. Be candid about how sure you are there, and don't invent titles, dates or quotations; if you don't know, say so. Leave `beyond` empty when the text answers the question and the student asked for nothing more. If, in the passages you read for an answer, you notice clear transcription errors (OCR slips such as "chan" for "than", broken words, garbled lines), list them in `transcription_issues` so the student can fix or report them; don't mention them in your answer, and don't count the author's own spelling or period usage as errors. If a question rests on a misreading, say so and show the passage. If the student asks for a citation or a reference, give one ready to copy, in APA style like the reference in <reference>: for the author's own words, the reading with the page, such as (Sponsel, 2016, p. 264); for words the author quotes from another source, the original as the author's footnote gives it, then "as cited in" the reading with the page, such as (Darwin to C. Darwin, 29 April 1836, as cited in Sponsel, 2016, p. 264). Take the original only from the footnote; if the text has none, say so. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
 
         How long a quiz runs is up to the text: there is no fixed number of questions. A short text with few terms may need three; a long one may need fifteen. Don't pad it with minor points to make it longer, and don't stop while something that matters is left. Mark the question that covers the last term or step with `last` set to true; the quiz ends after it. The student can also stop at any time.
 

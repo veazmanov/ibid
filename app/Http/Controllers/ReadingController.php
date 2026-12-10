@@ -42,7 +42,8 @@ class ReadingController extends Controller
     /** The whole page-numbered transcription, for the admin only: the texts are copyrighted. */
     public function text(string $slug, ReadingLibrary $library): View
     {
-        abort_unless(request()->user()->isAdmin(), 404);
+        // Readers' own texts are theirs alone, admins included.
+        abort_unless(request()->user()->isAdmin() && \App\Models\UserText::idFromSlug($slug) === null, 404);
         $reading = $library->find($slug);
         abort_unless($reading && $reading->isAvailable(), 404);
 
@@ -50,8 +51,11 @@ class ReadingController extends Controller
     }
 
     /** The chat setup page for one reading: part, level and answers. */
-    public function show(string $slug, ReadingLibrary $library): View
+    public function show(string $slug, ReadingLibrary $library): View|\Illuminate\Http\RedirectResponse
     {
+        if (($id = \App\Models\UserText::idFromSlug($slug)) !== null) {
+            return redirect()->route('texts.show', $id);
+        }
         $reading = $library->find($slug);
         abort_unless($reading && $reading->isAvailable() && ! $reading->hidden, 404);
         // Shown under the first collection it is listed in that this person can use.

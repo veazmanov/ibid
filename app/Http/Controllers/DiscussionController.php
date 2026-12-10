@@ -117,8 +117,12 @@ class DiscussionController extends Controller
     /** The home page: a new chat. */
     public function create(Request $request, ReadingLibrary $library): View
     {
+        $attachable = $library->attachable($request->user());
+
         return view('discussions.create', [
-            'attachable' => $library->attachable($request->user()),
+            'attachable' => $attachable,
+            // "Chat about this" from a text's page: it comes already attached.
+            'picked' => array_values(array_filter($attachable, fn ($a) => $a['slug'] === $request->query('attach'))),
             'recent' => $request->user()->discussions()->with('turns')->latest('id')->limit(5)->get(),
         ]);
     }
@@ -134,7 +138,32 @@ class DiscussionController extends Controller
     }
 
     /** The chat as HTML, for the page to swap in (used while another request is writing). */
-    /** Attach a second reading to a free discussion, once: it can't be swapped afterwards. */
+    /** Report a transcription error Ibid noticed in a library text to the collection owner. */
+    public function report(Request $request, Discussion $discussion, Turn $turn, int $issue): RedirectResponse|JsonResponse
+    {
+        $this->authorizeOwner($request, $discussion);
+        abort_unless($turn->discussion_id === $discussion->id, 404);
+        $issues = $turn->issues ?? [];
+        $found = $issues[$issue] ?? abort(404);
+        abort_if(\App\Models\UserText::idFromSlug($found['reading']) !== null, 422, 'Fix your own texts yourself.');
+        if (empty($found['reported'])) {
+            $report = \App\Models\TranscriptionReport::create([
+                'user_id' => $request->user()->id, 'turn_id' => $turn->id, 'reading_slug' => $found['reading'],
+                'page' => $found['page'], 'text' => $found['text'], 'correction' => $found['correction'],
+            ]);
+            if (config('bas.admin_emails')) {
+                $reading = app(ReadingLibrary::class)->find($found['reading']);
+                \Illuminate\Support\Facades\Notification::route('mail', config('bas.admin_emails'))
+                    ->notify(new \App\Notifications\TranscriptionReported($report, $reading ? "{$reading->author} ({$reading->year})" : $found['reading']));
+            }
+            $issues[$issue]['reported'] = true;
+            $turn->forceFill(['issues' => $issues])->save();
+        }
+
+        return $request->expectsJson() ? $this->chatResponse($discussion) : back()->with('status', 'Reported. Thank you.');
+    }
+
+    /** Attach another reading to a free discussion (from the paperclip). */
     /** Rename a thread; an empty name goes back to the automatic one. */
     public function rename(Request $request, Discussion $discussion): RedirectResponse|JsonResponse
     {
@@ -150,23 +179,33 @@ class DiscussionController extends Controller
     public function attach(Request $request, Discussion $discussion, ReadingLibrary $library): JsonResponse
     {
         $this->authorizeOwner($request, $discussion);
-        // Readings are only ever added, never swapped, so what Ibid has already read stays cached.
-        abort_unless($discussion->canAttachMore(), 422, 'This chat already has '.Discussion::MAX_ATTACHED.' other readings attached.');
-        $already = $discussion->attached_slugs ?? [];
-        $input = $request->validate([
-            'attach' => ['required', Rule::in(array_column($library->attachable($request->user(), array_filter([$discussion->reading_slug, ...$already])), 'slug'))],
-        ]);
-        // A chat without a reading yet: the first one attached becomes its reading.
-        if ($discussion->reading_slug === null) {
-            $discussion->update(['reading_slug' => $input['attach']]);
-
-            return response()->json(['ok' => true]);
-        }
-        abort_unless(ReadingLibrary::fitTogether($discussion->reading(), ...$discussion->attached(), ...[$library->find($input['attach'])]), 422,
-            'With that one the readings are too long for Ibid to read at once.');
-        $discussion->update(['attached_slugs' => [...$already, $input['attach']]]);
+        $input = $request->validate(['attach' => ['required', 'string']]);
+        $this->attachSlug($discussion, $input['attach'], $library);
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Attach a reading the owner may use. Readings are only ever added,
+     * never swapped, so what Ibid has already read stays cached. A chat
+     * without a reading takes the first one as its own.
+     */
+    public function attachSlug(Discussion $discussion, string $slug, ReadingLibrary $library): void
+    {
+        abort_unless($discussion->reading_slug === null || $discussion->canAttachMore(), 422, 'This chat already has '.Discussion::MAX_ATTACHED.' other readings attached.');
+        $already = $discussion->attached_slugs ?? [];
+        $allowed = array_column($library->attachable($discussion->user, array_filter([$discussion->reading_slug, ...$already])), 'slug');
+        if (! in_array($slug, $allowed, true)) {
+            throw ValidationException::withMessages(['attach' => 'That reading can\'t be attached here.']);
+        }
+        if ($discussion->reading_slug === null) {
+            $discussion->update(['reading_slug' => $slug]);
+
+            return;
+        }
+        abort_unless(ReadingLibrary::fitTogether($discussion->reading(), ...$discussion->attached(), ...[$library->find($slug)]), 422,
+            'With that one the readings are too long for Ibid to read at once.');
+        $discussion->update(['attached_slugs' => [...$already, $slug]]);
     }
 
     public function chat(Request $request, Discussion $discussion): JsonResponse

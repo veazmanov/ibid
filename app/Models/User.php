@@ -68,6 +68,7 @@ class User extends Authenticatable
             }
             Turn::whereIn('discussion_id', $this->discussions()->select('id'))->delete();
             $this->discussions()->delete();
+            $this->texts->each->delete();
             DB::table('sessions')->where('user_id', $this->id)->delete();
             app(\App\Readings\CourseAccess::class)->forget($this->email);
             $this->delete();
@@ -175,6 +176,12 @@ class User extends Authenticatable
     public function logins(): HasMany
     {
         return $this->hasMany(Login::class);
+    }
+
+    /** Transcriptions this reader uploaded: private to them. */
+    public function texts(): HasMany
+    {
+        return $this->hasMany(UserText::class);
     }
 
     public function discussions(): HasMany

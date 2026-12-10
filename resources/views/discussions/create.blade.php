@@ -19,7 +19,7 @@
         <div x-data="basTokens(@js($tokensUrl.'?model='.$chosen))"
             @bas-model.window="tModel = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach)"
             @bas-attach="tAttach = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach)">
-        <div class="bas-compose bas-start" x-data="basAttach(@js($attachable), null, {{ \App\Models\Discussion::MAX_ATTACHED + 1 }})">
+        <div class="bas-compose bas-start" x-data="basAttach(@js($attachable), null, {{ \App\Models\Discussion::MAX_ATTACHED + 1 }}, @js($picked))">
             <template x-for="p in picked" :key="p.slug"><input type="hidden" name="attach[]" x-bind:value="p.slug"></template>
             <div x-show="picked.length" x-cloak class="mb-1 flex flex-wrap gap-1"><template x-for="(p, i) in picked" :key="p.slug"><span class="bas-chip" x-bind:title="i === 0 ? 'The chat\'s reading' : 'Read alongside the first'">@include('partials.clip-icon') <span x-text="p.label + ' · ' + p.collection"></span><button type="button" @click="remove(p)" x-bind:aria-label="'Remove ' + p.label">×</button></span></template></div>
             <textarea name="question" rows="4" x-model="text" maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question" autofocus

@@ -129,6 +129,9 @@ class ReadingLibrary
                 'collection' => $courses->get($slug)['title'],
             ] : null)
             ->filter()
+            ->concat($user->texts()->latest('id')->get()
+                ->reject(fn ($t) => in_array($t->slug(), $except, true))
+                ->map(fn ($t) => ['slug' => $t->slug(), 'label' => "{$t->author} (".($t->year ?: 'n.d.').')', 'title' => $t->title, 'collection' => 'Your texts']))
             ->values()->all();
     }
 
@@ -147,6 +150,11 @@ class ReadingLibrary
 
     public function find(string $slug): ?Reading
     {
+        // A reader's own upload. Who may use it is checked by courseFor().
+        if (($id = \App\Models\UserText::idFromSlug($slug)) !== null) {
+            return \App\Models\UserText::find($id)?->toReading();
+        }
+
         return $this->all()->get($slug);
     }
 
@@ -183,6 +191,9 @@ class ReadingLibrary
      */
     public function visibleTo(\App\Models\User $user, Reading $reading): bool
     {
+        if (str_starts_with($reading->course, 'own:')) {
+            return $reading->course === 'own:'.$user->id;
+        }
         $courses = $this->courses();
 
         return collect($reading->courses())->contains(fn (string $slug) => ($c = $courses->get($slug)) && $user->canSeeCourse($c, $slug));
@@ -201,6 +212,9 @@ class ReadingLibrary
 
     public function courseFor(\App\Models\User $user, Reading $reading): ?string
     {
+        if (str_starts_with($reading->course, 'own:')) {
+            return $reading->course === 'own:'.$user->id ? $reading->course : null;
+        }
         $courses = $this->courses();
         foreach ($reading->courses() as $slug) {
             $course = $courses->get($slug);

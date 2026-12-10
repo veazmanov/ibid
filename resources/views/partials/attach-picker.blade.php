@@ -18,6 +18,11 @@
             </template>
             <li class="bas-meta" x-show="results.length === 0">No reading matches.</li>
         </ul>
+        {{-- Not in the library: add your own transcription. --}}
+        <div class="bas-attach-add" x-bind:class="results.length === 0 && 'is-prominent'">
+            <span class="bas-meta" x-show="results.length === 0">Not here? Add your own full transcription (.txt); it stays private to you.</span>
+            <a href="{{ $addUrl ?? route('texts.index').'#add' }}" class="rp-btn" x-bind:class="results.length === 0 && 'rp-btn-solid'"><span aria-hidden="true">+</span> Add your own text</a>
+        </div>
         <p class="rp-error mt-2" x-show="error" x-text="error"></p>
     </div>
 </div>

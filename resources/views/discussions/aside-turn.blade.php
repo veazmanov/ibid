@@ -10,6 +10,7 @@
             <div class="bas-prose bas-math">{{ \App\Readings\Cite::text(\App\Bas\Tutor::plain($turn->body ?? ''), \App\Readings\Cite::forDiscussion($discussion)) }}</div>
             @include('discussions.citations', ['citations' => $turn->citations ?? [], 'author' => $author])
                 @include('discussions.beyond')
+                @include('discussions.issues')
             @include('discussions.usage')
         </div>
     </div>

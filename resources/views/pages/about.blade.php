@@ -18,6 +18,7 @@
             <li><strong>Quiz (conceptual)</strong>: questions that walk through what the author is doing, step by step, until you reach the author's conclusion.</li>
             <li>In the quizzes you answer in your own words, and Ibid assesses each answer as right, partly right or not quite. You can stop at any time. At the end you get a score and the pages worth rereading.</li>
         </ul>
+        <p><strong>Your own texts.</strong> A reading that isn't in the library can be added from the paperclip ("Add your own text"): upload your full transcription as a .txt file, up to 1 MB, and Ibid splits it into pages if it hasn't got page markers. It stays private to you. When Ibid notices a transcription error in a passage it reads, it says so under the answer: in your own text you can fix it yourself, and in a library text you can report it.</p>
         <p>Each chat is a thread on its reading: the reading's page lists your threads on it, and threads that attached it under "Mentioned in". Every send button shows how many input tokens it will use.</p>
 
         <h2 class="bas-h2">Everything is quoted and checked</h2>
