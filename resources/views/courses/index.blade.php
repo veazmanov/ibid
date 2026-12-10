@@ -1,7 +1,6 @@
-<x-app-layout title="Courses">
-
-    <div class="bas-greeting-home">@include('partials.greeting')</div>
-    <h1 class="bas-h1">Courses</h1>
+<x-app-layout title="Browse literature">
+    @include('partials.home-tabs')
+    <h1 class="bas-h1">Browse literature</h1>
 
     @include('partials.credit', ['user' => auth()->user()])
 

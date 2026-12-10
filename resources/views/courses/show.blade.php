@@ -1,5 +1,5 @@
 <x-app-layout :title="$course['title']">
-    @include('partials.breadcrumb', ['crumbs' => [route('home') => 'Courses', '' => $course['title']]])
+    @include('partials.breadcrumb', ['crumbs' => [route('library') => 'Library', '' => $course['title']]])
     @php($courseSlug = request()->route('course'))
     @php($style = \App\Readings\Cite::style($courseSlug))
     <div class="flex items-start justify-between gap-4 flex-wrap">

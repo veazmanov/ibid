@@ -19,6 +19,47 @@ use Throwable;
 class DiscussionController extends Controller
 {
     /**
+     * A new chat from the home page. With readings attached, the first is
+     * the chat's main reading and it starts as from that reading's page;
+     * with none, Ibid answers from general knowledge until one is attached.
+     */
+    public function start(Request $request, ReadingLibrary $library): RedirectResponse
+    {
+        $input = $request->validate([
+            'part' => ['nullable', Rule::in([...array_keys(Tutor::PARTS), 'find'])],
+            'question' => ['nullable', 'string', 'max:'.Tutor::MAX_CHARS],
+            'model' => ['nullable', Rule::in(array_keys(Tutor::models()))],
+            'attach' => ['nullable', 'array', 'max:'.(Discussion::MAX_ATTACHED + 1)],
+            'attach.*' => ['distinct', Rule::in(array_column($library->attachable($request->user()), 'slug'))],
+        ]);
+        $attach = array_values(array_filter($input['attach'] ?? []));
+        if ($attach) {
+            $request->merge(['attach' => array_slice($attach, 1)]);
+
+            return $this->store($request, $attach[0], $library);
+        }
+        if (! in_array($input['part'] ?? 'discussion', ['discussion'], true)) {
+            throw ValidationException::withMessages(['attach' => 'Attach a reading first: quizzes and Find work on a text.']);
+        }
+        if (blank(trim($input['question'] ?? ''))) {
+            throw ValidationException::withMessages(['question' => 'Type a question first.']);
+        }
+        if (! $request->user()->canDiscuss()) {
+            return $this->needsKey($request);
+        }
+        $discussion = $request->user()->discussions()->create([
+            'reading_slug' => null,
+            'part' => 'discussion',
+            'level' => 'easy',
+            'mode' => 'free',
+            'model' => $input['model'] ?? config('bas.anthropic.model'),
+        ]);
+        $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => trim($input['question'])]);
+
+        return redirect()->route('discussions.show', $discussion);
+    }
+
+    /**
      * Start a part (terms or arguments) on a reading. No API call here: the
      * chat opens at once and the page asks for question 1 in the background.
      */
@@ -73,6 +114,15 @@ class DiscussionController extends Controller
         return redirect()->route('discussions.show', $discussion);
     }
 
+    /** The home page: a new chat. */
+    public function create(Request $request, ReadingLibrary $library): View
+    {
+        return view('discussions.create', [
+            'attachable' => $library->attachable($request->user()),
+            'recent' => $request->user()->discussions()->with('turns')->latest('id')->limit(5)->get(),
+        ]);
+    }
+
     public function show(Request $request, Discussion $discussion): View
     {
         $this->authorizeOwner($request, $discussion);
@@ -104,8 +154,14 @@ class DiscussionController extends Controller
         abort_unless($discussion->canAttachMore(), 422, 'This chat already has '.Discussion::MAX_ATTACHED.' other readings attached.');
         $already = $discussion->attached_slugs ?? [];
         $input = $request->validate([
-            'attach' => ['required', Rule::in(array_column($library->attachable($request->user(), [$discussion->reading_slug, ...$already]), 'slug'))],
+            'attach' => ['required', Rule::in(array_column($library->attachable($request->user(), array_filter([$discussion->reading_slug, ...$already])), 'slug'))],
         ]);
+        // A chat without a reading yet: the first one attached becomes its reading.
+        if ($discussion->reading_slug === null) {
+            $discussion->update(['reading_slug' => $input['attach']]);
+
+            return response()->json(['ok' => true]);
+        }
         abort_unless(ReadingLibrary::fitTogether($discussion->reading(), ...$discussion->attached(), ...[$library->find($input['attach'])]), 422,
             'With that one the readings are too long for Ibid to read at once.');
         $discussion->update(['attached_slugs' => [...$already, $input['attach']]]);
@@ -126,7 +182,7 @@ class DiscussionController extends Controller
     {
         $this->authorizeOwner($request, $discussion);
         $discussion->load('turns');
-        $name = 'ibid-'.$discussion->reading_slug.'-'.$discussion->part.'-'.$discussion->created_at->format('Y-m-d').'.txt';
+        $name = 'ibid-'.($discussion->reading_slug ?? 'chat').'-'.$discussion->part.'-'.$discussion->created_at->format('Y-m-d').'.txt';
         $text = preg_replace("/\n{3,}/", "\n\n", view('discussions.export', ['discussion' => $discussion])->render());
 
         return response(trim($text)."\n", 200, [
@@ -301,7 +357,7 @@ class DiscussionController extends Controller
         $discussion->turns()->delete();
         $discussion->delete();
 
-        return redirect()->route('readings.show', $discussion->reading_slug)->with('status', 'Chat deleted.');
+        return ($discussion->reading_slug ? redirect()->route('readings.show', $discussion->reading_slug) : redirect()->route('home'))->with('status', 'Chat deleted.');
     }
 
     public function finish(Request $request, Discussion $discussion): RedirectResponse

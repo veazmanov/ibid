@@ -1,7 +1,7 @@
 {{-- Free discussion: the student asks, Ibid answers from the text. --}}
 <div class="bas-msg is-bas">
     <div class="bas-bubble">
-        <div class="bas-prose">Ask me anything about this text. I'll answer from the text alone, with the passages and pages, and tell you when it doesn't settle the question.</div>
+        <div class="bas-prose">@if ($discussion->reading_slug)Ask me anything about this text. I'll answer from the text, with the passages and pages, and tell you when it doesn't settle the question; anything I add from general knowledge is set apart.@else Ask me anything. No reading is attached yet, so I'll answer from general knowledge, which you should check. Attach a reading with the paperclip and I'll answer from the text, with pages.@endif</div>
     </div>
 </div>
 
@@ -39,12 +39,12 @@
             <div class="flex items-center gap-2">
                 @if ($discussion->canAttachMore() && ($attachable = app(\App\Readings\ReadingLibrary::class)->attachable(auth()->user(), [$discussion->reading_slug, ...($discussion->attached_slugs ?? [])])))
                     <span x-data="basAttach(@js($attachable), @js(route('discussions.attach', $discussion)))">
-                        <button type="button" class="rp-btn bas-clip" @click="show()" x-bind:disabled="busy" title="Attach another reading to compare with this one ({{ count($attached) }} of {{ \App\Models\Discussion::MAX_ATTACHED }} attached). It stays for the rest of the chat.">@include('partials.clip-icon')<span class="sr-only">Attach a reading</span></button>
-                        @include('partials.attach-picker')
+                        <button type="button" class="rp-btn bas-clip" @click="show()" x-bind:disabled="busy" title="{{ $discussion->reading_slug ? 'Attach another reading to compare with this one ('.count($attached).' of '.\App\Models\Discussion::MAX_ATTACHED.' attached). It stays for the rest of the chat.' : 'Attach a reading: Ibid then answers from the text, with pages' }}">@include('partials.clip-icon')<span class="sr-only">Attach a reading</span></button>
+                        @include('partials.attach-picker', $discussion->reading_slug ? [] : ['pickerIntro' => "It becomes this chat's reading: from then on Ibid answers from the text, with pages, and you can find passages or take a quiz on it. Up to five more can be attached after it."])
                     </span>
                 @endif
-                <button type="submit" name="find" value="1" class="rp-btn" x-bind:disabled="busy || text.trim() === ''"
-                    title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary.">@include('partials.find-icon') Find</button>
+                @if ($discussion->reading_slug)<button type="submit" name="find" value="1" class="rp-btn" x-bind:disabled="busy || text.trim() === ''"
+                    title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary.">@include('partials.find-icon') Find</button>@endif
                 <button type="submit" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''">Ask</button>
             </div>
         </div>

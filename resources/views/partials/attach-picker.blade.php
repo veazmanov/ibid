@@ -6,7 +6,7 @@
             <strong>Attach a reading</strong>
             <button type="button" class="bas-link" @click="open = false">Close</button>
         </div>
-        <p class="bas-meta mb-3">Ibid reads it alongside this one, for comparing. Up to five per chat; once a chat has started they can't be removed, and every question then costs more tokens.</p>
+        <p class="bas-meta mb-3">{{ $pickerIntro ?? "Ibid reads it alongside this one, for comparing. Up to five per chat; once a chat has started they can't be removed, and every question then costs more tokens." }}</p>
         <input type="search" class="rp-input w-full" x-ref="search" x-model="q" placeholder="Type an author, title or collection…" aria-label="Search readings"
             @keydown.enter.prevent="results[0] && pick(results[0])">
         <ul class="bas-attach-list">

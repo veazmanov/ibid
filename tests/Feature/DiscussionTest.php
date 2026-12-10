@@ -49,14 +49,14 @@ test('old discussion links redirect to chats', function () {
 });
 
 test('the home page lists the courses; a course page lists its readings by week, each card opening its reading', function () {
-    $this->actingAs($this->user)->get('/')
+    $this->actingAs($this->user)->get('/library')
         ->assertOk()
-        ->assertSee('Courses')->assertSee('POS II')
+        ->assertSee('Browse literature')->assertSee('POS II')
         ->assertSee(route('courses.show', 'pos-2'));
 
     $this->get(route('courses.show', 'pos-2'))
         ->assertOk()
-        ->assertSee('Courses')->assertSee('Philosophy of Science II')
+        ->assertSee('Library')->assertSee('Philosophy of Science II')
         ->assertSee('Week 1: Explanation')
         ->assertSee('Two basic types of scientific explanation')
         ->assertDontSee('Start chat')->assertSee('bas-card-link', false)->assertSee(route('readings.show', 'hempel-1962'))
@@ -248,7 +248,6 @@ test('a reading lists its threads; the old chat list redirects home', function (
         ->assertSee('Your threads on this reading')->assertSee('Quiz (conceptual)')->assertSee('What does Woody mean by functional explanation?');
     $this->get(route('readings.show', 'hempel-1962'))->assertDontSee('Your threads on this reading');
     $this->get('/chats')->assertRedirect('/');
-    $this->get('/')->assertDontSee('>Chats<', false);
 });
 
 test('discussions run on the user\'s own API key', function () {
@@ -474,7 +473,7 @@ test('the sidebar lists the reading\'s threads, and an ended chat with no answer
     $this->post(route('discussions.finish', $discussion));
 
     foreach (['/', route('about'), route('settings')] as $url) {
-        $this->get($url)->assertSee('bas-sidebar', false)->assertSee('Collections')->assertSee('POS II');
+        $this->get($url)->assertSee('bas-sidebar', false)->assertSee('New chat')->assertSee('Library')->assertSee('POS II');
     }
     foreach ([route('readings.show', 'hempel-1962'), route('discussions.show', $discussion)] as $url) {
         $this->get($url)->assertSee('Threads')->assertSee('bas-new-thread', false)->assertSee('on Hempel (1962/1998)')->assertSee('Quiz (conceptual)');
@@ -639,7 +638,7 @@ test('a restricted course is greyed out for other readers and opens only for adm
     app(\App\Readings\CourseAccess::class)->save([], ['hok-2' => ['invited@example.com']]);
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
 
-    $this->actingAs($reader)->get('/')->assertSee('Unavailable');
+    $this->actingAs($reader)->get('/library')->assertSee('Unavailable');
     $this->get(route('courses.show', 'hok-2'))->assertOk()
         ->assertSee('Unavailable')
         ->assertDontSee(route('readings.show', 'raj-2007'));
@@ -661,8 +660,8 @@ test('admins see recent logins on the home page; other readers do not', function
     $this->get(\Illuminate\Support\Facades\URL::temporarySignedRoute('login.verify', now()->addHour(), ['user' => $reader]));
     expect($reader->logins()->count())->toBe(1);
 
-    $this->get('/')->assertDontSee('Recent logins');
-    $this->actingAs($this->user)->get('/')->assertSee('Recent logins')->assertSee('reader@example.com')->assertSee('left');
+    $this->get('/library')->assertDontSee('Recent logins');
+    $this->actingAs($this->user)->get('/library')->assertSee('Recent logins')->assertSee('reader@example.com')->assertSee('left');
 });
 
 test('the reader picks the model when starting a chat; Sonnet is the default and the chat keeps its model', function () {
@@ -697,7 +696,7 @@ test('a course page searches the references, not the texts', function () {
         ->assertSee('The pragmatics of explanation')->assertDontSee('Two basic types');
     // Words from the text alone don't match.
     $this->get(route('courses.show', ['course' => 'pos-2', 'q' => 'placeholder']))->assertSee('No reference in this course matches');
-    $this->get('/search')->assertRedirect('/');
+    $this->get('/search')->assertRedirect('/library');
 });
 
 test('the landing page shows one of the demo conversations, picked at random', function () {
@@ -799,15 +798,15 @@ test('a hidden collection is invisible to readers without access', function () {
     app(\App\Readings\CourseAccess::class)->save(['hok-2' => 'hidden'], ['hok-2' => ['invited@example.com']]);
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
 
-    $this->actingAs($reader)->get('/')->assertOk()->assertDontSee('HOK II')->assertSee('POS II');
+    $this->actingAs($reader)->get('/library')->assertOk()->assertDontSee('HOK II')->assertSee('POS II');
     $this->get(route('courses.show', 'hok-2'))->assertNotFound();
     $this->get(route('readings.show', 'raj-2007'))->assertNotFound();
     $this->post(route('discussions.store', 'raj-2007'), ['part' => 'terms'])->assertNotFound();
 
     $invited = User::factory()->create(['email' => 'invited@example.com', 'approved_at' => now()]);
-    $this->actingAs($invited)->get('/')->assertSee('HOK II');
+    $this->actingAs($invited)->get('/library')->assertSee('HOK II');
     $this->get(route('readings.show', 'raj-2007'))->assertOk();
-    $this->actingAs($this->user)->get('/')->assertSee('HOK II');
+    $this->actingAs($this->user)->get('/library')->assertSee('HOK II');
 });
 
 test('the admin sets who can use each collection on the access page', function () {
@@ -830,7 +829,7 @@ test('the admin sets who can use each collection on the access page', function (
     $this->get(route('access.edit'))->assertSee('later@example.com')->assertSee('not signed up yet')
         ->assertSee('value="hidden" selected', false);
 
-    $this->actingAs($reader)->get('/')->assertSee('POS II')->assertDontSee('HOK II');
+    $this->actingAs($reader)->get('/library')->assertSee('POS II')->assertDontSee('HOK II');
     $this->get(route('readings.show', 'hempel-1962'))->assertOk();
 
     // Unticking removes access.
@@ -1017,4 +1016,41 @@ test('when the text does not settle a question, Ibid adds general knowledge, set
     $this->postJson(route('discussions.answer', $discussion), ['answer' => 'What is an explanandum?']);
     $this->postJson(route('discussions.next', $discussion))->assertOk();
     expect($discussion->turns()->where('role', Turn::BAS)->get()->last()->beyond)->toBeNull();
+});
+
+test('chat first: a chat can start with no reading, then take one, and the home page offers both ways in', function () {
+    $this->actingAs($this->user);
+    $this->get('/')->assertOk()->assertSee('Start a chat')->assertSee('Browse literature')->assertSee('Attach a reading');
+
+    // No reading: general knowledge, labelled as such; no Find, no quiz.
+    $this->tutor->replies = [['answer' => 'Source criticism weighs the reliability of sources.']];
+    $this->post(route('discussions.start'), ['question' => 'What is source criticism?'])->assertRedirect();
+    $discussion = Discussion::sole();
+    expect($discussion->reading_slug)->toBeNull();
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    $request = $this->tutor->requests[0];
+    expect($request['system'])->toHaveCount(1)->and($request['schema']['required'])->toBe(['answer']);
+    $this->get(route('discussions.show', $discussion))->assertOk()
+        ->assertSee('No reading attached')->assertSee('General knowledge · unchecked')->assertSee('reliability of sources')
+        ->assertDontSee('name="find"', false)->assertDontSee('Quiz yourself on');
+    $this->getJson(route('discussions.tokens', $discussion))->assertOk();
+    $this->getJson(route('discussions.start-tokens'))->assertOk();
+
+    // The first reading attached becomes the chat's reading; then quizzes and Find appear.
+    $this->postJson(route('discussions.attach', $discussion), ['attach' => 'hempel-1962'])->assertOk();
+    expect($discussion->fresh()->reading_slug)->toBe('hempel-1962')->and($discussion->fresh()->attached_slugs)->toBeNull();
+    $this->get(route('discussions.show', $discussion))->assertSee('Quiz yourself on Hempel')->assertSee('name="find"', false);
+    $this->tutor->replies = [['answer' => 'It is what is explained (p. 686).', 'beyond' => '', 'citations' => []]];
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'What is an explanandum?']);
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    expect($this->tutor->requests[1]['system'])->toHaveCount(2);
+
+    // Starting with readings picked: the first is the chat's reading, the rest are attached.
+    $this->post(route('discussions.start'), ['question' => 'Compare them.', 'attach' => ['woody-2015', 'hempel-1962']]);
+    $both = Discussion::latest('id')->first();
+    expect($both->reading_slug)->toBe('woody-2015')->and($both->attached_slugs)->toBe(['hempel-1962']);
+    $this->post(route('discussions.start'), ['part' => 'terms', 'attach' => ['woody-2015']]);
+    expect(Discussion::latest('id')->first())->part->toBe('terms')->reading_slug->toBe('woody-2015');
+    // A quiz needs a reading.
+    $this->post(route('discussions.start'), ['part' => 'terms'])->assertSessionHasErrors('attach');
 });

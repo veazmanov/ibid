@@ -23,7 +23,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/signups', [SignupController::class, 'index'])->name('signups.index');
     Route::get('/access', [AccessController::class, 'edit'])->name('access.edit');
     Route::put('/access', [AccessController::class, 'update'])->name('access.update');
-    Route::get('/', [ReadingController::class, 'index'])->name('home');
+    // Chat first: the home page is a new chat; the collections are under Browse literature.
+    Route::get('/', [DiscussionController::class, 'create'])->name('home');
+    Route::post('/chats/new', [DiscussionController::class, 'start'])->name('discussions.start');
+    Route::get('/chats/new/tokens', [TokenController::class, 'start'])->name('discussions.start-tokens');
+    Route::get('/library', [ReadingController::class, 'index'])->name('library');
 
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
     Route::put('/citation-style', [SettingsController::class, 'citationStyle'])->name('settings.citation-style');
@@ -32,9 +36,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/export.{format}', [AccountController::class, 'export'])->whereIn('format', ['json', 'md'])->name('account.export');
     Route::delete('/settings/account', [AccountController::class, 'destroy'])->name('account.destroy');
 
-    Route::redirect('/search', '/');
+    Route::redirect('/search', '/library');
 
-    Route::redirect('/courses', '/');
+    Route::redirect('/courses', '/library');
     Route::get('/courses/{course}', [ReadingController::class, 'course'])->name('courses.show');
     Route::get('/readings/{slug}', [ReadingController::class, 'show'])->name('readings.show');
     // The whole transcription: admin only (the texts are copyrighted).

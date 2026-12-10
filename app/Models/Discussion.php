@@ -78,7 +78,7 @@ class Discussion extends Model
 
     public function reading(): ?Reading
     {
-        return app(ReadingLibrary::class)->find($this->reading_slug);
+        return $this->reading_slug === null ? null : app(ReadingLibrary::class)->find($this->reading_slug);
     }
 
     /** Most readings a thread can have attached besides its own. */

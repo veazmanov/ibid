@@ -1,6 +1,6 @@
 <x-app-layout :title="$reading->author.' ('.$reading->year.')'">
     @include('partials.breadcrumb', ['crumbs' => [
-        route('home') => 'Courses',
+        route('library') => 'Library',
         route('courses.show', $courseSlug) => $course['title'] ?? $courseSlug,
         '' => $reading->author.' ('.$reading->year.')',
     ]])

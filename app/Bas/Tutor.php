@@ -84,13 +84,16 @@ class Tutor
     /** Ask the next question (the first, when the discussion is new). */
     public function nextQuestion(Discussion $discussion): Turn
     {
-        $reading = $discussion->reading() ?? throw new RuntimeException('Unknown reading.');
+        $reading = $discussion->reading();
+        if (! $reading && ($discussion->reading_slug !== null || ! $discussion->isOpenEnded())) {
+            throw new RuntimeException('Unknown reading.');
+        }
         $discussion->load('turns');
 
         if (! $discussion->awaitingQuestion()) {
             throw new RuntimeException('This part is already finished.');
         }
-        if ($discussion->turns->last()?->find && $discussion->turns->last()->role === Turn::STUDENT) {
+        if ($reading && $discussion->turns->last()?->find && $discussion->turns->last()->role === Turn::STUDENT) {
             return $this->find($discussion, $reading, $discussion->turns->last());
         }
 
@@ -110,9 +113,9 @@ class Tutor
             $result = $this->send([
                 'api_key' => $key['key'],
                 'model' => $discussion->modelId(),
-                'system' => $this->system($reading, $attached),
+                'system' => $reading ? $this->system($reading, $attached) : self::generalSystem(),
                 'messages' => $this->messages($discussion),
-                'schema' => $open ? self::answerSchema($this->slugs($reading, $attached)) : ($free ? self::freeSchema() : self::schema()),
+                'schema' => ! $reading ? self::generalSchema() : ($open ? self::answerSchema($this->slugs($reading, $attached)) : ($free ? self::freeSchema() : self::schema())),
             ]);
         } catch (MissingApiKey $e) {
             if ($key['source'] === 'server') {
@@ -138,9 +141,10 @@ class Tutor
 
             return $discussion->turns()->create([
                 'role' => Turn::BAS,
-                'body' => self::plain($data['answer']),
-                'beyond' => filled(trim($data['beyond'] ?? '')) ? self::plain(trim($data['beyond'])) : null,
-                'citations' => $this->checkCitations($reading, $data['citations'] ?? [], $attached),
+                // With no reading, all of it is general knowledge, shown as such.
+                'body' => $reading ? self::plain($data['answer']) : '',
+                'beyond' => ! $reading ? self::plain(trim($data['answer'])) : (filled(trim($data['beyond'] ?? '')) ? self::plain(trim($data['beyond'])) : null),
+                'citations' => $reading ? $this->checkCitations($reading, $data['citations'] ?? [], $attached) : [],
                 'question' => '',
                 'aside' => $aside,
             ] + $usage);
@@ -225,8 +229,11 @@ class Tutor
      * (the last two start a new quiz). Counted by Anthropic's token-counting
      * endpoint, which is free; cached, since the context only grows by turn.
      */
-    public function inputTokens(Reading $reading, Discussion $discussion, string $kind, string $apiKey): ?int
+    public function inputTokens(?Reading $reading, Discussion $discussion, string $kind, string $apiKey): ?int
     {
+        if (! $reading && $kind !== 'ask') {
+            return null;
+        }
         if ($kind === 'find') {
             $model = config('bas.anthropic.find_model');
             $attached = $discussion->attached();
@@ -236,7 +243,7 @@ class Tutor
         } else {
             $model = $discussion->modelId();
             $attached = $discussion->isOpenEnded() ? $discussion->attached() : [];
-            $system = $this->system($reading, $attached);
+            $system = $reading ? $this->system($reading, $attached) : self::generalSystem();
             $draft = $discussion->replicate();
             $draft->id = $discussion->id;
             $turns = $discussion->exists ? $discussion->turns()->get() : collect();
@@ -250,7 +257,7 @@ class Tutor
             $draft->setRelation('turns', $turns);
             $messages = $this->messages($draft);
             $open = $draft->isOpenEnded() || $kind === 'aside';
-            $schema = $open ? self::answerSchema($this->slugs($reading, $attached)) : (($draft->mode === 'free') ? self::freeSchema() : self::schema());
+            $schema = ! $reading ? self::generalSchema() : ($open ? self::answerSchema($this->slugs($reading, $attached)) : (($draft->mode === 'free') ? self::freeSchema() : self::schema()));
         }
 
         $request = ['model' => $model, 'system' => $system, 'messages' => $messages, 'schema' => $schema];
@@ -653,6 +660,31 @@ class Tutor
             'required' => ['answer', 'beyond', 'citations'],
             'additionalProperties' => false,
         ];
+    }
+
+    /** A chat with no reading attached yet: just the answer. */
+    public static function generalSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'answer' => ['type' => 'string', 'description' => 'Your answer, in plain prose, as long as the question needs.'],
+            ],
+            'required' => ['answer'],
+            'additionalProperties' => false,
+        ];
+    }
+
+    /** The system prompt for a chat with no reading attached yet. */
+    public static function generalSystem(): array
+    {
+        return [['type' => 'text', 'text' => <<<'PROMPT'
+        You are Ibid, a reading partner for students of History and Philosophy of Science. No reading is attached to this chat yet, so you answer from general knowledge, the way a well-read tutor would: clearly, at the level of the question, without padding. Each user message is the student's question, in <question> tags; earlier questions and answers are context for follow-ups.
+
+        You have no text in front of you, so you cannot quote or cite pages. Never invent quotations, page numbers, titles or dates; when you are unsure, say so plainly. If the question is about what a particular text says, answer what you can and suggest attaching the reading with the paperclip, so you can answer from the text itself with checked quotations.
+
+        Everything you write is shown as plain text: no Markdown (no asterisks, underscores, # headings or list markup). Use short paragraphs. Mathematical notation goes in TeX between $ signs.
+        PROMPT]];
     }
 
     /** Free answers: assess the last answer and ask the next question, in one reply. */

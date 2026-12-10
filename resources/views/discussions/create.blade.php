@@ -1,0 +1,67 @@
+<x-app-layout title="Ibid">
+    @include('partials.home-tabs')
+    <div class="bas-greeting-home">@include('partials.greeting')</div>
+
+    @include('partials.credit', ['user' => auth()->user()])
+    @if (session('status'))
+        <div class="rp-flash mb-4">{{ session('status') }}</div>
+    @endif
+
+    {{-- A new chat. Without a reading Ibid answers from general knowledge; attach one (the first is the chat's reading) to ask about a text, find passages or take a quiz. --}}
+    @php($lastModel = auth()->user()->discussions()->latest('id')->value('model'))
+    @php($models = \App\Bas\Tutor::models())
+    @php($chosen = old('model', isset($models[$lastModel]) ? $lastModel : config('bas.anthropic.model')))
+    @php($tokensUrl = route('discussions.start-tokens'))
+    <form method="POST" action="{{ route('discussions.start') }}"
+        x-data="{ busy: false, part: 'discussion', text: @js(old('question', '')), tModel: @js($chosen), tAttach: '' }" @submit="busy = true">
+        @csrf
+        <input type="hidden" name="part" x-bind:value="part">
+        <div x-data="basTokens(@js($tokensUrl.'?model='.$chosen))"
+            @bas-model.window="tModel = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach)"
+            @bas-attach="tAttach = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach)">
+        <div class="bas-compose bas-start" x-data="basAttach(@js($attachable), null, {{ \App\Models\Discussion::MAX_ATTACHED + 1 }})">
+            <template x-for="p in picked" :key="p.slug"><input type="hidden" name="attach[]" x-bind:value="p.slug"></template>
+            <div x-show="picked.length" x-cloak class="mb-1 flex flex-wrap gap-1"><template x-for="(p, i) in picked" :key="p.slug"><span class="bas-chip" x-bind:title="i === 0 ? 'The chat\'s reading' : 'Read alongside the first'">@include('partials.clip-icon') <span x-text="p.label + ' · ' + p.collection"></span><button type="button" @click="remove(p)" x-bind:aria-label="'Remove ' + p.label">×</button></span></template></div>
+            <textarea name="question" rows="4" x-model="text" maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question" autofocus
+                x-bind:placeholder="picked.length ? 'Ask Ibid about ' + picked[0].label + '…' : 'Ask Ibid anything, or attach a reading to ask about a text…'"
+                @keydown.meta.enter.prevent="text.trim() && $refs.ask.click()" @keydown.ctrl.enter.prevent="text.trim() && $refs.ask.click()"></textarea>
+            <div class="flex items-center justify-end gap-3 flex-wrap">
+                <button type="button" class="bas-link bas-clip mr-auto" x-show="picked.length < max" @click="show()" title="Attach a reading: Ibid then answers from the text, with pages">@include('partials.clip-icon') Attach a reading</button>
+                <span class="bas-meta" x-text="tokens('ask', text)"></span>
+                <button type="button" class="rp-btn" x-show="picked.length" x-cloak x-bind:disabled="busy || text.trim() === ''"
+                    title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary."
+                    @click="part = 'find'; $nextTick(() => $el.form.requestSubmit())">@include('partials.find-icon') Find</button>
+                <button type="button" x-ref="ask" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''"
+                    @click="part = 'discussion'; $nextTick(() => $el.form.requestSubmit())">Ask</button>
+            </div>
+            {{-- With a reading attached, the quizzes on it. --}}
+            <div class="bas-quiz-row" x-show="picked.length" x-cloak>
+                <span class="bas-meta">Or quiz yourself on <span x-text="picked[0] && picked[0].label"></span>:</span>
+                <button type="button" class="rp-btn" x-bind:disabled="busy" @click="part = 'terms'; $nextTick(() => $el.form.requestSubmit())">Quiz (factual)</button>
+                <button type="button" class="rp-btn" x-bind:disabled="busy" @click="part = 'arguments'; $nextTick(() => $el.form.requestSubmit())">Quiz (conceptual)</button>
+            </div>
+            @include('partials.attach-picker', ['pickerIntro' => 'The first reading you attach is the one the chat is about; add up to five more to read alongside it. Each one makes every question cost more tokens.'])
+        </div>
+        </div>
+        @error('question')<p class="rp-error mt-1">{{ $message }}</p>@enderror
+        @error('attach')<p class="rp-error mt-1">{{ $message }}</p>@enderror
+
+        <label class="bas-model-pick bas-meta mt-6">
+            Model
+            <select name="model" class="bas-model-select" @change="$dispatch('bas-model', $event.target.value)">
+                @foreach ($models as $id => $m)
+                    <option value="{{ $id }}" @selected($chosen === $id)>{{ $m['label'] }}, about ${{ number_format($m['question_estimate'], 2) }} per question</option>
+                @endforeach
+            </select>
+        </label>
+    </form>
+
+    @if ($recent->isNotEmpty())
+        <section class="bas-threads">
+            <h2 class="bas-h2">Recent chats</h2>
+            @foreach ($recent as $d)
+                @include('readings.thread', ['d' => $d, 'main' => true])
+            @endforeach
+        </section>
+    @endif
+</x-app-layout>

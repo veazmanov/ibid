@@ -43,13 +43,29 @@ class TokenController extends Controller
         ]);
     }
 
+    /** A new chat from the home page: with the readings picked so far (the first is the main one), or none. */
+    public function start(Request $request, ReadingLibrary $library, Tutor $tutor): JsonResponse
+    {
+        $attach = array_values(array_unique(array_filter(explode(',', (string) $request->query('attach', '')))));
+        if ($attach) {
+            $request->query->set('attach', implode(',', array_slice($attach, 1)));
+
+            return $this->reading($request, $attach[0], $library, $tutor);
+        }
+        $model = in_array($request->query('model'), array_keys(Tutor::models()), true) ? $request->query('model') : config('bas.anthropic.model');
+        $new = new Discussion(['part' => 'discussion', 'level' => 'easy', 'mode' => 'free', 'model' => $model]);
+
+        return response()->json(['ask' => $tutor->inputTokens(null, $new, 'ask', $this->key($request))]);
+    }
+
     /** The next send in an existing chat. */
     public function chat(Request $request, Discussion $discussion, Tutor $tutor): JsonResponse
     {
         abort_unless($discussion->user_id === $request->user()->id, 404);
-        $reading = $discussion->reading() ?? abort(404);
+        $reading = $discussion->reading();
+        abort_if($reading === null && $discussion->reading_slug !== null, 404);
         $key = $this->key($request);
-        $kinds = $discussion->canAsk() ? ['ask', 'find'] : [];
+        $kinds = $discussion->canAsk() ? ($reading ? ['ask', 'find'] : ['ask']) : [];
         if (! $discussion->isOpenEnded() && $discussion->openQuestion() && ! $discussion->isFinished() && ! $discussion->awaitingQuestion()) {
             $kinds = $discussion->mode === 'free' ? ['answer', 'dont_know'] : [];
             if ($discussion->canAskAside()) {

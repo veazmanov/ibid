@@ -57,12 +57,12 @@ Alpine.data('basTokens', (url) => ({
 
 // The paperclip: pick other readings (up to five) to read alongside this one.
 // On the reading page it fills form fields; in a chat it attaches at once (postUrl).
-Alpine.data('basAttach', (items, postUrl = null) => ({
+Alpine.data('basAttach', (items, postUrl = null, max = 5) => ({
     items,
     open: false,
     q: '',
     picked: [],
-    max: 5,
+    max,
     error: '',
     get results() {
         const terms = this.q.toLowerCase().split(/\s+/).filter(Boolean);

@@ -1,7 +1,7 @@
 {{-- The whole transcription, page by page. Admin only (the route refuses everyone else). --}}
 <x-app-layout :title="$reading->author.' ('.$reading->year.'), transcription'">
     @include('partials.breadcrumb', ['crumbs' => [
-        route('home') => 'Courses',
+        route('library') => 'Library',
         route('readings.show', $reading->slug) => $reading->author.' ('.$reading->year.')',
         '' => 'Transcription',
     ]])
