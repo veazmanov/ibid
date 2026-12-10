@@ -576,7 +576,14 @@
 .bas-hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; position: relative; padding-bottom: 56px; }
 .bas-hero .bas-example-hint { position: absolute; bottom: 16px; left: 0; right: 0; margin: 0; }
 .bas-sample { pointer-events: none; margin-top: 16vh; padding-bottom: 20vh; }
-.bas-example-hint { text-align: center; margin-top: 48px; font-size: 13px; color: var(--ink-soft); }
+.bas-example-hint { text-align: center; margin-top: 48px; font-size: 15px; }
+.bas-example-hint a { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: var(--ink); text-decoration: none; opacity: .8; }
+.bas-example-hint a:hover { opacity: 1; }
+/* A gentle nudge: the example waits below the fold. */
+.bas-hint-arrow { font-size: 22px; line-height: 1; animation: bas-nudge 1.8s ease-in-out infinite; }
+@keyframes bas-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .bas-hint-arrow { animation: none; } }
+html { scroll-behavior: smooth; }
 /* Messages of the sample exchange come in one by one as they scroll into view. */
 .bas-reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
 /* Ibid's reply comes in a beat after the question when both appear at once. */

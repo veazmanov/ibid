@@ -42,12 +42,12 @@
             <a href="{{ route('about') }}">How Ibid works</a>
         </p>
     </div>
-    <p class="bas-example-hint">An example exchange <span aria-hidden="true">↓</span></p>
+    <p class="bas-example-hint"><a href="#example">See Ibid at work <span class="bas-hint-arrow" aria-hidden="true">↓</span></a></p>
     </div>
     {{-- A demo conversation, picked at random from resources/demos on each visit. Below the fold. --}}
     @php($demo = app(\App\Readings\ReadingLibrary::class)->demos()->shuffle()->first())
     @if ($demo)
-        <div class="bas-example">
+        <div class="bas-example" id="example">
             @include('partials.demo', ['demo' => $demo])
         </div>
     @endif
