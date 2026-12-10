@@ -709,7 +709,7 @@ test('the landing page shows one of the demo conversations, picked at random', f
 
         return $demos->keys()->first(fn ($name) => str_contains($html, e($demos[$name]['messages'][0]['text'])));
     });
-    expect($seen->filter()->count())->toBe(30)->and($seen->unique()->count())->toBe(min(2, $demos->count()));
+    expect($seen->filter()->count())->toBe(30)->and($seen->unique()->count() > 1)->toBe($demos->count() > 1);
 });
 
 test('free answers: a question typed into the answer box is answered as an aside, and the open question stays open', function () {

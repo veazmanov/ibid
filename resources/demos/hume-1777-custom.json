@@ -1,0 +1,28 @@
+{
+  "reading": "hume-1777-enquiry",
+  "author": "Hume",
+  "mode": "Ask a question",
+  "about": "From Victor's own chat (2026-12-09), trimmed to two passages.",
+  "messages": [
+    {
+      "from": "student",
+      "text": "Can you give me the passages where he talks about the instinctive connection in our mind between causes and effects, i.e. in constant conjunction?"
+    },
+    {
+      "from": "ibid",
+      "text": "Hume doesn't call it an instinct until late in the section. In § 36 he names the principle Custom or Habit: after constant conjunction we are determined to infer, though no reasoning is involved. In § 38 he calls the resulting belief a species of \"natural instincts\" that reasoning can neither produce nor prevent.",
+      "citations": [
+        {
+          "quote": "This principle is Custom or Habit. For wherever the repetition of any particular act or operation produces a propensity to renew the same act or operation, without being impelled by any reasoning or process of the understanding, we always say, that this propensity is the effect of Custom.",
+          "highlight": "This principle is Custom or Habit.",
+          "page": "§ 36"
+        },
+        {
+          "quote": "All these operations are a species of natural instincts, which no reasoning or process of the thought and understanding is able either to produce or to prevent.",
+          "highlight": "a species of natural instincts",
+          "page": "§ 38"
+        }
+      ]
+    }
+  ]
+}
