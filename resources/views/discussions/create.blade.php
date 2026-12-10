@@ -1,4 +1,5 @@
 <x-app-layout title="Ibid">
+    @include('partials.home-tabs')
     <div class="bas-greeting-home">@include('partials.greeting')</div>
 
     @include('partials.credit', ['user' => auth()->user()])

@@ -1,4 +1,5 @@
 <x-app-layout title="Browse literature">
+    @include('partials.home-tabs')
     <div class="flex items-start justify-between gap-4 flex-wrap">
         <h1 class="bas-h1">Browse literature</h1>
         <a href="{{ route('texts.index') }}" class="rp-btn">Your texts{{ ($n = auth()->user()->texts()->count()) ? " ({$n})" : '' }}</a>
