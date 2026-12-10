@@ -5,7 +5,7 @@
     <div class="flex justify-center mb-4">
         <span class="bas-brand"><span class="bas-brand-name" style="font-size: 30px;">Ibid.</span></span>
     </div>
-    <h1 class="bas-tagline"><em>Your close reading partner</em></h1>
+    <h1 class="bas-tagline"><em>Your scrupulous reading partner</em></h1>
     @include('partials.greeting')
 
     <div class="bas-login">
