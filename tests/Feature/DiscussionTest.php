@@ -1054,3 +1054,19 @@ test('chat first: a chat can start with no reading, then take one, and the home 
     // A quiz needs a reading.
     $this->post(route('discussions.start'), ['part' => 'terms'])->assertSessionHasErrors('attach');
 });
+
+test('public-domain texts come from Plain Old Text, open to everyone signed in, cited by paragraph', function () {
+    $reader = User::factory()->create(['approved_at' => now(), 'anthropic_api_key' => 'sk-ant-test']);
+    $this->actingAs($reader)->get('/library')->assertSee('Public domain');
+    $this->get(route('courses.show', 'public-domain'))->assertOk()->assertSee('An Enquiry Concerning Human Understanding')->assertSee('Sceptical Doubts');
+
+    $reading = app(\App\Readings\ReadingLibrary::class)->find('hume-1777-enquiry-04-section-iv');
+    expect(array_keys($reading->pages()))->toBe(['§ 20', '§ 21'])
+        ->and($reading->pages()['§ 20'])->toStartWith("Part I.\n\n20. All the objects")->toContain('Relations of Ideas, and')
+        ->and($reading->pages()['§ 21'])->toContain('truth[1]')->toContain('[1] A note on truth.')->toContain('A second paragraph')
+        ->and($reading->note)->toContain('Selby-Bigge')->toContain('sources.vjbe.net/stable/s1sqg')
+        ->and($reading->apa)->toBe('Hume, D. (1777). Section IV. Sceptical Doubts concerning the Operations of the Understanding. In *An Enquiry Concerning Human Understanding*. https://sources.vjbe.net/stable/s1sqg')
+        ->and($reading->reference->chicago())->toStartWith('Hume, David. “Section IV.');
+    $this->get(route('readings.show', 'hume-1777-enquiry-04-section-iv'))->assertOk()->assertSee('§ 20–21');
+    expect(collect(app(\App\Readings\ReadingLibrary::class)->attachable($reader))->pluck('slug'))->toContain('hume-1777-enquiry-04-section-iv');
+});

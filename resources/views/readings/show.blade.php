@@ -4,7 +4,7 @@
         route('courses.show', $courseSlug) => $course['title'] ?? $courseSlug,
         '' => $reading->author.' ('.$reading->year.')',
     ]])
-    @unless ($course['flat'] ?? false)<p class="bas-meta mb-2">Week {{ $reading->week }}: {{ $reading->weekTitle }}</p>@endunless
+    @unless ($course['flat'] ?? false)<p class="bas-meta mb-2">{{ ($course['catalogue'] ?? false) ? '' : "Week {$reading->week}: " }}{{ $reading->weekTitle }}</p>@endunless
     <h1 class="bas-h1">{{ $reading->author }} ({{ $reading->year }}), <em>{{ $reading->title }}</em></h1>
     @php($style = \App\Readings\Cite::style($courseSlug))
     <div class="bas-ref {{ $reading->note ? 'mb-2' : 'mb-6' }}">{!! $reading->referenceHtml($style) !!} <span class="bas-meta">{{ \App\Readings\Cite::page($reading->pageRange(), $style) }}</span>

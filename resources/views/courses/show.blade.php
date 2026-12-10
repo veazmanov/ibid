@@ -9,7 +9,7 @@
     @unless ($open)
         <div class="rp-flash mb-6">Unavailable. You can see this course's readings, but not start a chat.</div>
     @endunless
-    <p class="bas-lede">Pick a reading to find a passage, ask a question, or take a quiz on its key terms or main arguments. Every answer points you to the page.</p>
+    <p class="bas-lede">{{ $course['intro'] ? $course['intro'].' ' : '' }}Pick a reading to find a passage, ask a question, or take a quiz on its key terms or main arguments. Every answer points you to the page.</p>
 
     {{-- Search the references (author, year, title, journal), not the texts. Filters as you type; without JavaScript the form reloads the page. --}}
     <div x-data="basRefSearch(@js($query))">
@@ -25,7 +25,7 @@
 
     @foreach ($course['weeks'] as $week => $readings)
         <section class="mb-8" x-show="has($el)">
-            @unless ($course['flat'])<h3 class="bas-h2">Week {{ $week }}: {{ $readings->first()->weekTitle }}</h3>@endunless
+            @unless ($course['flat'])<h3 class="bas-h2">{{ $course['catalogue'] ? '' : "Week {$week}: " }}{{ $readings->first()->weekTitle }}</h3>@endunless
             <ul class="space-y-3">
                 @foreach ($readings as $reading)
                     @php($clickable = $open && $reading->isAvailable())

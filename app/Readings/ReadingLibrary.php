@@ -17,7 +17,13 @@ class ReadingLibrary
     /** @return Collection<string, Reading> keyed by slug, in syllabus order */
     public function all(): Collection
     {
-        return $this->readings ??= collect($this->data()['readings'])
+        // Public-domain texts from Plain Old Text, for collections that list them ("catalogue").
+        $withCatalogue = array_filter($this->data()['courses'] ?? [], fn ($c) => ! empty($c['catalogue']));
+        $catalogue = $withCatalogue ? Catalogue::make()->readings($withCatalogue) : [];
+        $own = array_column($this->data()['readings'], 'slug');
+        $catalogue = array_filter($catalogue, fn ($r) => ! in_array($r['slug'], $own, true));
+
+        return $this->readings ??= collect([...$this->data()['readings'], ...$catalogue])
             ->mapWithKeys(fn (array $r) => [$r['slug'] => new Reading(
                 slug: $r['slug'],
                 course: $r['course'],
@@ -28,7 +34,7 @@ class ReadingLibrary
                 year: (string) $r['year'],
                 apa: isset($r['ref']) ? (new Reference($r['ref']))->apa() : $r['apa'],
                 note: $r['note'] ?? null,
-                path: ($r['file'] ?? null) ? $this->textsPath.'/'.$r['file'] : null,
+                path: $r['path'] ?? (($r['file'] ?? null) ? $this->textsPath.'/'.$r['file'] : null),
                 hidden: (bool) ($r['hidden'] ?? false),
                 // "also": further collections it is listed in, each with its own week.
                 reference: isset($r['ref']) ? new Reference($r['ref']) : null,
@@ -60,6 +66,9 @@ class ReadingLibrary
                 'hidden' => (bool) ($c['hidden'] ?? false),
                 // "flat": one list, no week headings (an essay's sources).
                 'flat' => (bool) ($c['flat'] ?? false),
+                // Public-domain texts from Plain Old Text: grouped by work, not week.
+                'catalogue' => ! empty($c['catalogue']),
+                'intro' => $c['intro'] ?? null,
                 'weeks' => $this->byWeek($c['slug']),
             ]])
             ->filter(fn (array $c) => $c['weeks']->isNotEmpty());

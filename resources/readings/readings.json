@@ -21,6 +21,16 @@
       "hidden": true,
       "order": "year",
       "flat": true
+    },
+    {
+      "slug": "public-domain",
+      "title": "Public domain",
+      "name": "Public domain texts",
+      "catalogue": [
+        "hume-1777-enquiry",
+        "hume-1779-dialogues"
+      ],
+      "intro": "Free for anyone signed in: open-access texts from Plain Old Text (sources.vjbe.net), cited by paragraph where the edition numbers them."
     }
   ],
   "readings": [

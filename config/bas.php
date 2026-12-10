@@ -77,6 +77,11 @@ return [
     'readings_path' => resource_path('readings'),
     'texts_path' => env('BAS_TEXTS_PATH', resource_path('readings/texts')),
 
+    // Plain Old Text's built articles folder (index.json, collections.json,
+    // <slug>/main.md), shared on the server: public-domain texts for the
+    // collections in readings.json that have "catalogue". Unset: none.
+    'catalogue_path' => env('BAS_CATALOGUE_PATH'),
+
     // A rough data-centre footprint for each reply (App\Bas\Footprint), shown
     // under answers. Sources and method on the About page.
     'footprint' => [

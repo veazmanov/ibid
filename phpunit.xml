@@ -23,6 +23,7 @@
         <env name="APP_ENV" value="testing"/>
         <env name="BAS_ADMIN_EMAILS" value="admin@example.com"/>
         <env name="BAS_TEXTS_PATH" value="tests/Fixtures/texts"/>
+        <env name="BAS_CATALOGUE_PATH" value="tests/Fixtures/catalogue"/>
         <env name="BAS_MAX_USERS" value="50"/>
         <env name="BAS_FREE_CREDIT_USD" value="1.00"/>
         <env name="ANTHROPIC_API_KEY" value="sk-ant-server-test-key"/>
