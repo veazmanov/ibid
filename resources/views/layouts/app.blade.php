@@ -25,8 +25,8 @@
             <a href="{{ auth()->check() ? route('home') : route('login') }}" class="bas-brand mr-auto"><span class="bas-brand-name">Ibid.</span></a>
             <nav class="flex items-center gap-5 text-sm">
                 @auth
-                <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home', 'discussions.*') ? 'is-active' : '' }}">Chat</a>
-                <a href="{{ route('library') }}" class="bas-nav {{ request()->routeIs('library', 'courses.*', 'readings.*') ? 'is-active' : '' }}">Library</a>
+                <a href="{{ route('home') }}" class="bas-nav {{ request()->routeIs('home', 'discussions.*') ? 'is-active' : '' }}">Start a chat</a>
+                <a href="{{ route('library') }}" class="bas-nav {{ request()->routeIs('library', 'courses.*', 'readings.*') ? 'is-active' : '' }}">Browse literature</a>
                 @include('partials.usage-ring')
                 @if (auth()->user()->isAdmin())
                     @php($waiting = \App\Models\User::pending()->count())
