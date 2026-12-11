@@ -14,6 +14,7 @@
         <p class="bas-meta mb-6">{{ $reading->note }}</p>
     @endif
 
+    @if ($reading->isAvailable())@include('partials.transcription-warning')@endif
     @include('partials.credit', ['user' => auth()->user()])
 
     @if (session('status'))

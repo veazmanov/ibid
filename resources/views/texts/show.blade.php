@@ -4,6 +4,7 @@
     <div class="bas-ref mb-2">{!! preg_replace('/\*(.+?)\*/', '<em>$1</em>', e($text->referenceText())) !!} <span class="bas-meta">{{ $reading->pageRange() }}</span></div>
     <p class="bas-meta mb-6">Your own transcription · private to you · {{ count($pages) }} {{ str_starts_with(array_key_first($pages) ?? '', '§') ? 'numbered paragraphs' : 'pages' }} · {{ number_format($text->bytes / 1024) }} KB</p>
 
+    @include('partials.transcription-warning', ['own' => true])
     @if (session('status'))<div class="rp-flash mb-6">{{ session('status') }}</div>@endif
 
     <div class="flex flex-wrap gap-3 mb-8">

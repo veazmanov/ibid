@@ -7,6 +7,7 @@
     ]])
     <h1 class="bas-h1">{{ $reading->author }} ({{ $reading->year }}), <em>{{ $reading->title }}</em></h1>
     <p class="bas-meta mb-6">The transcription Ibid reads, as it is. Only you can see this page. To fix a typo, run <code>./dev-transcriptions</code>.</p>
+    @include('partials.transcription-warning')
     <nav class="bas-meta mb-6">@foreach (array_keys($pages) as $label)<a href="#{{ \Illuminate\Support\Str::slug($label) }}">{{ preg_replace('/^p\. /', '', $label) }}</a>{{ $loop->last ? '' : ' · ' }}@endforeach</nav>
     @foreach ($pages as $label => $text)
         <section id="{{ \Illuminate\Support\Str::slug($label) }}" class="bas-transcript-page">

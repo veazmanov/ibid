@@ -1169,7 +1169,7 @@ test('readers tag readings for themselves: tags group readings across collection
     $this->get(route('courses.show', 'pos-2'))->assertSee('data-tags=\'["Explanation","laws"]\'', false)->assertSee('aria-label="Show readings with one of your tags"', false);
     $this->get('/library')->assertSee('Your tags:')->assertSee(route('tags.show', 'laws'), false);
     $this->get(route('tags.show', 'Explanation'))->assertOk()->assertSee('Hempel')->assertSee('Woody');
-    $this->get(route('readings.show', 'hempel-1962'))->assertSee('basTags', false);
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('basTags', false)->assertSee('Transcriptions may contain errors.');
 
     // Someone else's tags are theirs alone; a reading you can't use can't be tagged.
     $other = User::factory()->create(['approved_at' => now()]);

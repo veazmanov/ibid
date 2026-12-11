@@ -1042,3 +1042,7 @@ html { scroll-behavior: smooth; }
 
 /* Copy and downloads under one of Ibid's answers. */
 .bas-answer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-top: 8px; font-size: 13px; }
+
+/* A short caution, e.g. that a transcription may contain errors. */
+.bas-warning { font-size: 13px; line-height: 1.5; color: var(--ink-soft); border-left: 3px solid #c9a227; padding: 4px 0 4px 10px; }
+.bas-warning strong { color: var(--ink); font-weight: 600; }
