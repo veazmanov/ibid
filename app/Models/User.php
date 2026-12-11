@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 class User extends Authenticatable
 {
-    private ?array $tagCache = null;
 
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -72,7 +71,7 @@ class User extends Authenticatable
             Turn::whereIn('discussion_id', $this->discussions()->select('id'))->delete();
             $this->discussions()->delete();
             $this->texts->each->delete();
-            $this->readingTags()->delete();
+            $this->readingLists()->get()->each->delete();
             DB::table('sessions')->where('user_id', $this->id)->delete();
             app(\App\Readings\CourseAccess::class)->forget($this->email);
             $this->delete();
@@ -193,26 +192,10 @@ class User extends Authenticatable
         return $this->hasMany(Discussion::class);
     }
 
-    public function readingTags(): \Illuminate\Database\Eloquent\Relations\HasMany
+    /** This reader's own reading lists: named sets of readings, private to them. */
+    public function readingLists(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return $this->hasMany(ReadingTag::class);
-    }
-
-    /** This reader's tags, by reading: [slug => [tag, …]], memoised per request. */
-    public function tagsByReading(): array
-    {
-        return $this->tagCache ??= $this->readingTags()->orderBy('tag')->get()
-            ->groupBy('reading_slug')->map(fn ($tags) => $tags->pluck('tag')->all())->all();
-    }
-
-    /** Replace this reader's tags on one reading. */
-    public function setTags(string $slug, array $tags): void
-    {
-        $this->readingTags()->where('reading_slug', $slug)->delete();
-        foreach ($tags as $tag) {
-            $this->readingTags()->create(['reading_slug' => $slug, 'tag' => $tag]);
-        }
-        $this->tagCache = null;
+        return $this->hasMany(ReadingList::class);
     }
 
     /** At most this many boxes keep a draft; the oldest goes first. */

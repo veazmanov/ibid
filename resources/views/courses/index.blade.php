@@ -11,12 +11,6 @@
     @endif
 
 
-    @php($allTags = collect(auth()->user()->tagsByReading())->flatten()->unique()->sort()->values())
-    @if ($allTags->isNotEmpty())
-        <div class="bas-tag-filter mb-6"><span class="bas-meta">Your tags:</span>
-            @foreach ($allTags as $t)<a class="bas-tag" href="{{ route('tags.show', $t) }}">{{ $t }}</a>@endforeach
-        </div>
-    @endif
     <ul class="space-y-3">
         @foreach ($courses as $slug => $course)
             @php($readings = $course['weeks']->flatten(1))
@@ -46,6 +40,8 @@
             </div>
         </li>
     </ul>
+    @php($nLists = auth()->user()->readingLists()->count())
+    <p class="bas-meta mt-4"><a class="bas-link" href="{{ route('lists.index') }}">{{ $nLists ? "Your reading lists ({$nLists})" : 'Make a reading list' }}</a>: your own selection of readings from any collection.</p>
 
     @if ($logins)
         <section class="mt-10">

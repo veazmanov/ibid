@@ -1160,26 +1160,33 @@ test('quotations sit right after the paragraph that marks them; unmarked ones fo
     expect($turn->fresh()->inlineQuotes())->toBe([[['Just prose.', []]], $turn->citations]);
 });
 
-test('readers tag readings for themselves: tags group readings across collections, filter a collection, and stay private', function () {
+test('readers keep their own reading lists from readings they can use; nothing about lists shows on readings', function () {
     $this->actingAs($this->user);
-    $this->putJson(route('readings.tags', 'hempel-1962'), ['tags' => ' Explanation, laws ,, explanation '])->assertOk()->assertJson(['tags' => ['Explanation', 'laws']]);
-    $this->putJson(route('readings.tags', 'woody-2015'), ['tags' => 'Explanation'])->assertOk();
-    expect($this->user->fresh()->tagsByReading())->toBe(['hempel-1962' => ['Explanation', 'laws'], 'woody-2015' => ['Explanation']]);
+    $this->post(route('lists.store'), ['name' => 'Zebra essay'])->assertRedirect();
+    $list = $this->user->readingLists()->sole();
+    $this->post(route('lists.add', $list), ['reading' => 'hempel-1962'])->assertRedirect();
+    $this->post(route('lists.add', $list), ['reading' => 'woody-2015']);
+    $this->post(route('lists.add', $list), ['reading' => 'hempel-1962']);
+    expect($list->fresh()->slugs())->toBe(['hempel-1962', 'woody-2015']);
+    $this->post(route('lists.add', $list), ['reading' => 'no-such-reading'])->assertSessionHasErrors('reading');
 
-    $this->get(route('courses.show', 'pos-2'))->assertSee('data-tags=\'["Explanation","laws"]\'', false)->assertSee('aria-label="Show readings with one of your tags"', false);
-    $this->get('/library')->assertSee('Your tags:')->assertSee(route('tags.show', 'laws'), false);
-    $this->get(route('tags.show', 'Explanation'))->assertOk()->assertSee('Hempel')->assertSee('Woody');
-    $this->get(route('readings.show', 'hempel-1962'))->assertSee('basTags', false)->assertSee('Transcriptions may contain errors.');
+    $this->get(route('lists.show', $list))->assertOk()->assertSeeInOrder(['Hempel', 'Woody']);
+    $this->get(route('lists.index'))->assertSee('Zebra essay')->assertSee('2 readings');
+    $this->get(route('readings.show', 'hempel-1962'))->assertDontSee('Zebra essay')->assertSee('Transcriptions may contain errors.');
+    $this->get('/library')->assertSee('Your reading lists (1)');
 
-    // Someone else's tags are theirs alone; a reading you can't use can't be tagged.
+    $this->delete(route('lists.remove', [$list, 'hempel-1962']));
+    expect($list->fresh()->slugs())->toBe(['woody-2015']);
+    $this->patch(route('lists.update', $list), ['name' => 'Causation']);
+    expect($list->fresh()->name)->toBe('Causation');
+
+    // Someone else's list is theirs alone.
     $other = User::factory()->create(['approved_at' => now()]);
-    $this->actingAs($other)->get(route('tags.show', 'Explanation'))->assertDontSee('Hempel');
-    expect($other->tagsByReading())->toBe([]);
-    $this->putJson(route('readings.tags', 'no-such-reading'), ['tags' => 'x'])->assertNotFound();
+    $this->actingAs($other)->get(route('lists.show', $list))->assertNotFound();
+    $this->post(route('lists.add', $list), ['reading' => 'hempel-1962'])->assertNotFound();
 
-    // Clearing the box removes the tags.
-    $this->actingAs($this->user)->putJson(route('readings.tags', 'hempel-1962'), ['tags' => ''])->assertJson(['tags' => []]);
-    expect($this->user->fresh()->tagsByReading())->toBe(['woody-2015' => ['Explanation']]);
+    $this->actingAs($this->user)->delete(route('lists.destroy', $list))->assertRedirect(route('lists.index'));
+    expect($this->user->readingLists()->count())->toBe(0);
 });
 
 test('everyone has one Private collection: their uploads and any private readings they were given', function () {

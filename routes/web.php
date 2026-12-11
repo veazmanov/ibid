@@ -50,8 +50,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/courses/{course}', [ReadingController::class, 'course'])->name('courses.show');
     Route::get('/readings/{slug}', [ReadingController::class, 'show'])->name('readings.show');
     Route::put('/drafts/{key}', [\App\Http\Controllers\DraftController::class, 'update'])->where('key', '[A-Za-z0-9:_.-]{1,200}')->name('drafts.update');
-    Route::put('/readings/{slug}/tags', [\App\Http\Controllers\TagController::class, 'update'])->name('readings.tags');
-    Route::get('/tags/{tag}', [\App\Http\Controllers\TagController::class, 'show'])->name('tags.show');
+    Route::get('/lists', [\App\Http\Controllers\ReadingListController::class, 'index'])->name('lists.index');
+    Route::post('/lists', [\App\Http\Controllers\ReadingListController::class, 'store'])->name('lists.store');
+    Route::get('/lists/{list}', [\App\Http\Controllers\ReadingListController::class, 'show'])->name('lists.show');
+    Route::patch('/lists/{list}', [\App\Http\Controllers\ReadingListController::class, 'update'])->name('lists.update');
+    Route::delete('/lists/{list}', [\App\Http\Controllers\ReadingListController::class, 'destroy'])->name('lists.destroy');
+    Route::post('/lists/{list}/readings', [\App\Http\Controllers\ReadingListController::class, 'add'])->name('lists.add');
+    Route::delete('/lists/{list}/readings/{slug}', [\App\Http\Controllers\ReadingListController::class, 'remove'])->name('lists.remove');
     // The whole transcription: admin only (the texts are copyrighted).
     Route::get('/readings/{slug}/text', [ReadingController::class, 'text'])->name('readings.text');
     Route::post('/readings/{slug}/chats', [DiscussionController::class, 'store'])

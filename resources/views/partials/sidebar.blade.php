@@ -53,6 +53,7 @@
                 <li><a href="{{ route('courses.show', $s) }}"><span class="bas-sidebar-title">{{ $c['title'] }}</span><span class="bas-sidebar-sub">{{ $c['name'] }}</span></a></li>
             @endforeach
             <li><a href="{{ route('texts.index') }}"><span class="bas-sidebar-title">Private</span><span class="bas-sidebar-sub">Your own texts and papers</span></a></li>
+            <li><a href="{{ route('lists.index') }}"><span class="bas-sidebar-title">Reading lists</span><span class="bas-sidebar-sub">Your own lists, from any collection</span></a></li>
         </ul>
     @endif
     <div class="bas-sidebar-menu bas-narrow-only">
