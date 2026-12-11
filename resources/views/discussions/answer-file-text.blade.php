@@ -1,9 +1,9 @@
 {{-- One Ibid answer as a .txt file (raw output). --}}
 @php($r = $discussion->reading())
 {!! $r ? $r->author.' ('.$r->year.'), '.$r->title : 'Chat with Ibid' !!}
-{!! $r ? strip_tags(str_replace('*', '', $r->apa)) : '' !!}
+{!! $r ? $r->bibliography() : '' !!}
 @foreach ($discussion->attached() as $a)
-Also reading: {!! strip_tags(str_replace('*', '', $a->apa)) !!}
+Also reading: {!! $a->bibliography() !!}
 @endforeach
 
 @if ($question)

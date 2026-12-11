@@ -61,7 +61,7 @@ class AccountController extends Controller
             ],
             'chats' => $chats->map(fn (Discussion $d) => [
                 'reading' => $d->reading_slug,
-                'reference' => $d->reading()?->apa,
+                'reference' => $d->reading()?->bibliography(),
                 'part' => $d->part,
                 'level' => $d->isOpenEnded() ? null : $d->level,
                 'mode' => $d->isOpenEnded() ? null : $d->mode,

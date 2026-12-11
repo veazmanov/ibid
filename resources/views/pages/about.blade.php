@@ -6,7 +6,7 @@
         <h2 class="bas-h2">Two ways in</h2>
         <ul>
             <li><strong>Start a chat</strong>: type a question, and attach a reading with the paperclip when you want Ibid to answer from a text. Without a reading, Ibid answers questions of fact only from the Wikipedia articles it looks up, linked under the answer; what a particular text says it leaves until you attach the text.</li>
-            <li><strong>Browse literature</strong>: the collections you have access to, week by week, with every reading's reference in APA 7 or Chicago 17 (your choice, per collection). Open a reading to chat about it, find a passage, or take a quiz.</li>
+            <li><strong>Browse literature</strong>: the collections you have access to, week by week, with every reading's reference in Chicago 17 (notes and bibliography): the full bibliography entry, and the short note to use after the first. Open a reading to chat about it, find a passage, or take a quiz.</li>
         </ul>
 
         <h2 class="bas-h2">What it reads</h2>

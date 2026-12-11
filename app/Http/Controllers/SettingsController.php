@@ -41,16 +41,4 @@ class SettingsController extends Controller
         return redirect()->route('settings')->with('status', 'Your API key is removed.');
     }
 
-    /** Choose APA 7 or Chicago 17 for one collection. */
-    public function citationStyle(Request $request, \App\Readings\ReadingLibrary $library): RedirectResponse
-    {
-        $data = $request->validate([
-            'course' => ['required', 'string', \Illuminate\Validation\Rule::in($library->courses()->keys()->all())],
-            'style' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Readings\Reference::STYLES))],
-        ]);
-        $user = $request->user();
-        $user->forceFill(['citation_styles' => [...($user->citation_styles ?? []), $data['course'] => $data['style']]])->save();
-
-        return back();
-    }
 }

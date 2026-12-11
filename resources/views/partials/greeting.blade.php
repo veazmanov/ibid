@@ -7,7 +7,7 @@
             <button type="button" class="bas-greeting-who" @click="open = ! open" :aria-expanded="open">— {{ $quote->name ?? $quote->reading?->author }}</button>
             <span class="bas-greeting-ref" x-show="open" x-cloak>
                 @if ($quote->reading)
-                    {!! $quote->reading->apaHtml() !!} {{ $quote->page }}
+                    {!! $quote->reading->referenceHtml() !!} {{ \App\Readings\Cite::page($quote->page, \App\Readings\Reference::CHICAGO) }}
                 @else
                     {{ $quote->note }}
                 @endif

@@ -3,8 +3,8 @@
 namespace App\Readings;
 
 /**
- * A short line shown as a greeting: from a reading, with an APA 7 in-text
- * citation, or a saying from no reading (an adage), with a note instead.
+ * A short line shown as a greeting: from a reading, with its Chicago reference
+ * and page, or a saying from no reading (an adage), with a note instead.
  */
 class Quote
 {

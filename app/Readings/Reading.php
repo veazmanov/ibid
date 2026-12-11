@@ -3,7 +3,8 @@
 namespace App\Readings;
 
 /**
- * One reading from the course list: its APA 7 reference and, if we have it,
+ * One reading from the course list: its reference (shown in Chicago 17, notes and
+ * bibliography) and, if we have it,
  * the page-numbered transcription in resources/readings/texts/<slug>.txt (private repository).
  *
  * A transcription is plain text split by marker lines such as
@@ -31,8 +32,8 @@ class Reading
         public readonly ?Reference $reference = null,
     ) {}
 
-    /** The reference in a citation style (Reference::APA or ::CHICAGO), as HTML with italics. */
-    public function referenceHtml(string $style = Reference::APA): string
+    /** The reference in a citation style (Chicago 17 bibliography by default), as HTML with italics. */
+    public function referenceHtml(string $style = Reference::CHICAGO): string
     {
         $text = $this->reference ? $this->reference->format($style) : $this->apa;
 
@@ -52,10 +53,28 @@ class Reading
             $this->apa, $this->note, $this->path, $this->hidden, $listing['course'], $this->listings, $this->reference);
     }
 
-    /** The APA reference as HTML: escaped, with *asterisks* as italics. */
+    /** The APA 7 reference as HTML (kept for the model's prompt; readers see Chicago). */
     public function apaHtml(): string
     {
         return $this->referenceHtml(Reference::APA);
+    }
+
+    /** The Chicago bibliography entry as plain text (no italics marks). */
+    public function bibliography(): string
+    {
+        return str_replace('*', '', $this->reference ? $this->reference->chicago() : $this->apa);
+    }
+
+    /**
+     * The Chicago short note, for every note after the first: surname(s),
+     * short title and, if given, the page: Taschetto, “Rewriting the Quantum
+     * ‘Revolution,’” 75. As HTML with italics.
+     */
+    public function shortHtml(?string $page = null): string
+    {
+        $text = $this->reference ? $this->reference->short($page) : Reference::shortFrom($this->author, $this->title, false, $page);
+
+        return preg_replace('/\*(.+?)\*/', '<em>$1</em>', e($text));
     }
 
     /** The reference as plain text, folded for searching: no italics marks, no accents, lower case. */

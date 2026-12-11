@@ -5,36 +5,21 @@ namespace App\Readings;
 use App\Models\Discussion;
 
 /**
- * The citation style each reader has chosen, per collection (APA 7 unless
- * they picked Chicago 17), and the short in-text forms that follow it:
- * APA "(Mach, p. 207)", Chicago "(Mach, 207)". Paragraph labels (§ 23)
- * are the same in both.
+ * Ibid cites in Chicago 17, notes and bibliography: references as
+ * bibliography entries, short forms as "(Mach, 207)". (APA 7 was dropped;
+ * the old per-reader choice is ignored.) Paragraph labels (§ 23) stay as they are.
  */
 class Cite
 {
     public static function style(?string $course): string
     {
-        $user = auth()->user();
-        $style = $course && $user ? ($user->citation_styles[$course] ?? null) : null;
-
-        return isset(Reference::STYLES[$style]) ? $style : Reference::APA;
+        return Reference::CHICAGO;
     }
 
     /** The style for a chat: that of the collection its reading is shown under for this reader. */
     public static function forDiscussion(?Discussion $discussion): string
     {
-        if (! $discussion || ! auth()->user()) {
-            return Reference::APA;
-        }
-
-        // Worked out once per request and chat: the page asks for it for every quotation.
-        $key = 'cite-style.'.$discussion->id;
-        if (! request()->attributes->has($key)) {
-            $reading = $discussion->reading();
-            request()->attributes->set($key, $reading ? self::style(app(ReadingLibrary::class)->courseFor(auth()->user(), $reading)) : Reference::APA);
-        }
-
-        return request()->attributes->get($key);
+        return Reference::CHICAGO;
     }
 
     /** A page label as cited: "p. 207" (APA), "207" (Chicago). */

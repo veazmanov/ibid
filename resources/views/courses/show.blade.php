@@ -4,7 +4,6 @@
     @php($style = \App\Readings\Cite::style($courseSlug))
     <div class="flex items-start justify-between gap-4 flex-wrap">
         <h1 class="bas-h1">{{ $course['name'] }}</h1>
-        @include('partials.cite-style', ['courseName' => $course['title']])
     </div>
     @unless ($open)
         <div class="rp-flash mb-6">Unavailable. You can see this course's readings, but not start a chat.</div>

@@ -10,7 +10,7 @@ Exported {!! now()->format('j F Y, H:i') !!}. {!! $chats->count() !!} {!! Str::p
 
 ## {!! $r?->author !!} ({!! $r?->year !!}), {!! $r?->title !!} · {!! $d->settingsLabel() !!}
 
-{!! $r?->apa !!}
+{!! $r?->bibliography() !!}
 
 Started {!! $d->created_at->format('j F Y, H:i') !!}{!! $d->isFinished() ? ', '.$d->statusLabel() : ', in progress' !!}.
 

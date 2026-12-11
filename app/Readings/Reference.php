@@ -150,6 +150,47 @@ class Reference
         return $out;
     }
 
+    /** The Chicago short note (17, 14.29–14.31): surnames, a short title, the page. */
+    public function short(?string $page = null): string
+    {
+        $r = $this->ref;
+        $people = $r['authors'];
+        $names = array_column($people, 'family');
+        $who = count($names) >= 4 ? $names[0].' et al.' : (count($names) === 3 ? "{$names[0]}, {$names[1]}, and {$names[2]}" : implode(' and ', $names));
+
+        return self::shortFrom($who, self::headline($r['title']), in_array($r['type'], ['book'], true) || ! in_array($r['type'], ['article', 'chapter', 'manuscript'], true), $page);
+    }
+
+    /**
+     * A short note from its parts. The short title is the main title (before
+     * any colon), cut to its first four words when longer; quoted for an
+     * article or chapter, italic for a book.
+     */
+    public static function shortFrom(string $who, string $title, bool $book, ?string $page = null): string
+    {
+        $main = trim(preg_split('/[:?!]\s/u', $title)[0]);
+        if (preg_match('/[?!]/u', mb_substr($title, mb_strlen($main), 1))) {
+            $main .= mb_substr($title, mb_strlen($main), 1);
+        }
+        $words = preg_split('/\s+/u', $main);
+        if (count($words) > 5) {
+            $words = array_slice($words, 0, 4);
+            while (count($words) > 1 && in_array(mb_strtolower(end($words)), self::MINOR, true)) {
+                array_pop($words);
+            }
+            $main = implode(' ', $words);
+        }
+        $page = $page !== null && $page !== '' ? Cite::page($page, self::CHICAGO) : null;
+        if ($book) {
+            return $who.', *'.$main.'*'.($page ? ', '.$page : '').'.';
+        }
+        $main = str_replace(['“', '”'], ['‘', '’'], preg_replace(['/"([^"]*)"/', "/(?<![\\pL])'([^']*)'(?![\\pL])/u"], ['‘$1’', '‘$1’'], $main));
+        $mark = $page ? ',' : '.';
+        $inner = preg_match('/[?!]’?$/u', $main) ? $main : (str_ends_with($main, '’') ? mb_substr($main, 0, -1).$mark.'’' : $main.$mark);
+
+        return $who.', “'.$inner.'”'.($page ? ' '.$page.'.' : '');
+    }
+
     /** Page ranges abbreviated as Chicago does (9.61): 685–94, 1064–87, 101–8, 100–104, 9–24. */
     public static function pages(string $pages): string
     {

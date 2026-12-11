@@ -59,16 +59,16 @@ test('the home page lists the courses; a course page lists its readings by week,
         ->assertOk()
         ->assertSee('Library')->assertSee('Philosophy of Science II')
         ->assertSee('Week 1: Explanation')
-        ->assertSee('Two basic types of scientific explanation')
+        ->assertSee('Two Basic Types of Scientific Explanation')
         ->assertDontSee('Start chat')->assertSee('bas-card-link', false)->assertSee(route('readings.show', 'hempel-1962'))
-        ->assertSee('Real patterns')
+        ->assertSee('Real Patterns')
         ->assertSee('No transcription yet');
 
     $this->get(route('courses.show', 'nope'))->assertNotFound();
 
     // Only quotes marked for the home page are shown, signed with the author's name; the reference sits behind it.
     $this->get('/')->assertDontSee('Placeholder text for page 686')
-        ->assertSee('Placeholder text for page 80')->assertSee('— Andrea Woody')->assertSee('p. 80');
+        ->assertSee('Placeholder text for page 80')->assertSee('— Andrea Woody')->assertSee('“Re-orienting Discussions of Scientific Explanation', false);
     $this->get(route('readings.show', 'hempel-1962'))->assertSee(route('courses.show', 'pos-2'));
 });
 
@@ -179,7 +179,7 @@ test('the part runs until Ibid marks the last question, then ends with a score a
     $this->get(route('discussions.show', $discussion))
         ->assertSee('Question 5 (the last)')
         ->assertSee('3 of 5')
-        ->assertSee('Worth rereading: p. 685')
+        ->assertSee('Worth rereading: 685')
         ->assertSee('Go on to arguments');
     $this->post(route('discussions.next', $discussion))->assertStatus(409);
 });
@@ -631,7 +631,7 @@ test('free answers: an aside keeps the half-written answer and the open question
         ->and(strpos($text, 'Here is what the text says'))->toBeLessThan(strpos($text, 'QUESTION 1'));
 
     $this->postJson(route('discussions.answer', $discussion), ['answer' => 'My answer'])->assertOk();
-    $this->postJson(route('discussions.next', $discussion))->assertOk()->assertJsonPath('html', fn ($html) => str_contains($html, 'Right (p. 686).'));
+    $this->postJson(route('discussions.next', $discussion))->assertOk()->assertJsonPath('html', fn ($html) => str_contains($html, 'Right (686).'));
     expect($discussion->refresh()->load('turns')->answers()->sole()->verdict)->toBe('right');
 });
 
@@ -693,9 +693,9 @@ test('the logged-out landing page shows a home quote signed with the author\'s n
 test('a course page searches the references, not the texts', function () {
     $this->actingAs($this->user);
     $this->get(route('courses.show', ['course' => 'pos-2', 'q' => 'hempel']))->assertOk()
-        ->assertSee('Two basic types')->assertDontSee('The pragmatics of explanation')->assertSee('data-ref=', false);
+        ->assertSee('Two Basic Types')->assertDontSee('The Pragmatics of Explanation')->assertSee('data-ref=', false);
     $this->get(route('courses.show', ['course' => 'pos-2', 'q' => '"pragmatics of explanation" 1977']))
-        ->assertSee('The pragmatics of explanation')->assertDontSee('Two basic types');
+        ->assertSee('The Pragmatics of Explanation')->assertDontSee('Two Basic Types');
     // Words from the text alone don't match.
     $this->get(route('courses.show', ['course' => 'pos-2', 'q' => 'placeholder']))->assertSee('No reference in this course matches');
     $this->get('/search')->assertRedirect('/library');
@@ -1007,28 +1007,30 @@ test('a reading can be listed in several collections, keeping one set of threads
     $this->get(route('readings.show', 'woody-2015'))->assertNotFound();
 });
 
-test('each reader picks APA 7 or Chicago 17 per collection; quotes and inline cites follow it', function () {
+test('references are Chicago 17 (notes and bibliography), with a short note; inline cites drop the p.', function () {
     $this->tutor->replies = [['answer' => 'It is what is explained (p. 686), as against the explanans (Hempel, pp. 686–687).', 'citations' => [
         ['page' => 'p. 686', 'quote' => 'Placeholder text for page 686', 'highlight' => 'page 686'],
     ]]];
     $this->actingAs($this->user);
-    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Hempel, C. G. (1998)')->assertSee('aria-pressed="true">APA 7', false);
-
-    $this->put(route('settings.citation-style'), ['course' => 'pos-2', 'style' => 'chicago'])->assertRedirect();
-    expect($this->user->fresh()->citation_styles)->toBe(['pos-2' => 'chicago']);
-    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Hempel, Carl G. “Two Basic Types')->assertSee('aria-pressed="true">Chicago 17', false);
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Hempel, Carl G. “Two Basic Types', false)->assertDontSee('APA 7')
+        ->assertSee('Short note: Hempel, “Two Basic Types.”', false);
     $this->get(route('courses.show', 'pos-2'))->assertSee('“The Pragmatics of Explanation.”', false);
-    // Another collection keeps its own choice.
-    $this->get(route('texts.index'))->assertSee('Mach, E. (1898)');
 
     $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What is an explanandum?']);
     $discussion = Discussion::sole();
     $this->postJson(route('discussions.next', $discussion))->assertOk();
     $this->get(route('discussions.show', $discussion))
         ->assertSee('(686), as against the explanans (Hempel, 686–687)', false)
-        ->assertSee('Hempel, 686', false)->assertDontSee('Hempel, p. 686', false);
+        ->assertDontSee('Hempel, p. 686', false);
+    expect(\Illuminate\Support\Facades\Route::has('settings.citation-style'))->toBeFalse();
+});
 
-    $this->put(route('settings.citation-style'), ['course' => 'pos-2', 'style' => 'mla'])->assertSessionHasErrors('style');
+test('the short note: surnames, the main title cut to four words, the page', function () {
+    $ref = fn (array $authors, string $type, string $title) => new \App\Readings\Reference(['authors' => array_map(fn ($f) => ['family' => $f, 'given' => 'A.'], $authors), 'type' => $type, 'title' => $title, 'year' => '2000', 'container' => 'X', 'volume' => '1', 'pages' => '1–2']);
+    expect($ref(['Taschetto'], 'article', 'Rewriting the quantum "revolution"')->short('p. 75'))->toBe('Taschetto, “Rewriting the Quantum ‘Revolution,’” 75.')
+        ->and($ref(['Hume'], 'book', 'An enquiry concerning human understanding')->short())->toBe('Hume, *An Enquiry concerning Human Understanding*.')
+        ->and($ref(['Castellani', 'Gerrits'], 'book', 'Making sense of complexity: a primer')->short())->toBe('Castellani and Gerrits, *Making Sense of Complexity*.')
+        ->and($ref(['A', 'B', 'C', 'D'], 'chapter', 'Two basic types of scientific explanation')->short('p. 9'))->toBe('A et al., “Two Basic Types,” 9.');
 });
 
 test('when the text does not settle a question, Ibid adds what Wikipedia says, set apart from the text, and nothing from memory', function () {
@@ -1221,9 +1223,9 @@ test('readers keep their own reading lists from readings they can use; nothing a
 
 test('everyone has one Private collection: their uploads and any private readings they were given', function () {
     $this->actingAs($this->user)->get('/library')->assertSee('Private')->assertDontSee('POSII essay');
-    $this->get(route('texts.index'))->assertOk()->assertSee('<h1 class="bas-h1">Private</h1>', false)->assertSee('Mach, E. (1898)');
+    $this->get(route('texts.index'))->assertOk()->assertSee('<h1 class="bas-h1">Private</h1>', false)->assertSee('Mach, Ernst');
     $reader = User::factory()->create(['approved_at' => now()]);
-    $this->actingAs($reader)->get(route('texts.index'))->assertOk()->assertDontSee('Mach, E. (1898)');
+    $this->actingAs($reader)->get(route('texts.index'))->assertOk()->assertDontSee('Mach, Ernst');
 });
 
 test('a half-written question waits in the new-chat and reading boxes until it is sent', function () {
