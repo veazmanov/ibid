@@ -20,6 +20,7 @@
                 @include('discussions.beyond')
                 @include('discussions.issues')
                 @include('discussions.usage')
+                @include('discussions.answer-actions')
             </div>
         </div>
     @endif

@@ -1039,3 +1039,6 @@ html { scroll-behavior: smooth; }
 .bas-tag-form { display: flex; gap: 6px; width: 100%; }
 .bas-tag-form .rp-input { flex: 1; font-size: 13px; padding: 4px 8px; }
 .bas-tag-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* Copy and downloads under one of Ibid's answers. */
+.bas-answer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-top: 8px; font-size: 13px; }

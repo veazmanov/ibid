@@ -67,6 +67,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/chats/{discussion}/attach', [DiscussionController::class, 'attach'])->name('discussions.attach');
     Route::get('/chats/{discussion}/chat', [DiscussionController::class, 'chat'])->name('discussions.chat');
     Route::get('/chats/{discussion}/export.txt', [DiscussionController::class, 'export'])->name('discussions.export');
+    Route::get('/chats/{discussion}/answers/{turn}.{format}', [DiscussionController::class, 'downloadAnswer'])->whereIn('format', ['txt', 'html', 'pdf'])->name('discussions.answer-file');
     Route::put('/chats/{discussion}/draft', [DiscussionController::class, 'saveDraft'])->name('discussions.draft');
     Route::post('/chats/{discussion}/answers', [DiscussionController::class, 'answer'])
         ->name('discussions.answer');

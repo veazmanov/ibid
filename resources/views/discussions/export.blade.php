@@ -21,29 +21,8 @@ Exported {!! now()->format('j F Y, H:i') !!} from {!! url('/') !!}
 
 @elseif ($kind !== 'question')
 IBID:
-@php([$parts, $rest] = $t->inlineQuotes())
-@foreach ($parts as [$paragraph, $quotes])
-@if (filled($paragraph))
-{!! $wrap($paragraph) !!}
+@include('discussions.answer-text', ['t' => $t])
 
-@endif
-@if ($quotes)
-{!! $quote($quotes) !!}
-
-@endif
-@endforeach
-@if ($rest)
-{!! $quote($rest) !!}
-
-@endif
-@if (filled($t->beyond))
-{!! filled($t->body) ? 'BEYOND THE TEXT (general knowledge, not from the reading):' : 'GENERAL KNOWLEDGE (no reading attached yet; unchecked):' !!}
-{!! $wrap($t->beyond) !!}
-@foreach ($t->sources ?? [] as $source)
-    Wikipedia: {!! $source['title'] !!}, {!! $source['url'] !!}
-@endforeach
-
-@endif
 @else
 @php($n++)
 QUESTION {!! $n !!}:

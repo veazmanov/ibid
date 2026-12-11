@@ -91,4 +91,11 @@ class Turn extends Model
 
         return [$parts, array_values(array_diff_key($citations, $used))];
     }
+
+    /** For one of Ibid's answers, the reader's turn it replies to. */
+    public function askedBy(): ?self
+    {
+        return self::where('discussion_id', $this->discussion_id)->where('id', '<', $this->id)
+            ->where('role', self::STUDENT)->latest('id')->first();
+    }
 }

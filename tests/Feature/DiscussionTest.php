@@ -1203,3 +1203,27 @@ test('a half-written question waits in the new-chat and reading boxes until it i
     $this->putJson(route('drafts.update', 'reading:hempel-1962'), ['draft' => ''])->assertOk();
     expect($this->user->fresh()->drafts)->toBeNull();
 });
+
+test('each answer can be copied or downloaded on its own as .txt, .html or .pdf, quotes in place', function () {
+    $this->actingAs($this->user);
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What are the parts?']);
+    $discussion = Discussion::sole();
+    $quote = ['page' => 'p. 685', 'quote' => 'This placeholder page stands in for the real transcription', 'highlight' => 'stands in for'];
+    $this->tutor->replies = [['answer' => "First point. [Q1]\n\nSecond point.", 'beyond' => '', 'citations' => [$quote], 'transcription_issues' => []]];
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    $turn = $discussion->turns()->get()->last();
+
+    $this->get(route('discussions.show', $discussion))->assertSee('Copy')->assertSee(route('discussions.answer-file', [$discussion, $turn, 'pdf']), false);
+    $this->get(route('discussions.answer-file', [$discussion, $turn, 'txt']))->assertOk()->assertHeader('Content-Type', 'text/plain; charset=utf-8')
+        ->assertSeeInOrder(['YOU ASKED:', 'What are the parts?', 'IBID', 'First point.', '“This placeholder page stands in for the real transcription” (p.', 'Second point.']);
+    $this->get(route('discussions.show', $discussion))->assertSee('real transcription” (p. 685)', false);
+    $this->get(route('discussions.answer-file', [$discussion, $turn, 'html']))->assertOk()->assertSeeInOrder(['You asked', 'First point.', '<blockquote>', 'Second point.'], false);
+    $pdf = $this->get(route('discussions.answer-file', [$discussion, $turn, 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect(str_starts_with($pdf->getContent(), '%PDF'))->toBeTrue();
+
+    // Only Ibid's answers, and only in your own chats.
+    $mine = $discussion->turns()->where('role', 'student')->first();
+    $this->get(route('discussions.answer-file', [$discussion, $mine, 'txt']))->assertNotFound();
+    $other = User::factory()->create(['approved_at' => now()]);
+    $this->actingAs($other)->get(route('discussions.answer-file', [$discussion, $turn, 'txt']))->assertNotFound();
+});

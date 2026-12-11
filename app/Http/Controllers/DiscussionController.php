@@ -232,6 +232,32 @@ class DiscussionController extends Controller
         ]);
     }
 
+    /** One of Ibid's answers on its own, as .txt, .html or .pdf, with the question it answers. */
+    public function downloadAnswer(Request $request, Discussion $discussion, Turn $turn, string $format): \Symfony\Component\HttpFoundation\Response
+    {
+        $this->authorizeOwner($request, $discussion);
+        abort_unless($turn->discussion_id === $discussion->id && $turn->role === Turn::BAS, 404);
+        $data = ['discussion' => $discussion, 'turn' => $turn, 'question' => $turn->askedBy()];
+        $name = 'ibid-answer-'.$discussion->id.'-'.$turn->id.'.'.$format;
+        $disposition = ($request->boolean('inline') ? 'inline' : 'attachment')."; filename=\"{$name}\"";
+
+        if ($format === 'txt') {
+            $text = preg_replace("/\n{3,}/", "\n\n", view('discussions.answer-file-text', $data)->render());
+
+            return response(trim($text)."\n", 200, ['Content-Type' => 'text/plain; charset=utf-8', 'Content-Disposition' => $disposition]);
+        }
+        $html = view('discussions.answer-file', $data)->render();
+        if ($format === 'html') {
+            return response($html, 200, ['Content-Type' => 'text/html; charset=utf-8', 'Content-Disposition' => $disposition]);
+        }
+        $pdf = new \Dompdf\Dompdf(['defaultFont' => 'DejaVu Serif', 'isRemoteEnabled' => false]);
+        $pdf->loadHtml($html, 'UTF-8');
+        $pdf->setPaper('A4');
+        $pdf->render();
+
+        return response($pdf->output(), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => $disposition]);
+    }
+
     /** Saves what the reader is typing, so a refresh or another device doesn't lose it. */
     public function saveDraft(Request $request, Discussion $discussion): JsonResponse
     {
