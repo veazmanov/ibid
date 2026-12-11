@@ -2159,6 +2159,34 @@
         "pages": "4–30",
         "publisher": "Cambridge University Press"
       }
+    },
+    {
+      "slug": "taschetto-2025",
+      "course": "pos-2-essay",
+      "week": 1,
+      "week_title": "",
+      "author": "Taschetto",
+      "title": "Rewriting the Quantum “Revolution”",
+      "year": "2025",
+      "note": "Open access (CC BY). Displayed formulas are written in TeX; Table 1 (Darrigol's chart) is given as a small table. The references run over pp. 87–88.",
+      "file": "taschetto-2025.txt",
+      "zotero_item_id": null,
+      "ref": {
+        "type": "article",
+        "authors": [
+          {
+            "family": "Taschetto",
+            "given": "D.",
+            "full": "Diana"
+          }
+        ],
+        "year": "2025",
+        "title": "Rewriting the quantum “revolution”",
+        "container": "Studies in History and Philosophy of Science",
+        "volume": "109",
+        "pages": "72–88",
+        "url": "https://doi.org/10.1016/j.shpsa.2024.12.006"
+      }
     }
   ]
 }
