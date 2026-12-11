@@ -6,7 +6,6 @@
 @elseif ($left > 0)
     <div class="bas-question mb-8">
         You have <strong>${{ number_format($left, 2) }}</strong> of free use left
-        ({{ \App\Bas\Tutor::modelLabel() }} costs {{ \App\Bas\Tutor::perToken() }}; a reading Ibid has already read is re-read from a cache at a twentieth of the reading price).
         After that, Ibid will ask for your own Anthropic API key, or you can write to <a href="mailto:{{ config('bas.contact_email') }}">{{ config('bas.contact_email') }}</a> and we'll work something out.
         @unless (request()->routeIs('settings'))
             <a href="{{ route('settings') }}">Add it now</a>.

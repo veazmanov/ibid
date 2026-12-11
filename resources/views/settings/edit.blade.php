@@ -7,6 +7,12 @@
     </p>
 
     <p class="bas-meta mb-4">New chats use {{ \App\Bas\Tutor::modelLabel() }} unless you pick another model when you start one. Each chat keeps the model it started with.</p>
+    <ul class="bas-meta mb-4" style="list-style: none; padding: 0;">
+        @foreach (\App\Bas\Tutor::models() as $id => $m)
+            <li><strong>{{ $m['label'] }}</strong>: {{ \App\Bas\Tutor::perToken($id) }}</li>
+        @endforeach
+        <li>A reading Ibid has already read in a chat is re-read from a cache at a twentieth of the reading price.</li>
+    </ul>
 
     @include('partials.credit', ['user' => $user])
 

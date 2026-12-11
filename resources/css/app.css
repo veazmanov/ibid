@@ -1027,3 +1027,6 @@ html { scroll-behavior: smooth; }
 
 /* Answers with quotations inline: a paragraph, the passage it rests on, the next paragraph. */
 .bas-free-answer + .bas-free-answer, .bas-quote + .bas-free-answer { margin-top: 12px; }
+
+/* Long unbroken strings (DOIs, URLs) wrap instead of running off the right edge. */
+.bas-prose, .bas-bubble, .bas-quote, .bas-reading, .bas-ref, .bas-beyond, .bas-meta { overflow-wrap: anywhere; }
