@@ -1,5 +1,5 @@
 <x-app-layout :title="$text->author.', '.$text->title">
-    @include('partials.breadcrumb', ['crumbs' => [route('texts.index') => 'Your texts', '' => $text->author.' ('.($text->year ?: 'n.d.').')']])
+    @include('partials.breadcrumb', ['crumbs' => [route('texts.index') => 'Private', '' => $text->author.' ('.($text->year ?: 'n.d.').')']])
     <h1 class="bas-h1">{{ $text->author }} ({{ $text->year ?: 'n.d.' }}), <em>{{ $text->title }}</em></h1>
     <div class="bas-ref mb-2">{!! preg_replace('/\*(.+?)\*/', '<em>$1</em>', e($text->referenceText())) !!} <span class="bas-meta">{{ $reading->pageRange() }}</span></div>
     <p class="bas-meta mb-6">Your own transcription · private to you · {{ count($pages) }} {{ str_starts_with(array_key_first($pages) ?? '', '§') ? 'numbered paragraphs' : 'pages' }} · {{ number_format($text->bytes / 1024) }} KB</p>

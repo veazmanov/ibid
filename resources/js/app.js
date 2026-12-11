@@ -161,6 +161,7 @@ Alpine.data('basDraft', (initial, url) => ({
 // Course pages: filter the readings by their references as you type. Every word (or "quoted phrase") must match.
 Alpine.data('basRefSearch', (initial) => ({
     q: initial || '',
+    tag: '',
     fold(text) {
         return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
             .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-')
@@ -169,12 +170,15 @@ Alpine.data('basRefSearch', (initial) => ({
     terms() {
         return [...this.q.matchAll(/"([^"]+)"|(\S+)/g)].map((m) => this.fold((m[1] ?? m[2]).trim())).filter((t) => t !== '');
     },
-    matches(ref) {
+    matches(ref, el = null) {
         const terms = this.terms();
+        if (this.tag !== '' && el && ! JSON.parse(el.dataset.tags || '[]').includes(this.tag)) {
+            return false;
+        }
         return terms.every((t) => ref.includes(t));
     },
     has(section) {
-        return [...section.querySelectorAll('[data-ref]')].some((li) => this.matches(li.dataset.ref));
+        return [...section.querySelectorAll('[data-ref]')].some((li) => this.matches(li.dataset.ref, li));
     },
 }));
 
@@ -220,6 +224,37 @@ Alpine.data('basRename', (title, url) => ({
         if (r.ok) {
             this.title = (await r.json()).title;
             this.editing = false;
+        }
+    },
+}));
+
+// A reader's own tags on one reading: chips, and a box to change them.
+Alpine.data('basTags', (url, initial) => ({
+    tags: initial || [],
+    editing: false,
+    text: '',
+    busy: false,
+    edit() {
+        this.text = this.tags.join(', ');
+        this.editing = true;
+        this.$nextTick(() => this.$refs.box?.focus());
+    },
+    async save() {
+        this.busy = true;
+        try {
+            const res = await fetch(url, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+                body: JSON.stringify({ tags: this.text }),
+            });
+            if (res.ok) {
+                this.tags = (await res.json()).tags;
+                this.editing = false;
+                this.$root.closest('[data-tags]')?.setAttribute('data-tags', JSON.stringify(this.tags));
+                this.$dispatch('bas-tags-changed');
+            }
+        } finally {
+            this.busy = false;
         }
     },
 }));

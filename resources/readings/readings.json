@@ -16,11 +16,12 @@
     },
     {
       "slug": "pos-2-essay",
-      "title": "POSII essay",
-      "name": "Philosophy of Science II: essay",
+      "title": "Private",
+      "name": "Private",
       "hidden": true,
       "order": "year",
-      "flat": true
+      "flat": true,
+      "private": true
     },
     {
       "slug": "public-domain",

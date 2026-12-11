@@ -22,6 +22,7 @@ class TextController extends Controller
     {
         return view('texts.index', [
             'texts' => $request->user()->texts()->latest('id')->get(),
+            'papers' => app(ReadingLibrary::class)->privateReadings($request->user()),
             'chat' => $this->chat($request),
         ]);
     }

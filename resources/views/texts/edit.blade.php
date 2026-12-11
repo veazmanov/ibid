@@ -1,5 +1,5 @@
 <x-app-layout :title="'Fix '.$text->title">
-    @include('partials.breadcrumb', ['crumbs' => [route('texts.index') => 'Your texts', route('texts.show', $text) => $text->author.' ('.($text->year ?: 'n.d.').')', '' => 'Fix the text']])
+    @include('partials.breadcrumb', ['crumbs' => [route('texts.index') => 'Private', route('texts.show', $text) => $text->author.' ('.($text->year ?: 'n.d.').')', '' => 'Fix the text']])
     <h1 class="bas-h1">Fix the text</h1>
     <p class="bas-lede">Correct transcription errors or move page markers. Each page starts with a line such as <code>=== p. 12 ===</code>; keep those lines.</p>
     <form method="POST" action="{{ route('texts.update', $text) }}" x-data="{ busy: false }" @submit="busy = true">

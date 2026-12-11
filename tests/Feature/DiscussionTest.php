@@ -963,7 +963,8 @@ test('a reading can be listed in several collections, keeping one set of threads
         ->and($library->byWeek('pos-2-essay')[1]->keys()->first())->toBe('hume-1748');
 
     // The admin sees it in both.
-    $this->actingAs($this->user)->get(route('courses.show', 'pos-2-essay'))->assertOk()->assertDontSee('Week 1')->assertSee('Woody');
+    $this->actingAs($this->user)->get(route('courses.show', 'pos-2-essay'))->assertRedirect(route('texts.index'));
+    $this->get(route('texts.index'))->assertOk()->assertSee('Private')->assertSee('Woody');
 
     // A reader of POS II reads it as before; the hidden essay collection stays out of sight.
     $reader = User::factory()->create(['email' => 'reader@example.com', 'anthropic_api_key' => 'sk-ant-test-key']);
@@ -988,7 +989,7 @@ test('each reader picks APA 7 or Chicago 17 per collection; quotes and inline ci
     $this->get(route('readings.show', 'hempel-1962'))->assertSee('Hempel, Carl G. “Two Basic Types')->assertSee('aria-pressed="true">Chicago 17', false);
     $this->get(route('courses.show', 'pos-2'))->assertSee('“The Pragmatics of Explanation.”', false);
     // Another collection keeps its own choice.
-    $this->get(route('courses.show', 'pos-2-essay'))->assertSee('Mach, E. (1898)');
+    $this->get(route('texts.index'))->assertSee('Mach, E. (1898)');
 
     $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What is an explanandum?']);
     $discussion = Discussion::sole();
@@ -1157,4 +1158,33 @@ test('quotations sit right after the paragraph that marks them; unmarked ones fo
     // No marks: the answer, then all its quotations.
     $turn->update(['body' => 'Just prose.']);
     expect($turn->fresh()->inlineQuotes())->toBe([[['Just prose.', []]], $turn->citations]);
+});
+
+test('readers tag readings for themselves: tags group readings across collections, filter a collection, and stay private', function () {
+    $this->actingAs($this->user);
+    $this->putJson(route('readings.tags', 'hempel-1962'), ['tags' => ' Explanation, laws ,, explanation '])->assertOk()->assertJson(['tags' => ['Explanation', 'laws']]);
+    $this->putJson(route('readings.tags', 'woody-2015'), ['tags' => 'Explanation'])->assertOk();
+    expect($this->user->fresh()->tagsByReading())->toBe(['hempel-1962' => ['Explanation', 'laws'], 'woody-2015' => ['Explanation']]);
+
+    $this->get(route('courses.show', 'pos-2'))->assertSee('data-tags=\'["Explanation","laws"]\'', false)->assertSee('aria-label="Show readings with one of your tags"', false);
+    $this->get('/library')->assertSee('Your tags:')->assertSee(route('tags.show', 'laws'), false);
+    $this->get(route('tags.show', 'Explanation'))->assertOk()->assertSee('Hempel')->assertSee('Woody');
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('basTags', false);
+
+    // Someone else's tags are theirs alone; a reading you can't use can't be tagged.
+    $other = User::factory()->create(['approved_at' => now()]);
+    $this->actingAs($other)->get(route('tags.show', 'Explanation'))->assertDontSee('Hempel');
+    expect($other->tagsByReading())->toBe([]);
+    $this->putJson(route('readings.tags', 'no-such-reading'), ['tags' => 'x'])->assertNotFound();
+
+    // Clearing the box removes the tags.
+    $this->actingAs($this->user)->putJson(route('readings.tags', 'hempel-1962'), ['tags' => ''])->assertJson(['tags' => []]);
+    expect($this->user->fresh()->tagsByReading())->toBe(['woody-2015' => ['Explanation']]);
+});
+
+test('everyone has one Private collection: their uploads and any private readings they were given', function () {
+    $this->actingAs($this->user)->get('/library')->assertSee('Private')->assertDontSee('POSII essay');
+    $this->get(route('texts.index'))->assertOk()->assertSee('<h1 class="bas-h1">Private</h1>', false)->assertSee('Mach, E. (1898)');
+    $reader = User::factory()->create(['approved_at' => now()]);
+    $this->actingAs($reader)->get(route('texts.index'))->assertOk()->assertDontSee('Mach, E. (1898)');
 });

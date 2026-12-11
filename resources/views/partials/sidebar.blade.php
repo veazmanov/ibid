@@ -49,9 +49,10 @@
         @endif
         <div class="bas-who px-3 mt-4">Library</div>
         <ul>
-            @foreach ($library->courses()->filter(fn ($c, $s) => auth()->user()->canSeeCourse($c, $s)) as $s => $c)
+            @foreach ($library->courses()->filter(fn ($c, $s) => ! $c['private'] && auth()->user()->canSeeCourse($c, $s)) as $s => $c)
                 <li><a href="{{ route('courses.show', $s) }}"><span class="bas-sidebar-title">{{ $c['title'] }}</span><span class="bas-sidebar-sub">{{ $c['name'] }}</span></a></li>
             @endforeach
+            <li><a href="{{ route('texts.index') }}"><span class="bas-sidebar-title">Private</span><span class="bas-sidebar-sub">Your own texts and papers</span></a></li>
         </ul>
     @endif
     <div class="bas-sidebar-menu bas-narrow-only">

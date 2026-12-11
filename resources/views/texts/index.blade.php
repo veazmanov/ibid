@@ -1,15 +1,28 @@
-<x-app-layout title="Your texts">
-    @include('partials.breadcrumb', ['crumbs' => [route('library') => 'Library', '' => 'Your texts']])
-    <h1 class="bas-h1">Your texts</h1>
-    <p class="bas-lede">Add a reading that isn't in the library: upload your own full transcription as a .txt file. It stays private to you; no one else can see or use it. Up to {{ \App\Models\UserText::MAX_PER_USER }} texts of up to 1 MB each (about 15,000 lines).</p>
+<x-app-layout title="Private">
+    @include('partials.breadcrumb', ['crumbs' => [route('library') => 'Library', '' => 'Private']])
+    <h1 class="bas-h1">Private</h1>
+    <p class="bas-lede">Your own collection, seen only by you. Add a reading that isn't in the library by uploading your full transcription as a .txt file: up to {{ \App\Models\UserText::MAX_PER_USER }} texts of up to 1 MB each (about 15,000 lines). Group your readings with tags.</p>
 
     @if (session('status'))<div class="rp-flash mb-6">{{ session('status') }}</div>@endif
 
+    @if ($papers->isNotEmpty())
+        <ul class="space-y-3 mb-3">
+            @foreach ($papers as $reading)
+                <li class="bas-reading is-clickable">
+                    <div class="bas-ref">{!! $reading->referenceHtml(\App\Readings\Cite::style($reading->course)) !!}@include('partials.tags', ['slug' => $reading->slug])</div>
+                    <div class="bas-reading-action">
+                        <a class="bas-card-link" href="{{ route('readings.show', $reading->slug) }}" aria-label="Open {{ $reading->author }} ({{ $reading->year }})"></a>
+                        <span class="bas-meta">{{ \App\Readings\Cite::page($reading->pageRange(), \App\Readings\Cite::style($reading->course)) }} ›</span>
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+    @endif
     @if ($texts->isNotEmpty())
         <ul class="space-y-3 mb-10">
             @foreach ($texts as $t)
                 <li class="bas-reading is-clickable">
-                    <div class="bas-ref">{!! preg_replace('/\*(.+?)\*/', '<em>$1</em>', e($t->referenceText())) !!}</div>
+                    <div class="bas-ref">{!! preg_replace('/\*(.+?)\*/', '<em>$1</em>', e($t->referenceText())) !!}@include('partials.tags', ['slug' => $t->slug()])</div>
                     <div class="bas-reading-action">
                         <a class="bas-card-link" href="{{ route('texts.show', $t) }}" aria-label="Open {{ $t->title }}"></a>
                         <span class="bas-meta">{{ number_format($t->bytes / 1024) }} KB ›</span>

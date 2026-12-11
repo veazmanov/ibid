@@ -2,7 +2,6 @@
     @include('partials.home-tabs')
     <div class="flex items-start justify-between gap-4 flex-wrap">
         <h1 class="bas-h1">Browse literature</h1>
-        <a href="{{ route('texts.index') }}" class="rp-btn">Your texts{{ ($n = auth()->user()->texts()->count()) ? " ({$n})" : '' }}</a>
     </div>
 
     @include('partials.credit', ['user' => auth()->user()])
@@ -12,6 +11,12 @@
     @endif
 
 
+    @php($allTags = collect(auth()->user()->tagsByReading())->flatten()->unique()->sort()->values())
+    @if ($allTags->isNotEmpty())
+        <div class="bas-tag-filter mb-6"><span class="bas-meta">Your tags:</span>
+            @foreach ($allTags as $t)<a class="bas-tag" href="{{ route('tags.show', $t) }}">{{ $t }}</a>@endforeach
+        </div>
+    @endif
     <ul class="space-y-3">
         @foreach ($courses as $slug => $course)
             @php($readings = $course['weeks']->flatten(1))
@@ -28,6 +33,18 @@
                 </div>
             </li>
         @endforeach
+        {{-- Everyone's one private collection: their own uploads, and any private readings they've been given. --}}
+        <li class="bas-reading is-clickable">
+            <div class="bas-ref" style="padding-left: 0; text-indent: 0;">
+                <a href="{{ route('texts.index') }}" class="font-semibold" style="color: var(--ink);">Private</a>
+                <span class="bas-meta">Your own texts and papers, seen only by you</span>
+                <div class="bas-meta">{{ $private === 1 ? '1 reading' : "{$private} readings" }}</div>
+            </div>
+            <div class="bas-reading-action">
+                <a class="bas-card-link" href="{{ route('texts.index') }}" aria-label="Open Private"></a>
+                <span class="bas-meta">›</span>
+            </div>
+        </li>
     </ul>
 
     @if ($logins)

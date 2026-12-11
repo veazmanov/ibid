@@ -12,7 +12,8 @@ class ReadingController extends Controller
     public function index(Request $request, ReadingLibrary $library): View
     {
         return view('courses.index', [
-            'courses' => $library->courses()->filter(fn ($c, $slug) => $request->user()->canSeeCourse($c, $slug)),
+            'courses' => $library->courses()->filter(fn ($c, $slug) => ! $c['private'] && $request->user()->canSeeCourse($c, $slug)),
+            'private' => $request->user()->texts()->count() + $library->privateReadings($request->user())->count(),
             'logins' => $request->user()->isAdmin()
                 ? \App\Models\Login::with('user')->latest('id')->limit(20)->get()
                 : null,
@@ -20,10 +21,14 @@ class ReadingController extends Controller
     }
 
     /** One course: its readings by week. */
-    public function course(string $course, ReadingLibrary $library): View
+    public function course(string $course, ReadingLibrary $library): View|\Illuminate\Http\RedirectResponse
     {
         $data = $library->courses()->get($course) ?? abort(404);
         abort_unless(request()->user()->canSeeCourse($data, $course), 404);
+        // A private collection is part of the reader's one Private collection.
+        if ($data['private']) {
+            return redirect()->route('texts.index');
+        }
         $query = trim((string) request()->query('q', ''));
         $terms = Reading::searchTerms($query);
         if ($terms !== []) {

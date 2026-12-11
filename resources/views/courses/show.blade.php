@@ -18,6 +18,16 @@
         <noscript><button type="submit" class="rp-btn">Search</button></noscript>
     </form>
 
+    @php($myTags = auth()->user()->tagsByReading())
+    @php($here = collect($course['weeks'])->flatten(1)->flatMap(fn ($r) => $myTags[$r->slug] ?? [])->unique()->sort()->values())
+    @if ($here->isNotEmpty())
+        <div class="bas-tag-filter mb-6" role="group" aria-label="Show readings with one of your tags">
+            <button type="button" class="bas-tag" :class="tag === '' && 'is-on'" @click="tag = ''">All</button>
+            @foreach ($here as $t)
+                <button type="button" class="bas-tag" :class="tag === @js($t) && 'is-on'" @click="tag = tag === @js($t) ? '' : @js($t)">{{ $t }}</button>
+            @endforeach
+        </div>
+    @endif
     @if ($course['weeks']->isEmpty())
         <p class="bas-meta">No reference in this course matches “{{ $query }}”.</p>
     @endif
@@ -29,8 +39,10 @@
             <ul class="space-y-3">
                 @foreach ($readings as $reading)
                     @php($clickable = $open && $reading->isAvailable())
-                    <li class="bas-reading {{ $clickable ? 'is-clickable' : 'is-unavailable' }}" data-ref="{{ $reading->referenceForSearch() }}" x-show="matches($el.dataset.ref)">
-                        <div class="bas-ref">{!! $reading->referenceHtml($style) !!}</div>
+                    <li class="bas-reading {{ $clickable ? 'is-clickable' : 'is-unavailable' }}" data-ref="{{ $reading->referenceForSearch() }}" data-tags='@json($myTags[$reading->slug] ?? [])' x-show="matches($el.dataset.ref, $el)">
+                        <div class="bas-ref">{!! $reading->referenceHtml($style) !!}
+                            @if ($clickable)@include('partials.tags', ['slug' => $reading->slug, 'tags' => $myTags[$reading->slug] ?? []])@endif
+                        </div>
                         <div class="bas-reading-action">
                             @if (! $open)
                                 <span class="bas-meta">Unavailable</span>

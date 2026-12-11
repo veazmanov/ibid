@@ -64,6 +64,9 @@ class ReadingLibrary
                 'url' => $c['url'] ?? null,
                 'restricted' => (bool) ($c['restricted'] ?? false),
                 'hidden' => (bool) ($c['hidden'] ?? false),
+                // "private": its readings belong to the Private collection of
+                // whoever can use it (with their own uploads), not a card of its own.
+                'private' => (bool) ($c['private'] ?? false),
                 // "flat": one list, no week headings (an essay's sources).
                 // Public-domain works have no weeks either.
                 'flat' => (bool) ($c['flat'] ?? false) || ! empty($c['catalogue']),
@@ -136,12 +139,12 @@ class ReadingLibrary
                 'slug' => $r->slug,
                 'label' => "{$r->author} ({$r->year})",
                 'title' => $r->title,
-                'collection' => $courses->get($slug)['title'],
+                'collection' => $courses->get($slug)['private'] ? 'Private' : $courses->get($slug)['title'],
             ] : null)
             ->filter()
             ->concat($user->texts()->latest('id')->get()
                 ->reject(fn ($t) => in_array($t->slug(), $except, true))
-                ->map(fn ($t) => ['slug' => $t->slug(), 'label' => "{$t->author} (".($t->year ?: 'n.d.').')', 'title' => $t->title, 'collection' => 'Your texts']))
+                ->map(fn ($t) => ['slug' => $t->slug(), 'label' => "{$t->author} (".($t->year ?: 'n.d.').')', 'title' => $t->title, 'collection' => 'Private']))
             ->values()->all();
     }
 
@@ -157,6 +160,20 @@ class ReadingLibrary
 
     /** About 500,000 tokens of text, at roughly four characters a token. */
     public const MAX_TEXT_CHARS = 2_000_000;
+
+    /**
+     * The library readings in this person's Private collection: those of
+     * private collections they can use.
+     *
+     * @return Collection<int, Reading>
+     */
+    public function privateReadings(\App\Models\User $user): Collection
+    {
+        return $this->courses()
+            ->filter(fn (array $c, string $slug) => $c['private'] && $user->canReadCourse($c, $slug))
+            ->flatMap(fn (array $c) => $c['weeks']->flatten(1))
+            ->unique('slug')->values();
+    }
 
     public function find(string $slug): ?Reading
     {
