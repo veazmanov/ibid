@@ -12,7 +12,7 @@
                 <div class="bas-ref">{!! $reading->referenceHtml($style) !!}@include('partials.tags', ['slug' => $reading->slug])</div>
                 <div class="bas-reading-action">
                     <a class="bas-card-link" href="{{ route('readings.show', $reading->slug) }}" aria-label="Open {{ $reading->author }} ({{ $reading->year }})"></a>
-                    <span class="bas-meta">{{ \App\Readings\Cite::page($reading->pageRange(), $style) }} ›</span>
+                    <span class="bas-meta">{{ \App\Readings\Cite::page($reading->pageRange(), $style) }}</span>
                 </div>
             </li>
         @endforeach

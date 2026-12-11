@@ -29,7 +29,7 @@
                 </div>
                 <div class="bas-reading-action">
                     <a class="bas-card-link" href="{{ route('courses.show', $slug) }}" aria-label="Open {{ $course['title'] }}"></a>
-                    <span class="bas-meta">›</span>
+                    
                 </div>
             </li>
         @endforeach
@@ -42,7 +42,7 @@
             </div>
             <div class="bas-reading-action">
                 <a class="bas-card-link" href="{{ route('texts.index') }}" aria-label="Open Private"></a>
-                <span class="bas-meta">›</span>
+                
             </div>
         </li>
     </ul>

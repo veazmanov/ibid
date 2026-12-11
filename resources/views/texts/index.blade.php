@@ -12,7 +12,7 @@
                     <div class="bas-ref">{!! $reading->referenceHtml(\App\Readings\Cite::style($reading->course)) !!}@include('partials.tags', ['slug' => $reading->slug])</div>
                     <div class="bas-reading-action">
                         <a class="bas-card-link" href="{{ route('readings.show', $reading->slug) }}" aria-label="Open {{ $reading->author }} ({{ $reading->year }})"></a>
-                        <span class="bas-meta">{{ \App\Readings\Cite::page($reading->pageRange(), \App\Readings\Cite::style($reading->course)) }} ›</span>
+                        <span class="bas-meta">{{ \App\Readings\Cite::page($reading->pageRange(), \App\Readings\Cite::style($reading->course)) }}</span>
                     </div>
                 </li>
             @endforeach
@@ -25,7 +25,7 @@
                     <div class="bas-ref">{!! preg_replace('/\*(.+?)\*/', '<em>$1</em>', e($t->referenceText())) !!}@include('partials.tags', ['slug' => $t->slug()])</div>
                     <div class="bas-reading-action">
                         <a class="bas-card-link" href="{{ route('texts.show', $t) }}" aria-label="Open {{ $t->title }}"></a>
-                        <span class="bas-meta">{{ number_format($t->bytes / 1024) }} KB ›</span>
+                        <span class="bas-meta">{{ number_format($t->bytes / 1024) }} KB</span>
                     </div>
                 </li>
             @endforeach
