@@ -35,6 +35,7 @@ class User extends Authenticatable
             'anthropic_api_key' => 'encrypted',
             'server_spend_usd' => 'float',
             'citation_styles' => 'array',
+            'drafts' => 'array',
         ];
     }
 
@@ -212,5 +213,24 @@ class User extends Authenticatable
             $this->readingTags()->create(['reading_slug' => $slug, 'tag' => $tag]);
         }
         $this->tagCache = null;
+    }
+
+    /** At most this many boxes keep a draft; the oldest goes first. */
+    public const MAX_DRAFTS = 30;
+
+    /** The half-written question in one box (see DraftController), or ''. */
+    public function draft(string $key): string
+    {
+        return (string) ($this->drafts[$key] ?? '');
+    }
+
+    public function setDraft(string $key, ?string $text): void
+    {
+        $drafts = $this->drafts ?? [];
+        unset($drafts[$key]);
+        if (trim((string) $text) !== '') {
+            $drafts[$key] = $text;
+        }
+        $this->forceFill(['drafts' => $drafts ? array_slice($drafts, -self::MAX_DRAFTS, null, true) : null])->save();
     }
 }

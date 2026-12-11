@@ -1188,3 +1188,18 @@ test('everyone has one Private collection: their uploads and any private reading
     $reader = User::factory()->create(['approved_at' => now()]);
     $this->actingAs($reader)->get(route('texts.index'))->assertOk()->assertDontSee('Mach, E. (1898)');
 });
+
+test('a half-written question waits in the new-chat and reading boxes until it is sent', function () {
+    $this->actingAs($this->user);
+    $this->putJson(route('drafts.update', 'new'), ['draft' => 'Why did Hume'])->assertOk();
+    $this->putJson(route('drafts.update', 'reading:hempel-1962'), ['draft' => 'What is a law?'])->assertOk();
+    $this->get(route('home'))->assertSee('Why did Hume');
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('What is a law?');
+    expect($this->user->fresh()->draft('new'))->toBe('Why did Hume');
+
+    // Sending it clears that box only; clearing the text clears the draft.
+    $this->post(route('discussions.start'), ['question' => 'Why did Hume doubt induction?', 'part' => 'discussion']);
+    expect($this->user->fresh()->draft('new'))->toBe('')->and($this->user->fresh()->draft('reading:hempel-1962'))->toBe('What is a law?');
+    $this->putJson(route('drafts.update', 'reading:hempel-1962'), ['draft' => ''])->assertOk();
+    expect($this->user->fresh()->drafts)->toBeNull();
+});

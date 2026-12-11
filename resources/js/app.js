@@ -259,6 +259,32 @@ Alpine.data('basTags', (url, initial) => ({
     },
 }));
 
+// Keeps a half-written question in a box with no chat yet (the new-chat box,
+// a reading's box) on the server, so it waits for the reader on any device.
+window.basKeepDraft = (data, url) => {
+    let saved = data.text, changedAt = 0, saving = false;
+    data.draftState = '';
+    Alpine.effect(() => { if (data.text !== saved) changedAt = Date.now(); });
+    const save = (leaving = false) => {
+        if (data.busy || saving || data.text === saved) return;
+        const text = data.text;
+        saving = true;
+        data.draftState = 'Saving…';
+        fetch(url, {
+            method: 'PUT',
+            keepalive: leaving && text.length < 60000,
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
+            body: JSON.stringify({ draft: text }),
+        })
+            .then((r) => { if (!r.ok) throw new Error(r.status); saved = text; data.draftState = text.trim() ? 'Draft saved' : ''; })
+            .catch(() => { data.draftState = 'Draft not saved yet'; })
+            .finally(() => { saving = false; });
+    };
+    setInterval(() => { if (changedAt && Date.now() - changedAt >= 1200) save(); }, 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(true); });
+    if (saved.trim()) data.draftState = 'Draft saved';
+};
+
 Alpine.start();
 
 // Ibid writes mathematical notation as TeX: $...$ inline, $$...$$ on its own line.

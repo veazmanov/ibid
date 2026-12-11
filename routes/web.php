@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
     Route::redirect('/courses', '/library');
     Route::get('/courses/{course}', [ReadingController::class, 'course'])->name('courses.show');
     Route::get('/readings/{slug}', [ReadingController::class, 'show'])->name('readings.show');
+    Route::put('/drafts/{key}', [\App\Http\Controllers\DraftController::class, 'update'])->where('key', '[A-Za-z0-9:_.-]{1,200}')->name('drafts.update');
     Route::put('/readings/{slug}/tags', [\App\Http\Controllers\TagController::class, 'update'])->name('readings.tags');
     Route::get('/tags/{tag}', [\App\Http\Controllers\TagController::class, 'show'])->name('tags.show');
     // The whole transcription: admin only (the texts are copyrighted).

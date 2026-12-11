@@ -25,8 +25,9 @@
     @php($models = \App\Bas\Tutor::models())
     @php($chosen = old('model', isset($models[$lastModel]) ? $lastModel : config('bas.anthropic.model')))
     <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" class="bas-setup"
-        x-data="{ busy: false, mode: @js(old('question') ? (old('part') === 'find' ? 'find' : 'ask') : null), part: '', text: @js(old('question', '')), tModel: @js($chosen), tAttach: '' }"
-        @submit="busy = true">
+        x-data="{ busy: false, mode: @js(old('question') ? (old('part') === 'find' ? 'find' : 'ask') : (auth()->user()->draft('reading:'.$reading->slug) !== '' ? 'ask' : null)), part: '', text: @js(old('question', auth()->user()->draft('reading:'.$reading->slug))), tModel: @js($chosen), tAttach: '', draftState: '' }"
+        x-init="basKeepDraft($data, @js(route('drafts.update', 'reading:'.$reading->slug)))"
+        @submit="busy = true; $dispatch('bas-sent')">
         @csrf
         <input type="hidden" name="level" value="easy">
         <input type="hidden" name="mode" value="free">
@@ -59,6 +60,7 @@
                 @if ($attachable)
                     <button type="button" class="bas-link bas-clip mr-auto" x-show="picked.length < max" @click="show()" title="Attach up to five other readings to compare with this one">@include('partials.clip-icon') Attach a reading</button>
                 @endif
+                <span class="bas-meta" x-show="draftState" x-text="draftState" title="Your question is kept as you type, so you can come back to it later"></span>
                 <span class="bas-meta" x-text="tokens(mode === 'find' ? 'find' : 'ask', text)"></span>
                 <button type="button" x-ref="send" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''"
                     @click="part = mode === 'find' ? 'find' : 'discussion'; $nextTick(() => $el.form.requestSubmit())"

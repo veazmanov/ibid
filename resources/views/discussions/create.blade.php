@@ -13,7 +13,8 @@
     @php($chosen = old('model', isset($models[$lastModel]) ? $lastModel : config('bas.anthropic.model')))
     @php($tokensUrl = route('discussions.start-tokens'))
     <form method="POST" action="{{ route('discussions.start') }}"
-        x-data="{ busy: false, part: 'discussion', text: @js(old('question', '')), tModel: @js($chosen), tAttach: '' }" @submit="busy = true">
+        x-data="{ busy: false, part: 'discussion', text: @js(old('question', auth()->user()->draft('new'))), tModel: @js($chosen), tAttach: '', draftState: '' }" @submit="busy = true; $dispatch('bas-sent')"
+        x-init="basKeepDraft($data, @js(route('drafts.update', 'new')))">
         @csrf
         <input type="hidden" name="part" x-bind:value="part">
         <div x-data="basTokens(@js($tokensUrl.'?model='.$chosen))"
@@ -27,6 +28,7 @@
                 @keydown.meta.enter.prevent="text.trim() && $refs.ask.click()" @keydown.ctrl.enter.prevent="text.trim() && $refs.ask.click()"></textarea>
             <div class="flex items-center justify-end gap-3 flex-wrap">
                 <button type="button" class="bas-link bas-clip mr-auto" x-show="picked.length < max" @click="show()" title="Attach a reading: Ibid then answers from the text, with pages">@include('partials.clip-icon') Attach a reading</button>
+                <span class="bas-meta" x-show="draftState" x-text="draftState" title="Your question is kept as you type, so you can come back to it later"></span>
                 <span class="bas-meta" x-text="tokens('ask', text)"></span>
                 <button type="button" class="rp-btn" x-show="picked.length" x-cloak x-bind:disabled="busy || text.trim() === ''"
                     title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary."

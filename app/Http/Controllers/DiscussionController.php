@@ -32,6 +32,8 @@ class DiscussionController extends Controller
             'attach' => ['nullable', 'array', 'max:'.(Discussion::MAX_ATTACHED + 1)],
             'attach.*' => ['distinct', Rule::in(array_column($library->attachable($request->user()), 'slug'))],
         ]);
+        // The question is on its way: the new-chat box starts empty next time.
+        $request->user()->setDraft('new', null);
         $attach = array_values(array_filter($input['attach'] ?? []));
         if ($attach) {
             $request->merge(['attach' => array_slice($attach, 1)]);
@@ -65,6 +67,7 @@ class DiscussionController extends Controller
      */
     public function store(Request $request, string $slug, ReadingLibrary $library): RedirectResponse
     {
+        $request->user()->setDraft('reading:'.$slug, null);
         $reading = $library->find($slug);
         abort_if($reading === null || ! $reading->isAvailable(), 404);
         $library->courseOrAbort($request->user(), $reading);
