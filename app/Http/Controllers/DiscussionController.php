@@ -167,16 +167,6 @@ class DiscussionController extends Controller
 
     /** Attach another reading to a free discussion (from the paperclip). */
     /** Rename a thread; an empty name goes back to the automatic one. */
-    public function rename(Request $request, Discussion $discussion): RedirectResponse|JsonResponse
-    {
-        $this->authorizeOwner($request, $discussion);
-        $data = $request->validate(['title' => ['nullable', 'string', 'max:120']]);
-        $discussion->update(['title' => filled($data['title'] ?? null) ? trim(preg_replace('/\s+/', ' ', $data['title'])) : null]);
-
-        return $request->expectsJson()
-            ? response()->json(['title' => $discussion->load('turns')->title()])
-            : back();
-    }
 
     public function attach(Request $request, Discussion $discussion, ReadingLibrary $library): JsonResponse
     {
@@ -230,6 +220,19 @@ class DiscussionController extends Controller
             'Content-Type' => 'text/plain; charset=utf-8',
             'Content-Disposition' => "attachment; filename=\"{$name}\"",
         ]);
+    }
+
+    public function rename(Request $request, Discussion $discussion): RedirectResponse|JsonResponse
+    {
+        $this->authorizeOwner($request, $discussion);
+        $data = $request->validate(['title' => ['nullable', 'string', 'max:120']]);
+        // A name the reader gives is kept: Ibid stops renaming the chat. Clearing it hands naming back.
+        $named = filled($data['title'] ?? null);
+        $discussion->forceFill(['title' => $named ? trim(preg_replace('/\s+/', ' ', $data['title'])) : null, 'title_by_reader' => $named])->save();
+
+        return $request->expectsJson()
+            ? response()->json(['title' => $discussion->load('turns')->title()])
+            : back();
     }
 
     /** One of Ibid's answers on its own, as .txt, .html or .pdf, with the question it answers. */
@@ -386,6 +389,8 @@ class DiscussionController extends Controller
         } finally {
             $lock->release();
         }
+        // Name the chat once the reader has their answer.
+        \Illuminate\Support\defer(fn () => ($d = $discussion->fresh()) && $tutor->nameChat($d));
 
         if ($request->expectsJson()) {
             return $this->chatResponse($discussion);

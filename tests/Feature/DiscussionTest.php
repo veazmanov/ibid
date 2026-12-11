@@ -955,6 +955,36 @@ test('a thread can be renamed by its owner, and an empty name restores the autom
     $this->actingAs($other)->patchJson(route('discussions.rename', $discussion), ['title' => 'Mine'])->assertNotFound();
 });
 
+test('a small model names each chat after its first answer and renames it as the chat moves on; a name the reader gives is kept', function () {
+    $this->actingAs($this->user);
+    $this->tutor->replies = [['answer' => 'One.', 'beyond' => '', 'citations' => [], 'transcription_issues' => []], ['answer' => 'Two.', 'beyond' => '', 'citations' => [], 'transcription_issues' => []], ['answer' => 'Three.', 'beyond' => '', 'citations' => [], 'transcription_issues' => []]];
+    $this->tutor->titles = ['Deduction versus induction', 'Statistical explanation'];
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What are the two types?']);
+    $discussion = Discussion::sole();
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    expect($discussion->fresh()->title)->toBe('Deduction versus induction')
+        ->and($this->tutor->titleRequests[0]['model'])->toBe(config('bas.anthropic.find_model'))
+        ->and($this->tutor->titleRequests[0]['messages'][0]['content'])->toContain('What are the two types?');
+
+    // The second question keeps the name; the third renames it, knowing the current one.
+    foreach (['And the second?', 'What about probability?'] as $q) {
+        $this->postJson(route('discussions.answer', $discussion), ['answer' => $q]);
+        $this->postJson(route('discussions.next', $discussion))->assertOk();
+    }
+    expect($this->tutor->titleRequests)->toHaveCount(2)
+        ->and($this->tutor->titleRequests[1]['messages'][0]['content'])->toContain('<current_title>Deduction versus induction</current_title>')
+        ->and($discussion->fresh()->title)->toBe('Statistical explanation');
+
+    // Once the reader names it, Ibid leaves the name alone.
+    $this->patchJson(route('discussions.rename', $discussion), ['title' => 'My own name'])->assertOk();
+    foreach (range(4, 6) as $i) {
+        $this->tutor->replies[] = ['answer' => "Reply {$i}.", 'beyond' => '', 'citations' => [], 'transcription_issues' => []];
+        $this->postJson(route('discussions.answer', $discussion), ['answer' => "Question {$i}?"]);
+        $this->postJson(route('discussions.next', $discussion))->assertOk();
+    }
+    expect($this->tutor->titleRequests)->toHaveCount(2)->and($discussion->fresh()->title)->toBe('My own name');
+});
+
 test('a reading can be listed in several collections, keeping one set of threads, and any of them grants access', function () {
     $library = app(\App\Readings\ReadingLibrary::class);
     $woody = $library->find('woody-2015');

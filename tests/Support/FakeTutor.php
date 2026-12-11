@@ -17,6 +17,18 @@ class FakeTutor extends Tutor
     /** @var list<array|\Throwable> */
     public array $replies = [];
 
+    /** The titles the small model "gives", in order; requests are recorded in $titleRequests. */
+    public array $titles = [];
+
+    public array $titleRequests = [];
+
+    protected function sendTitle(array $request): array
+    {
+        $this->titleRequests[] = $request;
+
+        return ['text' => json_encode(['title' => array_shift($this->titles) ?? '']), 'blocks' => [], 'usage' => ['input_tokens' => 100, 'output_tokens' => 10], 'sources' => []];
+    }
+
     /** Wikipedia articles each reply "looked up", in order. */
     public array $sources = [];
 

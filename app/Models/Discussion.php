@@ -16,7 +16,8 @@ class Discussion extends Model
 
     protected function casts(): array
     {
-        return ['finished_at' => 'datetime', 'attached_slugs' => 'array'];
+        return [
+            'title_by_reader' => 'boolean', 'finished_at' => 'datetime', 'attached_slugs' => 'array'];
     }
 
     /**

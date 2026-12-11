@@ -2,6 +2,8 @@
 
 namespace App\Bas;
 
+use Illuminate\Support\Str;
+
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\AuthenticationException;
 use Anthropic\Core\Exceptions\BadRequestException;
@@ -240,6 +242,61 @@ class Tutor
             'key_source' => $key['source'],
             'cost_usd' => $cost,
         ]);
+    }
+
+    /** After how many questions a chat is (re)named: first, then as it moves on. */
+    public const NAME_AT = [1, 3, 6, 10, 15, 25];
+
+    /**
+     * Names an open chat with the small model, from what the reader has
+     * asked (not the reading's text), so it costs a fraction of a cent:
+     * after the first question, and again at NAME_AT as the chat moves on.
+     * A name the reader gave is never replaced.
+     */
+    public function nameChat(Discussion $discussion): void
+    {
+        $asked = $discussion->turns()->where('role', Turn::STUDENT)->where('find', false)->orderBy('id')->pluck('body');
+        if (! $discussion->isOpenEnded() || $discussion->title_by_reader || ! in_array($asked->count(), self::NAME_AT, true)) {
+            return;
+        }
+        $user = $discussion->user;
+        $key = $user->apiKeyForRequest();
+        if (! $key) {
+            return;
+        }
+        $model = config('bas.anthropic.find_model');
+        $reading = $discussion->reading();
+        $questions = $asked->count() > 8 ? $asked->take(2)->concat($asked->slice(-6)) : $asked;
+        $list = $questions->map(fn ($q) => '<question>'.Str::limit(trim($q), 400).'</question>')->implode("\n");
+        $current = filled($discussion->getAttributes()['title'] ?? null) ? "\n<current_title>{$discussion->title}</current_title>" : '';
+
+        try {
+            $result = $this->sendTitle([
+                'api_key' => $key['key'],
+                'model' => $model,
+                'effort' => config('bas.anthropic.find_effort'),
+                'system' => [['type' => 'text', 'text' => 'You name chats in a reading assistant, for the list of chats in its sidebar. Give a short title, three to seven words, in sentence case, that says what the reader is asking about: the topic or question, not the reading\'s title (the reading is shown beside it) and not "Questions about…". No quotation marks, no full stop. If there is a current title and it still fits the chat as a whole, return it unchanged; rename only when the chat has moved on.']],
+                'messages' => [['role' => 'user', 'content' => ($reading ? "<reading>{$reading->author} ({$reading->year}), {$reading->title}</reading>\n" : '').$list.$current]],
+                'schema' => ['type' => 'object', 'properties' => ['title' => ['type' => 'string']], 'required' => ['title'], 'additionalProperties' => false],
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return;
+        }
+        if ($key['source'] === 'server') {
+            $user->increment('server_spend_usd', Pricing::cost($result['usage'], $model));
+        }
+        $title = trim(preg_replace('/\s+/', ' ', (string) (json_decode($result['text'], true)['title'] ?? '')), " \"'“”.");
+        if ($title !== '') {
+            $discussion->forceFill(['title' => Str::limit($title, 80, '…')])->save();
+        }
+    }
+
+    /** The title request; a seam for tests. */
+    protected function sendTitle(array $request): array
+    {
+        return $this->send($request);
     }
 
     /**
