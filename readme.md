@@ -130,9 +130,18 @@ as private texts (`user_texts` with `stacks_id`) of one reader, the one whose
 email is `BAS_STACKS_OWNER`, and of no one else: like any reader's own
 upload, they can only be seen, attached or chatted about by that reader, not
 by admins (`tests/Feature/StacksTest.php`). Set `BAS_STACKS_TOKEN` to Stacks'
-`STACKS_API_TOKEN`. The sync runs in the background when the owner opens the
+read-only `STACKS_READ_TOKEN`. In `.env`:
+
+```
+BAS_STACKS_URL=https://stacks.vjbe.net
+BAS_STACKS_TOKEN=...
+BAS_STACKS_OWNER=you@example.com   # the owner's Ibid login email
+```
+
+Edit it with `./deploy.sh env`, which reloads the cached config. The sync runs in the background when the owner opens the
 home page or their texts (at most every 10 minutes), or by hand with
-`php artisan ibid:sync-stacks`. Texts deleted in Stacks go here too; fix
+`php artisan ibid:sync-stacks`, or at once with the Send to Ibid button in
+Stacks, which calls `POST /api/stacks/sync` with the same token. Texts deleted in Stacks go here too; fix
 typos in Stacks, as the next sync overwrites changes made here.
 
 ## Local setup
@@ -160,14 +169,15 @@ The tests never call the API (`tests/Support/FakeTutor.php`).
 
 Same Hetzner VPS as the other apps, own SQLite database. The server has no
 Node, so `public/build` is committed: run `npm run build` and commit before
-pushing CSS/JS changes. Then:
+pushing CSS/JS changes. Then, from the repo root on your laptop:
 
 ```sh
-ssh hetzner
-cd /var/www/ibid.vjbe.net && ./deploy.sh
+./deploy.sh        # tests, git push, then updates the server over ssh
+./deploy.sh env    # edit the server .env in vim; the config reloads when you quit
 ```
 
-`deploy.sh` pulls this public repository over HTTPS and the private texts
+It stops if you're not on main or have uncommitted changes. Run on the
+server itself, `./deploy.sh` does just the server half. On the server it pulls this public repository over HTTPS and the private texts
 repository (cloned in `resources/readings/texts`) over SSH with a deploy
 key (`github.com-ibid` in `~/.ssh/config`). Code identifiers still say
 `bas` (`App\Bas`, `config/bas.php`, `BAS_*` settings, CSS classes). Caddy config is in `deploy/Caddyfile.ibid.vjbe.net` and in

@@ -14,7 +14,7 @@ class SyncStacks extends Command
     public function handle(StacksSync $sync): int
     {
         if (! StacksSync::owner()) {
-            $this->error('Set BAS_STACKS_URL, BAS_STACKS_TOKEN and BAS_STACKS_OWNER (a reader who has signed in) in .env.');
+            $this->error('Set BAS_STACKS_URL, BAS_STACKS_TOKEN and BAS_STACKS_OWNER (a reader who has signed in) in .env, then run php artisan config:cache.');
 
             return self::FAILURE;
         }

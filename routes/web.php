@@ -88,3 +88,9 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+// Stacks' "Send to Ibid" button (bearer token, no session).
+Route::post('/api/stacks/sync', [\App\Http\Controllers\StacksController::class, 'sync'])
+    ->middleware('throttle:20,1')
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
+    ->name('stacks.sync');

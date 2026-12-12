@@ -86,3 +86,13 @@ test('nothing happens when the link is not set up, and the token never leaves St
     Http::assertNotSent(fn ($r) => str_contains($r->url(), 'evil.test'));
     expect(UserText::count())->toBe(0);
 });
+
+test('Stacks can ask for a sync right away, with the token only', function () {
+    $this->postJson(route('stacks.sync'))->assertUnauthorized();
+    $this->postJson(route('stacks.sync'), [], ['Authorization' => 'Bearer wrong'])->assertUnauthorized();
+    expect(UserText::count())->toBe(0);
+
+    $this->postJson(route('stacks.sync'), [], ['Authorization' => 'Bearer stacks-token'])
+        ->assertOk()->assertExactJson(['added' => 1, 'updated' => 0, 'removed' => 0]);
+    expect(UserText::sole()->user_id)->toBe($this->owner->id);
+});
