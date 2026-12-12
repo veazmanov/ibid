@@ -201,7 +201,7 @@ Alpine.data('basReveal', () => ({
     },
 }));
 
-// Rename a thread in place. An empty name restores the automatic one.
+// Rename a chat in place. An empty name restores the automatic one.
 Alpine.data('basRename', (title, url) => ({
     title,
     draft: '',

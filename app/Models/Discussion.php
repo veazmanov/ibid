@@ -83,11 +83,11 @@ class Discussion extends Model
         return $this->reading_slug === null ? null : app(ReadingLibrary::class)->find($this->reading_slug);
     }
 
-    /** Most readings a thread can have attached besides its own. */
+    /** Most readings a chat can have attached besides its own. */
     public const MAX_ATTACHED = 5;
 
     /**
-     * The other readings attached to this thread, in the order attached.
+     * The other readings attached to this chat, in the order attached.
      *
      * @return list<Reading>
      */
@@ -103,7 +103,7 @@ class Discussion extends Model
         return $this->isOpenEnded() && count($this->attached_slugs ?? []) < self::MAX_ATTACHED;
     }
 
-    /** A title for the thread list: the quiz kind, or the first thing the student asked. */
+    /** A title for the chat list: the quiz kind, or the first thing the student asked. */
     public function title(): string
     {
         if (filled($this->attributes['title'] ?? null)) {

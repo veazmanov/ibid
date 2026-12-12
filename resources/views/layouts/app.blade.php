@@ -20,7 +20,7 @@
     <header class="bas-header">
         <div class="bas-header-inner flex items-center gap-5 h-14">
             @auth
-                <button type="button" class="bas-sidebar-toggle" @click="sidebar = ! sidebar" aria-label="Threads and collections">☰</button>
+                <button type="button" class="bas-sidebar-toggle" @click="sidebar = ! sidebar" aria-label="Chats and collections">☰</button>
             @endauth
             <a href="{{ auth()->check() ? route('home') : route('login') }}" class="bas-brand mr-auto"><span class="bas-brand-name">Ibid.</span></a>
             <nav class="flex items-center gap-5 text-sm">

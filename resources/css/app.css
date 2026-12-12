@@ -962,16 +962,16 @@ html { scroll-behavior: smooth; }
 .bas-attach-list button { display: flex; width: 100%; justify-content: space-between; gap: 12px; text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
 .bas-attach-list button:hover { background: rgba(127, 127, 127, 0.08); }
 
-/* Threads on a reading */
-.bas-threads { margin-top: 36px; }
-.bas-thread { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.bas-thread a { color: var(--ink); }
+/* Chats on a reading */
+.bas-chats { margin-top: 36px; }
+.bas-chat-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.bas-chat-row a { color: var(--ink); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .bas-attach-list button > .bas-meta { white-space: nowrap; }
 .bas-chip-inline { display: inline-flex; vertical-align: -1px; color: var(--ink-soft); }
 .bas-sidebar-new { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
-.bas-new-thread { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
-.bas-new-thread span { font-size: 18px; line-height: 1; }
+.bas-new-chat { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+.bas-new-chat span { font-size: 18px; line-height: 1; }
 
 /* Cards that open as a whole: an overlay link; real links inside stay clickable above it. */
 .bas-reading.is-clickable { position: relative; cursor: pointer; transition: border-color 0.15s; }
@@ -994,7 +994,7 @@ html { scroll-behavior: smooth; }
 .bas-rename-btn:hover, .bas-rename-btn:focus-visible { opacity: 1; }
 .bas-rename-form { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; width: 100%; }
 .bas-rename-form input { flex: 1; min-width: 12em; font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper-card); color: inherit; }
-.bas-thread-title { font-size: 20px; font-weight: 500; line-height: 1.35; }
+.bas-chat-title { font-size: 20px; font-weight: 500; line-height: 1.35; }
 
 /* APA / Chicago switch, per collection */
 .bas-cite-style { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font-size: 12px; vertical-align: middle; }

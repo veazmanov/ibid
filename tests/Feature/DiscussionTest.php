@@ -239,15 +239,15 @@ test('discussions are private to their owner', function () {
     $this->actingAs($other)->post(route('discussions.next', $discussion))->assertNotFound();
 });
 
-test('a reading lists its threads; the old chat list redirects home', function () {
+test('a reading lists its chats; the old chat list redirects home', function () {
     $this->tutor->replies = [FakeTutor::reply()];
     $this->actingAs($this->user);
     start('woody-2015', 'arguments');
     $this->post(route('discussions.store', 'woody-2015'), ['part' => 'discussion', 'question' => 'What does Woody mean by functional explanation?']);
 
     $this->get(route('readings.show', 'woody-2015'))->assertOk()
-        ->assertSee('Your threads on this reading')->assertSee('Quiz (conceptual)')->assertSee('What does Woody mean by functional explanation?');
-    $this->get(route('readings.show', 'hempel-1962'))->assertDontSee('Your threads on this reading');
+        ->assertSee('Your chats on this reading')->assertSee('Quiz (conceptual)')->assertSee('What does Woody mean by functional explanation?');
+    $this->get(route('readings.show', 'hempel-1962'))->assertDontSee('Your chats on this reading');
     $this->get('/chats')->assertRedirect('/');
 });
 
@@ -468,7 +468,7 @@ test('the about page explains how Ibid works, to readers and to visitors who are
     $this->get(route('settings'))->assertSee('Each chat keeps the model it started with');
 });
 
-test('the sidebar lists the reading\'s threads, and an ended chat with no answers shows no score', function () {
+test('the sidebar lists the reading\'s chats, and an ended chat with no answers shows no score', function () {
     $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments', 'mode' => 'choice']);
     $discussion = Discussion::sole();
     $this->post(route('discussions.finish', $discussion));
@@ -477,7 +477,7 @@ test('the sidebar lists the reading\'s threads, and an ended chat with no answer
         $this->get($url)->assertSee('bas-sidebar', false)->assertSee('New chat')->assertSee('Library')->assertSee('POS II');
     }
     foreach ([route('readings.show', 'hempel-1962'), route('discussions.show', $discussion)] as $url) {
-        $this->get($url)->assertSee('Threads')->assertSee('bas-new-thread', false)->assertSee('on Hempel (1962/1998)')->assertSee('Quiz (conceptual)');
+        $this->get($url)->assertSee('Chats')->assertSee('bas-new-chat', false)->assertSee('on Hempel (1962/1998)')->assertSee('Quiz (conceptual)');
     }
     $this->get(route('discussions.show', $discussion))->assertSee('is-current', false);
     $this->get(route('readings.show', 'hempel-1962'))->assertSee('finished')->assertDontSee('0 of 0 right');
@@ -910,7 +910,7 @@ test('a second reading can be attached to a free discussion, once, and is read a
     // Ask counts the main reading and both attached; the quizzes don't take them.
     expect(collect($this->tutor->counted)->slice(-4)->map(fn ($r) => count($r['system']))->values()->all())->toBe([4, 4, 2, 2]);
 
-    // Attaching partway through a thread.
+    // Attaching partway through a chat.
     $this->tutor->replies = [['answer' => 'It is what is explained (p. 686).', 'citations' => []]];
     $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What is an explanandum?']);
     $later = Discussion::latest('id')->first();
@@ -940,7 +940,7 @@ test('each reply shows what it used: tokens, thinking and a rough energy estimat
     $this->get(route('about'))->assertSee('id="footprint"', false)->assertSee('0.0005 Wh');
 });
 
-test('a thread can be renamed by its owner, and an empty name restores the automatic one', function () {
+test('a chat can be renamed by its owner, and an empty name restores the automatic one', function () {
     $this->tutor->replies = [FakeTutor::reply()];
     $this->actingAs($this->user);
     start('hempel-1962', 'arguments');
@@ -948,7 +948,7 @@ test('a thread can be renamed by its owner, and an empty name restores the autom
 
     $this->patchJson(route('discussions.rename', $discussion), ['title' => '  Laws   and explanation '])->assertOk()->assertJson(['title' => 'Laws and explanation']);
     $this->get(route('readings.show', 'hempel-1962'))->assertSee('Laws and explanation');
-    $this->get(route('discussions.show', $discussion))->assertSee('Laws and explanation')->assertSee('Rename this thread');
+    $this->get(route('discussions.show', $discussion))->assertSee('Laws and explanation')->assertSee('Rename this chat');
     $this->patchJson(route('discussions.rename', $discussion), ['title' => ''])->assertJson(['title' => 'Quiz (conceptual)']);
 
     $other = User::factory()->create();
@@ -985,7 +985,7 @@ test('a small model names each chat after its first answer and renames it as the
     expect($this->tutor->titleRequests)->toHaveCount(2)->and($discussion->fresh()->title)->toBe('My own name');
 });
 
-test('a reading can be listed in several collections, keeping one set of threads, and any of them grants access', function () {
+test('a reading can be listed in several collections, keeping one set of chats, and any of them grants access', function () {
     $library = app(\App\Readings\ReadingLibrary::class);
     $woody = $library->find('woody-2015');
     expect($woody->courses())->toBe(['pos-2', 'pos-2-essay'])

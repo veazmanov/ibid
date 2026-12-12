@@ -1,21 +1,21 @@
-{{-- Beside every page (a drawer on narrow screens): on a reading or a chat on one, that reading's threads; elsewhere, recent chats and the collections. --}}
+{{-- Beside every page (a drawer on narrow screens): on a reading or a chat on one, that reading's chats; elsewhere, recent chats and the collections. --}}
 @php($current = request()->route('discussion'))
 @php($slug = $current?->reading_slug ?? (request()->routeIs('readings.*') ? request()->route('slug') : null))
 @php($library = app(\App\Readings\ReadingLibrary::class))
 @php($sideReading = $slug ? $library->find($slug) : null)
-<aside class="bas-sidebar" :class="{ 'is-open': sidebar }" aria-label="{{ $sideReading ? 'Threads' : 'Chats' }}">
+<aside class="bas-sidebar" :class="{ 'is-open': sidebar }" aria-label="Chats">
     <div class="bas-sidebar-head">
-        <span class="bas-who">{{ $sideReading ? 'Threads' : 'Chats' }}</span>
+        <span class="bas-who">Chats</span>
         <button type="button" class="bas-sidebar-close" @click="sidebar = false" aria-label="Close">×</button>
     </div>
     @if ($sideReading)
         @php($chats = auth()->user()->discussions()->with('turns')->where('reading_slug', $slug)->latest('id')->get())
         <div class="bas-sidebar-new">
-            <a href="{{ route('readings.show', $slug) }}" class="rp-btn rp-btn-solid bas-new-thread"><span aria-hidden="true">+</span> New</a>
+            <a href="{{ route('readings.show', $slug) }}" class="rp-btn rp-btn-solid bas-new-chat"><span aria-hidden="true">+</span> New</a>
             <span class="bas-meta">on {{ $sideReading->author }} ({{ $sideReading->year }})</span>
         </div>
         @if ($chats->isEmpty())
-            <p class="bas-meta px-3">No threads on this reading yet.</p>
+            <p class="bas-meta px-3">No chats on this reading yet.</p>
         @else
             <ul>
                 @foreach ($chats as $d)
@@ -32,7 +32,7 @@
     @else
         @php($chats = auth()->user()->discussions()->with('turns')->latest('id')->limit(30)->get())
         <div class="bas-sidebar-new">
-            <a href="{{ route('home') }}" class="rp-btn rp-btn-solid bas-new-thread"><span aria-hidden="true">+</span> New chat</a>
+            <a href="{{ route('home') }}" class="rp-btn rp-btn-solid bas-new-chat"><span aria-hidden="true">+</span> New chat</a>
         </div>
         @if ($chats->isNotEmpty())
             <ul>

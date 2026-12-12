@@ -123,7 +123,7 @@ class ReadingLibrary
     }
 
     /**
-     * Readings this person can attach to a thread: transcribed, in a
+     * Readings this person can attach to a chat: transcribed, in a
      * collection they can use, not hidden, and not the main reading.
      *
      * @return list<array{slug: string, label: string, title: string, collection: string}>

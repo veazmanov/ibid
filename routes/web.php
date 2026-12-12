@@ -61,7 +61,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/readings/{slug}/chats', [DiscussionController::class, 'store'])
         ->name('discussions.store');
 
-    // Threads live on their reading's page now; the old list redirects home.
+    // Chats live on their reading's page now; the old list redirects home.
     Route::redirect('/chats', '/')->name('discussions.index');
     Route::get('/chats/{discussion}', [DiscussionController::class, 'show'])->name('discussions.show');
     Route::get('/readings/{slug}/tokens', [TokenController::class, 'reading'])->name('readings.tokens');

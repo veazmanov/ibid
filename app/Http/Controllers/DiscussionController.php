@@ -166,7 +166,7 @@ class DiscussionController extends Controller
     }
 
     /** Attach another reading to a free discussion (from the paperclip). */
-    /** Rename a thread; an empty name goes back to the automatic one. */
+    /** Rename a chat; an empty name goes back to the automatic one. */
 
     public function attach(Request $request, Discussion $discussion, ReadingLibrary $library): JsonResponse
     {

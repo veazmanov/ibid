@@ -9,7 +9,7 @@
             '' => $discussion->partLabel(),
         ])])
         @php($discussion->loadMissing('turns'))
-        <h1 class="bas-thread-title mt-2">@include('partials.rename-thread', ['d' => $discussion])</h1>
+        <h1 class="bas-chat-title mt-2">@include('partials.rename-chat', ['d' => $discussion])</h1>
         @php($style = \App\Readings\Cite::forDiscussion($discussion))
         @if ($reading)
             <div class="bas-ref mt-2">{!! $reading->referenceHtml($style) !!}</div>
@@ -21,7 +21,7 @@
             <div class="bas-ref mt-1"><span class="bas-chip-inline" title="Attached: Ibid reads this alongside the main reading">@include('partials.clip-icon')</span> {!! $attachedReading->referenceHtml($style) !!}</div>
         @endforeach
         @if ($reading && $discussion->isOpenEnded() && $reading->isAvailable())
-            {{-- Once there is a reading: quiz on it, in a new thread. --}}
+            {{-- Once there is a reading: quiz on it, in a new chat. --}}
             <div class="bas-quiz-row" style="border-top: 0; padding-top: 0;">
                 <span class="bas-meta">Quiz yourself on {{ $reading->author }}:</span>
                 @foreach (['terms' => 'Quiz (factual)', 'arguments' => 'Quiz (conceptual)'] as $part => $label)

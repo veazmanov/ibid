@@ -82,20 +82,20 @@
         </label>
     </form>
 
-    {{-- This reading's threads, newest first; and threads elsewhere that attached it. --}}
-    @if ($threads->isNotEmpty())
-        <section class="bas-threads">
-            <h2 class="bas-h2">Your threads on this reading</h2>
-            @foreach ($threads as $d)
-                @include('readings.thread', ['d' => $d])
+    {{-- This reading's chats, newest first; and chats elsewhere that attached it. --}}
+    @if ($chats->isNotEmpty())
+        <section class="bas-chats">
+            <h2 class="bas-h2">Your chats on this reading</h2>
+            @foreach ($chats as $d)
+                @include('readings.chat', ['d' => $d])
             @endforeach
         </section>
     @endif
     @if ($mentioned->isNotEmpty())
-        <section class="bas-threads">
+        <section class="bas-chats">
             <h2 class="bas-h2">Mentioned in</h2>
             @foreach ($mentioned as $d)
-                @include('readings.thread', ['d' => $d, 'main' => true])
+                @include('readings.chat', ['d' => $d, 'main' => true])
             @endforeach
         </section>
     @endif
