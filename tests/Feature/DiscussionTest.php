@@ -468,16 +468,16 @@ test('the about page explains how Ibid works, to readers and to visitors who are
     $this->get(route('settings'))->assertSee('Each chat keeps the model it started with');
 });
 
-test('the sidebar lists the reading\'s chats, and an ended chat with no answers shows no score', function () {
+test('the sidebar is the same on every page, with one New chat, and an ended chat with no answers shows no score', function () {
     $this->actingAs($this->user)->post('/readings/hempel-1962/chats', ['part' => 'arguments', 'mode' => 'choice']);
     $discussion = Discussion::sole();
     $this->post(route('discussions.finish', $discussion));
 
-    foreach (['/', route('about'), route('settings')] as $url) {
-        $this->get($url)->assertSee('bas-sidebar', false)->assertSee('New chat')->assertSee('Library')->assertSee('POS II');
-    }
-    foreach ([route('readings.show', 'hempel-1962'), route('discussions.show', $discussion)] as $url) {
-        $this->get($url)->assertSee('Chats')->assertSee('bas-new-chat', false)->assertSee('on Hempel (1962/1998)')->assertSee('Quiz (conceptual)');
+    // No second, nested list inside a reading or a chat on one.
+    foreach (['/', route('about'), route('settings'), route('readings.show', 'hempel-1962'), route('discussions.show', $discussion)] as $url) {
+        $html = $this->get($url)->assertSee('bas-sidebar', false)->assertSee('New chat')->assertSee('Library')->assertSee('POS II')
+            ->assertSee('Quiz (conceptual)')->assertDontSee('on Hempel (1962/1998)')->getContent();
+        expect(substr_count($html, 'bas-new-chat'))->toBe(1);
     }
     $this->get(route('discussions.show', $discussion))->assertSee('is-current', false);
     $this->get(route('readings.show', 'hempel-1962'))->assertSee('finished')->assertDontSee('0 of 0 right');
