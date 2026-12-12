@@ -1,6 +1,7 @@
 <x-app-layout :title="'Fix '.$text->title">
     @include('partials.breadcrumb', ['crumbs' => [route('texts.index') => 'Private', route('texts.show', $text) => $text->author.' ('.($text->year ?: 'n.d.').')', '' => 'Fix the text']])
     <h1 class="bas-h1">Fix the text</h1>
+    @if ($text->stacks_id)<p class="bas-meta mb-2">From your Stacks library, kept in step with it: fix the text in Stacks, where changes here would be overwritten.</p>@endif
     <p class="bas-lede">Correct transcription errors or move page markers. Each page starts with a line such as <code>=== p. 12 ===</code>; keep those lines.</p>
     <form method="POST" action="{{ route('texts.update', $text) }}" x-data="{ busy: false }" @submit="busy = true">
         @csrf @method('PUT')

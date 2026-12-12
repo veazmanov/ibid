@@ -21,6 +21,11 @@ class UserText extends Model
 
     protected $fillable = ['author', 'title', 'year', 'reference', 'paginated_as', 'bytes'];
 
+    protected function casts(): array
+    {
+        return ['synced_at' => 'datetime'];
+    }
+
     protected static function booted(): void
     {
         static::deleted(fn (UserText $t) => @unlink($t->path()));
@@ -74,7 +79,7 @@ class UserText extends Model
             title: $this->title,
             year: $this->year ?: 'n.d.',
             apa: $this->referenceText(),
-            note: 'The reader\'s own transcription.',
+            note: $this->stacks_id ? 'From your Stacks library.' : 'The reader\'s own transcription.',
             path: $this->path(),
             course: 'own:'.$this->user_id,
         );

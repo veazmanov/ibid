@@ -20,6 +20,7 @@ class TextController extends Controller
 {
     public function index(Request $request): View
     {
+        \App\Readings\StacksSync::soon($request->user());
         return view('texts.index', [
             'texts' => $request->user()->texts()->latest('id')->get(),
             'papers' => app(ReadingLibrary::class)->privateReadings($request->user()),
@@ -30,7 +31,8 @@ class TextController extends Controller
     public function store(Request $request, ReadingLibrary $library): RedirectResponse
     {
         $user = $request->user();
-        if ($user->texts()->count() >= UserText::MAX_PER_USER) {
+        // Texts copied in from Stacks don't count against the upload limit.
+        if ($user->texts()->whereNull('stacks_id')->count() >= UserText::MAX_PER_USER) {
             throw ValidationException::withMessages(['file' => 'You can keep up to '.UserText::MAX_PER_USER.' texts. Delete one to add another.']);
         }
         $input = $request->validate([

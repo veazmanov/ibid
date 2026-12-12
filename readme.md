@@ -122,6 +122,19 @@ citation. Check them word for word against the transcriptions with
 
 The tests use small placeholder texts in `tests/Fixtures/texts/`.
 
+### Texts from Stacks
+
+Stacks (stacks.vjbe.net, Victor's reference manager) keeps page-keyed
+transcriptions in the same format. `App\Readings\StacksSync` copies them in
+as private texts (`user_texts` with `stacks_id`) of one reader, the one whose
+email is `BAS_STACKS_OWNER`, and of no one else: like any reader's own
+upload, they can only be seen, attached or chatted about by that reader, not
+by admins (`tests/Feature/StacksTest.php`). Set `BAS_STACKS_TOKEN` to Stacks'
+`STACKS_API_TOKEN`. The sync runs in the background when the owner opens the
+home page or their texts (at most every 10 minutes), or by hand with
+`php artisan ibid:sync-stacks`. Texts deleted in Stacks go here too; fix
+typos in Stacks, as the next sync overwrites changes made here.
+
 ## Local setup
 
 ```sh

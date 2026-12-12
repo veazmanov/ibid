@@ -82,6 +82,15 @@ return [
     // collections in readings.json that have "catalogue". Unset: none.
     'catalogue_path' => env('BAS_CATALOGUE_PATH'),
 
+    // Stacks (stacks.vjbe.net), Victor's reference manager: its
+    // transcriptions are copied in as private texts of ONE reader, the
+    // owner, and of no one else (App\Readings\StacksSync). Unset: off.
+    'stacks' => [
+        'url' => env('BAS_STACKS_URL', 'https://stacks.vjbe.net'),
+        'token' => env('BAS_STACKS_TOKEN'),
+        'owner' => env('BAS_STACKS_OWNER'),
+    ],
+
     // A rough data-centre footprint for each reply (App\Bas\Footprint), shown
     // under answers. Sources and method on the About page.
     'footprint' => [

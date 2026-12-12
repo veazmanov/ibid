@@ -11,6 +11,8 @@ class ReadingController extends Controller
 {
     public function index(Request $request, ReadingLibrary $library): View
     {
+        \App\Readings\StacksSync::soon($request->user());
+
         return view('courses.index', [
             'courses' => $library->courses()->filter(fn ($c, $slug) => ! $c['private'] && $request->user()->canSeeCourse($c, $slug)),
             'private' => $request->user()->texts()->count() + $library->privateReadings($request->user())->count(),
