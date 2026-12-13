@@ -101,6 +101,7 @@ test('Stacks chapters become the text’s sections', function () {
     $this->list[0]['chapters'] = [['1', 'Preface', 'Preface'], ['2', 'Wine barrels', 'p. 17']];
     app(StacksSync::class)->sync();
 
+    $this->actingAs($this->owner)->get(route('texts.show', UserText::sole()))->assertSee('Chapters')->assertSee('Wine barrels');
     $sections = UserText::sole()->toReading()->sections();
     expect(array_column($sections, 'title'))->toBe(['Preface', 'Wine barrels'])
         ->and($sections[1]['from'])->toBe(1);

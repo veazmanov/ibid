@@ -18,6 +18,17 @@
         </form>
     </div>
 
+    @php($sections = $reading->sections())
+    @if ($sections)
+        <h2 class="bas-h2">Chapters</h2>
+        <p class="bas-meta mb-3">In a chat about this text, choose “only a part” to pick one or more of these.</p>
+        <ol class="mb-8" style="list-style: decimal; padding-left: 1.5rem">
+            @foreach ($sections as $s)
+                <li>{{ $s['title'] !== '' ? $s['title'] : $s['name'] }} <span class="bas-meta">{{ \App\Readings\Excerpt::span($reading, [$s['from'], $s['to']]) }}</span></li>
+            @endforeach
+        </ol>
+    @endif
+
     <h2 class="bas-h2">How it was split</h2>
     <p class="bas-meta mb-3">Check that the pages start where the printed pages do; if not, fix the markers in the text.</p>
     <div class="bas-pages">
