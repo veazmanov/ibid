@@ -46,15 +46,19 @@ class ReadingController extends Controller
         ]);
     }
 
-    /** The whole page-numbered transcription, for the admin only: the texts are copyrighted. */
+    /** The whole page-numbered transcription: for everyone if the work is in the public domain, else for the admin only. */
     public function text(string $slug, ReadingLibrary $library): View
     {
         // Readers' own texts are theirs alone, admins included.
-        abort_unless(request()->user()->isAdmin() && \App\Models\UserText::idFromSlug($slug) === null, 404);
+        abort_unless(\App\Models\UserText::idFromSlug($slug) === null, 404);
         $reading = $library->find($slug);
-        abort_unless($reading && $reading->isAvailable(), 404);
+        abort_unless($reading && $reading->transcriptionOpenTo(request()->user()), 404);
 
-        return view('readings.text', ['reading' => $reading, 'pages' => $reading->pages()]);
+        return view('readings.text', [
+            'reading' => $reading,
+            'pages' => $reading->pages(),
+            'canChat' => ! $reading->hidden && $library->courseFor(request()->user(), $reading) !== null,
+        ]);
     }
 
     /** The chat setup page for one reading: part, level and answers. */

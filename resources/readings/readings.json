@@ -31,7 +31,7 @@
         "hume-1777-enquiry",
         "hume-1779-dialogues"
       ],
-      "intro": "Free for anyone signed in: open-access texts from Plain Old Text (sources.vjbe.net), cited by paragraph where the edition numbers them."
+      "intro": "Free for anyone signed in: works out of copyright, mostly from Plain Old Text (sources.vjbe.net). You can read the full transcriptions too. Cited by page, or by paragraph where the edition numbers them."
     }
   ],
   "readings": [
@@ -2045,6 +2045,8 @@
     },
     {
       "slug": "mach-1898",
+      "public_domain": true,
+      "also": [{"course": "public-domain", "week": 1, "week_title": ""}],
       "course": "pos-2-essay",
       "week": 1,
       "week_title": "",
@@ -2081,6 +2083,7 @@
     },
     {
       "slug": "hume-1748",
+      "public_domain": true,
       "course": "pos-2-essay",
       "week": 1,
       "week_title": "",

@@ -30,7 +30,20 @@ class Reading
         /** Every collection it is listed in, its own first: [['course' => ..., 'week' => ..., 'week_title' => ...]]. */
         public readonly array $listings = [],
         public readonly ?Reference $reference = null,
+        /** Out of copyright, its translation too: every reader may open the transcription. */
+        public readonly bool $publicDomain = false,
     ) {}
+
+    /**
+     * Whether this person may open the whole transcription: everyone for a
+     * public-domain work, else only admins (the rest is copyrighted). Never
+     * here for a reader's own text, which has its own page.
+     */
+    public function transcriptionOpenTo(?\App\Models\User $user): bool
+    {
+        return $user !== null && $this->isAvailable() && ! str_starts_with($this->slug, 'own-')
+            && ($this->publicDomain || $user->isAdmin());
+    }
 
     /** The reference in a citation style (Chicago 17 bibliography by default), as HTML with italics. */
     public function referenceHtml(string $style = Reference::CHICAGO): string
@@ -50,7 +63,7 @@ class Reading
     public function asListedIn(array $listing): self
     {
         return new self($this->slug, (int) $listing['week'], $listing['week_title'], $this->author, $this->title, $this->year,
-            $this->apa, $this->note, $this->path, $this->hidden, $listing['course'], $this->listings, $this->reference);
+            $this->apa, $this->note, $this->path, $this->hidden, $listing['course'], $this->listings, $this->reference, $this->publicDomain);
     }
 
     /** The APA 7 reference as HTML (kept for the model's prompt; readers see Chicago). */

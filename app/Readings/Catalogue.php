@@ -116,6 +116,7 @@ class Catalogue
             'year' => (string) ($d['year'] ?? 'n.d.'),
             'note' => trim($note.' Public domain, from Plain Old Text: '.$url),
             'path' => $file,
+            'public_domain' => true,
             'ref' => array_filter([
                 'type' => 'book',
                 'authors' => [['family' => $family, 'given' => implode(' ', array_map(fn ($p) => mb_substr($p, 0, 1).'.', $names)), 'full' => implode(' ', $names) ?: null]],

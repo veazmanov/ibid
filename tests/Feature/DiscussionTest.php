@@ -796,6 +796,24 @@ test('the admin can open a reading\'s whole transcription from a chat; nobody el
 });
 
 
+test('everyone can open the transcription of a public-domain work, and of no other', function () {
+    $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now(), 'anthropic_api_key' => 'sk-ant-test']);
+    $this->get(route('readings.text', 'hume-1777-enquiry'))->assertRedirect(route('login'));
+
+    $this->actingAs($reader)->get(route('readings.show', 'hume-1777-enquiry'))->assertOk()
+        ->assertSee(route('readings.text', 'hume-1777-enquiry'));
+    $this->get(route('readings.text', 'hume-1777-enquiry'))->assertOk()
+        ->assertSee('in the public domain')->assertDontSee('Only you can see')->assertDontSee('dev-transcriptions');
+
+    // Copyrighted ones stay with the admin: every reading not marked is refused.
+    $this->get(route('readings.show', 'hempel-1962'))->assertOk()->assertDontSee('Read the transcription');
+    $open = app(\App\Readings\ReadingLibrary::class)->all()->filter(fn ($r) => $r->isAvailable() && $r->transcriptionOpenTo($reader));
+    foreach (app(\App\Readings\ReadingLibrary::class)->all()->diffKeys($open) as $slug => $r) {
+        $this->get(route('readings.text', $slug))->assertNotFound();
+    }
+    expect($open->map(fn ($r) => (int) $r->year)->max())->toBeLessThan(1900);
+});
+
 test('a hidden collection is invisible to readers without access', function () {
     app(\App\Readings\CourseAccess::class)->save(['hok-2' => 'hidden'], ['hok-2' => ['invited@example.com']]);
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
@@ -1101,7 +1119,7 @@ test('chat first: a chat can start with no reading, then take one, and the home 
 
 test('public-domain texts come from Plain Old Text, one reading per work, open to everyone signed in, cited by paragraph', function () {
     $reader = User::factory()->create(['approved_at' => now(), 'anthropic_api_key' => 'sk-ant-test']);
-    $this->actingAs($reader)->get('/library')->assertSee('Public domain')->assertSee('2 readings');
+    $this->actingAs($reader)->get('/library')->assertSee('Public domain')->assertSee('3 readings');
     $this->get(route('courses.show', 'public-domain'))->assertOk()->assertSee('An Enquiry Concerning Human Understanding')
         ->assertSee('Dialogues Concerning Natural Religion')->assertDontSee('Week 1');
 

@@ -13,6 +13,9 @@
         <p class="bas-meta mb-6">{{ $reading->note }}</p>
     @endif
 
+    @if ($reading->transcriptionOpenTo(auth()->user()))
+        <p class="mb-4"><a href="{{ route('readings.text', $reading->slug) }}" class="bas-link" title="{{ $reading->publicDomain ? 'In the public domain: open to every reader' : 'Only you can see this' }}">Read the transcription</a></p>
+    @endif
     @if ($reading->isAvailable())@include('partials.transcription-warning')@endif
     @include('partials.credit', ['user' => auth()->user()])
 
