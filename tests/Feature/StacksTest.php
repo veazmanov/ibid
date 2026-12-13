@@ -96,3 +96,17 @@ test('Stacks can ask for a sync right away, with the token only', function () {
         ->assertOk()->assertExactJson(['added' => 1, 'updated' => 0, 'removed' => 0]);
     expect(UserText::sole()->user_id)->toBe($this->owner->id);
 });
+
+test('Stacks chapters become the text’s sections', function () {
+    $this->list[0]['chapters'] = [['1', 'Preface', 'Preface'], ['2', 'Wine barrels', 'p. 17']];
+    app(StacksSync::class)->sync();
+
+    $sections = UserText::sole()->toReading()->sections();
+    expect(array_column($sections, 'title'))->toBe(['Preface', 'Wine barrels'])
+        ->and($sections[1]['from'])->toBe(1);
+
+    // Chapters change in Stacks without the text changing: still picked up.
+    $this->list[0]['chapters'] = [];
+    app(StacksSync::class)->sync();
+    expect(UserText::sole()->stacks_chapters)->toBeNull();
+});

@@ -68,6 +68,11 @@ class StacksSync
             }
             $seen[] = $id;
             $text = UserText::where('user_id', $owner->id)->where('stacks_id', $id)->first();
+            // Stacks' chapters become the text's sections: [number, title, page label].
+            $chapters = array_values(array_filter((array) ($item['chapters'] ?? []), fn ($c) => is_array($c) && count($c) === 3)) ?: null;
+            if ($text && $text->stacks_chapters !== $chapters) {
+                $text->forceFill(['stacks_chapters' => $chapters])->save();
+            }
             $changed = ! $text || ! is_file($text->path()) || ! $text->synced_at
                 || (isset($item['updated_at']) && strtotime($item['updated_at']) > $text->synced_at->getTimestamp());
             if (! $changed) {
@@ -94,6 +99,7 @@ class StacksSync
                 'paginated_as' => $paged['mode'],
                 'bytes' => 0,
                 'synced_at' => now(),
+                'stacks_chapters' => $chapters,
             ])->save();
             $text->saveText($paged['text']);
             $counts[$wasNew ? 'added' : 'updated']++;

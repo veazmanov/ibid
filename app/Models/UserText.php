@@ -23,7 +23,7 @@ class UserText extends Model
 
     protected function casts(): array
     {
-        return ['synced_at' => 'datetime'];
+        return ['synced_at' => 'datetime', 'stacks_chapters' => 'array'];
     }
 
     protected static function booted(): void
@@ -82,6 +82,7 @@ class UserText extends Model
             note: $this->stacks_id ? 'From your Stacks library.' : 'The reader\'s own transcription.',
             path: $this->path(),
             course: 'own:'.$this->user_id,
+            listedSections: $this->stacks_chapters ?? [],
         );
     }
 }
