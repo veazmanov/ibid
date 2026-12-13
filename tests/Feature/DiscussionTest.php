@@ -846,6 +846,8 @@ test('a chat can be about part of a reading: Ibid gets only that part, and the p
     $this->postJson(route('discussions.next', $discussion))->assertOk();
     $system = fn (int $i) => collect($this->tutor->requests[$i]['system'])->pluck('text')->implode("\n");
     $tag = fn (string $label) => "<page label=\"{$label}\">";
+    // References reach Ibid in Chicago style, as readers see them.
+    expect($system(0))->toContain('<short_note>Hume, An Enquiry Concerning Human Understanding')->not->toContain('APA');
     expect($system(0))->toContain($tag($second))->not->toContain($tag($first))->toContain('part of this reading only: '.$second)
         ->and($this->tutor->requests[0]['messages'][0]['content'])->toContain("<asking_about>{$second}</asking_about>");
     $this->get(route('discussions.show', $discussion))->assertSee('about '.$second);
