@@ -157,7 +157,7 @@ Alpine.data('basPart', ({ label = '', initial = [], postUrl = null, parts = null
         if (!this.ranges.some((x) => x.join() === r.join())) this.ranges.push(r);
         this.touched = false;
     },
-    picked(i) { return this.ticked.includes(i) || this.covered(i); },
+    isPicked(i) { return this.ticked.includes(i) || this.covered(i); },
     span([a, b]) { return a === b ? this.labels[a] : `${this.labels[a]} to ${this.labels[b]}`; },
     pairs() {
         return [...this.ticked.filter((i) => !this.covered(i)).map((i) => [this.sections[i].from, this.sections[i].to]), ...this.ranges];

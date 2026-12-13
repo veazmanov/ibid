@@ -17,7 +17,7 @@
             @continue ($s['level'] !== $base)
             <li>
                 <div class="bas-toc-row">
-                    <button type="button" class="bas-toc-pick" x-bind:class="picked({{ $i }}) && 'is-on'" x-bind:aria-pressed="picked({{ $i }}) ? 'true' : 'false'" @click="toggle({{ $i }}); sync()">
+                    <button type="button" class="bas-toc-pick" x-bind:class="isPicked({{ $i }}) && 'is-on'" x-bind:aria-pressed="isPicked({{ $i }}) ? 'true' : 'false'" @click="toggle({{ $i }}); sync()">
                         <span class="bas-toc-mark" aria-hidden="true"></span>
                         <span class="bas-toc-title"><strong>{{ $s['name'] }}</strong>@if ($s['title'] !== '') {{ $s['title'] }}@endif</span>
                         <span class="bas-meta">{{ \App\Readings\Excerpt::span($reading, [$s['from'], $s['to']]) }}</span>
@@ -28,7 +28,7 @@
                 @if ($subs->isNotEmpty())
                     <div class="bas-toc-subs">
                         @foreach ($subs as $j => $sub)
-                            <button type="button" class="bas-toc-sub" x-bind:class="picked({{ $j }}) && 'is-on'" x-bind:aria-pressed="picked({{ $j }}) ? 'true' : 'false'" x-bind:disabled="covered({{ $j }})" @click="toggle({{ $j }}); sync()"
+                            <button type="button" class="bas-toc-sub" x-bind:class="isPicked({{ $j }}) && 'is-on'" x-bind:aria-pressed="isPicked({{ $j }}) ? 'true' : 'false'" x-bind:disabled="covered({{ $j }})" @click="toggle({{ $j }}); sync()"
                                 aria-label="{{ $sub['name'] }}">{{ \Illuminate\Support\Str::after($sub['name'], $s['name'].', ') }}{{ $sub['title'] !== '' ? ' '.$sub['title'] : '' }} <span class="bas-meta">{{ \App\Readings\Excerpt::span($reading, [$sub['from'], $sub['to']]) }}</span></button>
                         @endforeach
                     </div>
