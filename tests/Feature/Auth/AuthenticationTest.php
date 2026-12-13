@@ -161,3 +161,30 @@ test('if the welcome email fails, the reader is still approved and the admin is 
         ->assertRedirect()->assertSessionHas('status', fn ($s) => str_contains($s, 'could not be sent'));
     expect($reader->refresh()->isApproved())->toBeTrue();
 });
+
+test('a pre-approved address gets its login link at once, with no request to the admins', function () {
+    Notification::fake();
+    $admin = User::factory()->create(['email' => config('bas.admin_emails')[0]]);
+    $reader = User::factory()->create(['approved_at' => now()]);
+
+    $this->actingAs($reader)->post(route('signups.preapprove'), ['email' => 'x@example.com'])->assertForbidden();
+    $this->actingAs($admin)->post(route('signups.preapprove'), ['email' => 'Guest@Example.com'])->assertRedirect(route('signups.index'));
+    $this->get(route('signups.index'))->assertOk()->assertSee('guest@example.com');
+    Notification::assertNothingSent();
+    auth()->logout();
+
+    $this->post("/login", ['email' => 'GUEST@example.com'])->assertSessionHas('status', 'login-link-sent');
+    $guest = User::where('email', 'guest@example.com')->sole();
+    expect($guest->isApproved())->toBeTrue();
+    Notification::assertSentTo($guest, LoginLinkNotification::class);
+    Notification::assertSentTimes(SignupRequested::class, 0);
+
+    // Someone already waiting is let in the next time they ask.
+    $waiting = User::factory()->create(['email' => 'waiting@example.com', 'approved_at' => null, 'email_verified_at' => null]);
+    \App\Models\PreapprovedEmail::create(['email' => 'waiting@example.com']);
+    $this->post("/login", ['email' => 'waiting@example.com'])->assertSessionHas('status', 'login-link-sent');
+    expect($waiting->fresh()->isApproved())->toBeTrue();
+
+    $this->actingAs($admin)->delete(route('signups.unpreapprove', \App\Models\PreapprovedEmail::where('email', 'guest@example.com')->sole()));
+    expect(\App\Models\PreapprovedEmail::has('guest@example.com'))->toBeFalse()->and($guest->fresh()->isApproved())->toBeTrue();
+});

@@ -74,6 +74,7 @@ class User extends Authenticatable
             $this->readingLists()->get()->each->delete();
             DB::table('sessions')->where('user_id', $this->id)->delete();
             app(\App\Readings\CourseAccess::class)->forget($this->email);
+            PreapprovedEmail::where('email', strtolower($this->email))->delete();
             $this->delete();
         });
     }

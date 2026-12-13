@@ -21,6 +21,8 @@ Route::middleware('signed')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/signups', [SignupController::class, 'index'])->name('signups.index');
+    Route::post('/preapproved', [SignupController::class, 'preapprove'])->name('signups.preapprove');
+    Route::delete('/preapproved/{preapproved}', [SignupController::class, 'unpreapprove'])->name('signups.unpreapprove');
     Route::get('/access', [AccessController::class, 'edit'])->name('access.edit');
     Route::put('/access', [AccessController::class, 'update'])->name('access.update');
     // Chat first: the home page is a new chat; the collections are under Browse literature.

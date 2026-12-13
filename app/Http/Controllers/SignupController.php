@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PreapprovedEmail;
 use App\Models\User;
 use App\Notifications\SignupApproved;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,7 @@ class SignupController extends Controller
             'pending' => User::pending()->orderBy('created_at')->get(),
             'recent' => User::where(fn ($q) => $q->whereNotNull('approved_at')->orWhereNotNull('declined_at'))
                 ->orderByDesc('updated_at')->limit(20)->get(),
+            'preapproved' => PreapprovedEmail::orderBy('email')->get(),
         ]);
     }
 
@@ -61,6 +63,25 @@ class SignupController extends Controller
         }
 
         return $this->done($request, $user, "Declined {$user->email}.");
+    }
+
+    /** Let an address in ahead of time. No email is sent: they sign up when they like. */
+    public function preapprove(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $email = strtolower($request->validate(['email' => ['required', 'email', 'max:255']])['email']);
+        PreapprovedEmail::firstOrCreate(['email' => $email]);
+
+        return redirect()->route('signups.index')->with('status', "{$email} can now sign up without waiting for approval.");
+    }
+
+    /** Take an address off the list. An account it already has stays. */
+    public function unpreapprove(Request $request, PreapprovedEmail $preapproved): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $preapproved->delete();
+
+        return redirect()->route('signups.index')->with('status', "{$preapproved->email} is off the pre-approved list.");
     }
 
     private function done(Request $request, User $user, string $status): RedirectResponse

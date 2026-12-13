@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\SendLoginLink;
 use App\Http\Controllers\Controller;
+use App\Models\PreapprovedEmail;
 use App\Models\User;
 use App\Notifications\SignupRequested;
 use Illuminate\Support\Facades\Notification;
@@ -39,6 +40,12 @@ class LoginLinkController extends Controller
         $user = User::where('email', $email)->first();
         $pending = fn () => redirect()->route('login')->with('status', 'request-pending');
 
+        // Let in ahead of time by an admin: no wait, even if they asked or were declined before.
+        $preapproved = PreapprovedEmail::has($email);
+        if ($preapproved && $user && ! $user->isApproved() && User::hasRoom()) {
+            $user->forceFill(['approved_at' => now(), 'declined_at' => null])->save();
+        }
+
         if ($user?->declined_at !== null && ! $user->isAdmin()) {
             throw ValidationException::withMessages([
                 'email' => __("Your request to join Ibid wasn't approved. If you think that's a mistake, write to :email.", ['email' => config('bas.contact_email')]),
@@ -60,12 +67,12 @@ class LoginLinkController extends Controller
         if ($user === null || $user->email_verified_at === null) {
             $emailThrottleKey = 'unverified-login-link:'.$email;
             if (RateLimiter::tooManyAttempts($emailThrottleKey, 1)) {
-                return $user === null && ! $admin ? $pending() : $sent();
+                return $user === null && ! $admin && ! $preapproved ? $pending() : $sent();
             }
             RateLimiter::hit($emailThrottleKey, 300);
         }
 
-        if ($user === null && ! $admin) {
+        if ($user === null && ! $admin && ! $preapproved) {
             // A request to join: an admin approves it, then the reader gets their link.
             $user = User::create(['email' => $email]);
             if (config('bas.admin_emails')) {
