@@ -32,7 +32,7 @@
     <form method="POST" action="{{ route('discussions.answer', $discussion) }}" data-bas-async
         class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
         @csrf
-        <div x-data="basTokens(@js(route('discussions.tokens', $discussion).'?n='.$turns->count()))" style="display: contents">
+        <div x-data="basCost(@js(route('discussions.cost', $discussion).'?n='.$turns->count()))" style="display: contents">
         @if ($chatReading = $discussion->reading())
             <div class="bas-part-row" x-data="basPart({ label: @js($discussion->excerptLabel(false) ?? ''), initial: @js(\App\Readings\Excerpt::ranges($chatReading, $discussion->excerpt)), postUrl: @js(route('discussions.excerpt', $discussion)) })">
                 @include('partials.part-picker', ['partsUrl' => \Illuminate\Support\Js::from(route('readings.parts', $discussion->reading_slug)), 'compact' => true])
@@ -42,7 +42,7 @@
             placeholder="{{ $turns->isEmpty() ? 'Ask Ibid about the text…' : 'Ask a follow-up, or something new…' }}"
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
-            <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send<span x-show="n('ask')" x-text="' · Ask ' + n('ask', text) + ', Find ' + n('find', text) + ' input tokens'"></span></span>
+            <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send<span x-show="cost('ask')" x-text="' · ' + [size('ask'), 'Ask ' + cost('ask', text) + (cost('find') ? ', Find ' + cost('find', text) : '')].filter(Boolean).join(' · ')"></span></span>
             <div class="flex items-center gap-2">
                 @if ($discussion->canAttachMore() && ($attachable = app(\App\Readings\ReadingLibrary::class)->attachable(auth()->user(), [$discussion->reading_slug, ...($discussion->attached_slugs ?? [])])))
                     <span x-data="basAttach(@js($attachable), @js(route('discussions.attach', $discussion)))">

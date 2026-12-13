@@ -35,11 +35,11 @@
         <input type="hidden" name="level" value="easy">
         <input type="hidden" name="mode" value="free">
         <input type="hidden" name="part" x-bind:value="part">
-        @php($tokensUrl = route('readings.tokens', $reading->slug))
-        <div x-data="basTokens(@js($tokensUrl.'?model='.$chosen))"
-            @bas-model.window="tModel = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)"
-            @bas-part.window="tPart = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)"
-            @bas-attach="tAttach = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)">
+        @php($costUrl = route('readings.cost', $reading->slug))
+        <div x-data="basCost(@js($costUrl.'?model='.$chosen))"
+            @bas-model.window="tModel = $event.detail; load(@js($costUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)"
+            @bas-part.window="tPart = $event.detail; load(@js($costUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)"
+            @bas-attach="tAttach = $event.detail; load(@js($costUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)">
 
         {{-- All of it, or only some sections, pages or paragraphs: for questions, Find and the quizzes alike. --}}
         @php($hasSections = $reading->sections() !== [])
@@ -54,17 +54,17 @@
             </div>
         @endif
         @error('excerpt')<p class="rp-error mb-2">{{ $message }}</p>@enderror
-        @if ($hasSections)<p class="font-semibold mb-2">Now choose what to do with <span x-text="label || 'the whole text'">the whole text</span></p>@endif
+        @if ($hasSections)<p class="font-semibold mb-2">Now choose what to do with <span x-text="label || 'the whole text'">the whole text</span> <span class="bas-meta font-normal" x-show="size('ask')" x-text="'(' + size('ask') + ')'"></span></p>@endif
         <div class="bas-ways">
             <button type="button" class="bas-way" x-bind:class="mode === 'find' && 'is-active'" x-bind:disabled="busy"
                 @click="mode = 'find'; basFocus('bas-question')"
-                title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary."><span class="inline-flex items-center gap-1.5">@include('partials.find-icon') Find a passage</span><span class="bas-way-tokens" x-text="tokens('find')"></span></button>
+                title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary."><span class="inline-flex items-center gap-1.5">@include('partials.find-icon') Find a passage</span><span class="bas-way-cost" x-text="cost('find')"></span></button>
             <button type="button" class="bas-way" x-bind:class="mode === 'ask' && 'is-active'" x-bind:disabled="busy"
-                @click="mode = 'ask'; basFocus('bas-question')">Ask a question<span class="bas-way-tokens" x-text="tokens('ask')"></span></button>
+                @click="mode = 'ask'; basFocus('bas-question')">Ask a question<span class="bas-way-cost" x-text="cost('ask')"></span></button>
             <button type="button" class="bas-way" x-bind:disabled="busy"
-                @click="mode = null; part = 'terms'; $nextTick(() => $el.form.requestSubmit())">Quiz (factual)<span class="bas-way-tokens" x-text="tokens('terms')"></span></button>
+                @click="mode = null; part = 'terms'; $nextTick(() => $el.form.requestSubmit())">Quiz (factual)<span class="bas-way-cost" x-text="cost('terms')"></span></button>
             <button type="button" class="bas-way" x-bind:disabled="busy"
-                @click="mode = null; part = 'arguments'; $nextTick(() => $el.form.requestSubmit())">Quiz (conceptual)<span class="bas-way-tokens" x-text="tokens('arguments')"></span></button>
+                @click="mode = null; part = 'arguments'; $nextTick(() => $el.form.requestSubmit())">Quiz (conceptual)<span class="bas-way-cost" x-text="cost('arguments')"></span></button>
         </div>
 
         <div class="bas-compose bas-start mt-4" x-show="mode" x-cloak x-data="basAttach(@js($attachable))">
@@ -79,7 +79,7 @@
                     <button type="button" class="bas-link bas-clip mr-auto" x-show="picked.length < max" @click="show()" title="Attach up to five other readings to compare with this one">@include('partials.clip-icon') Attach a reading</button>
                 @endif
                 <span class="bas-meta" x-show="draftState" x-text="draftState" title="Your question is kept as you type, so you can come back to it later"></span>
-                <span class="bas-meta" x-text="tokens(mode === 'find' ? 'find' : 'ask', text)"></span>
+                <span class="bas-meta" x-text="sizeAndCost(mode === 'find' ? 'find' : 'ask', text)"></span>
                 <button type="button" x-ref="send" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''"
                     @click="part = mode === 'find' ? 'find' : 'discussion'; $nextTick(() => $el.form.requestSubmit())"
                     x-text="mode === 'find' ? 'Find' : 'Ask'">Ask</button>

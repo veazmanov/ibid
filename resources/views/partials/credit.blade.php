@@ -5,7 +5,7 @@
     {{-- Admin: unlimited use of the server key. --}}
 @elseif ($left > 0)
     <div class="bas-question mb-8">
-        You have <strong>${{ number_format($left, 2) }}</strong> of free use left
+        You have <strong>{{ \App\Bas\Amount::eur($left) }}</strong> of free use left
         After that, Ibid will ask for your own Anthropic API key, or you can write to <a href="mailto:{{ config('bas.contact_email') }}">{{ config('bas.contact_email') }}</a> and we'll work something out.
         @unless (request()->routeIs('settings'))
             <a href="{{ route('settings') }}">Add it now</a>.

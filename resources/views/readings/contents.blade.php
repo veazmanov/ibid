@@ -47,7 +47,7 @@
 </section>
 {{-- Stays in view while picking, so the next step is never off screen. --}}
 <div class="bas-toc-bar" x-show="label" x-cloak>
-    <span class="bas-toc-bar-label" x-text="label"></span>
+    <span class="bas-toc-bar-label"><span x-text="label"></span> <span class="bas-meta font-normal" x-text="sizeAndCost('ask')"></span></span>
     <button type="button" class="bas-link" @click="clear(); sync()">Clear</button>
     <button type="button" class="rp-btn rp-btn-solid" @click="mode = 'ask'; basFocus('bas-question')">Discuss this</button>
 </div>

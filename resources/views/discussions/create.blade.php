@@ -11,16 +11,16 @@
     @php($lastModel = auth()->user()->discussions()->latest('id')->value('model'))
     @php($models = \App\Bas\Tutor::models())
     @php($chosen = old('model', isset($models[$lastModel]) ? $lastModel : config('bas.anthropic.model')))
-    @php($tokensUrl = route('discussions.start-tokens'))
+    @php($costUrl = route('discussions.start-cost'))
     <form method="POST" action="{{ route('discussions.start') }}"
         x-data="{ busy: false, part: 'discussion', text: @js(old('question', auth()->user()->draft('new'))), tModel: @js($chosen), tAttach: '', tPart: '', draftState: '' }" @submit="busy = true; $dispatch('bas-sent')"
         x-init="basKeepDraft($data, @js(route('drafts.update', 'new')))">
         @csrf
         <input type="hidden" name="part" x-bind:value="part">
-        <div x-data="basTokens(@js($tokensUrl.'?model='.$chosen))"
-            @bas-model.window="tModel = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)"
-            @bas-part.window="tPart = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)"
-            @bas-attach="tAttach = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)">
+        <div x-data="basCost(@js($costUrl.'?model='.$chosen))"
+            @bas-model.window="tModel = $event.detail; load(@js($costUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)"
+            @bas-part.window="tPart = $event.detail; load(@js($costUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)"
+            @bas-attach="tAttach = $event.detail; load(@js($costUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)">
         <div class="bas-compose bas-start" x-data="basAttach(@js($attachable), null, {{ \App\Models\Discussion::MAX_ATTACHED + 1 }}, @js($picked))">
             <template x-for="p in picked" :key="p.slug"><input type="hidden" name="attach[]" x-bind:value="p.slug"></template>
             <div x-show="picked.length" x-cloak class="mb-1 flex flex-wrap gap-1"><template x-for="(p, i) in picked" :key="p.slug"><span class="bas-chip" x-bind:title="i === 0 ? 'The chat\'s reading' : 'Read alongside the first'">@include('partials.clip-icon') <span x-text="p.label + ' · ' + p.collection"></span><button type="button" @click="remove(p)" x-bind:aria-label="'Remove ' + p.label">×</button></span></template></div>
@@ -36,7 +36,7 @@
             <div class="flex items-center justify-end gap-3 flex-wrap">
                 <button type="button" class="bas-link bas-clip mr-auto" x-show="picked.length < max" @click="show()" title="Attach a reading: Ibid then answers from the text, with pages">@include('partials.clip-icon') Attach a reading</button>
                 <span class="bas-meta" x-show="draftState" x-text="draftState" title="Your question is kept as you type, so you can come back to it later"></span>
-                <span class="bas-meta" x-text="tokens('ask', text)"></span>
+                <span class="bas-meta" x-text="sizeAndCost('ask', text)"></span>
                 <button type="button" class="rp-btn" x-show="picked.length" x-cloak x-bind:disabled="busy || text.trim() === ''"
                     title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary."
                     @click="part = 'find'; $nextTick(() => $el.form.requestSubmit())">@include('partials.find-icon') Find</button>
@@ -49,7 +49,7 @@
                 <button type="button" class="rp-btn" x-bind:disabled="busy" @click="part = 'terms'; $nextTick(() => $el.form.requestSubmit())">Quiz (factual)</button>
                 <button type="button" class="rp-btn" x-bind:disabled="busy" @click="part = 'arguments'; $nextTick(() => $el.form.requestSubmit())">Quiz (conceptual)</button>
             </div>
-            @include('partials.attach-picker', ['pickerIntro' => 'The first reading you attach is the one the chat is about; add up to five more to read alongside it. Each one makes every question cost more tokens.'])
+            @include('partials.attach-picker', ['pickerIntro' => 'The first reading you attach is the one the chat is about; add up to five more to read alongside it. Each one makes every question cost more.'])
         </div>
         </div>
         @error('question')<p class="rp-error mt-1">{{ $message }}</p>@enderror

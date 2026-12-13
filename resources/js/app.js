@@ -31,28 +31,29 @@ Alpine.data('basThinking', (pages, kind) => ({
 // go (after a 1.5s pause, at least every 15s, and when the tab is hidden), with
 // a copy in localStorage for when the server can't be reached. The server
 // clears it when the answer or question is sent.
-// Input tokens each send will use, with all its context (counted on the
-// server). The typed text is added as an estimate: about 4 characters a token.
-const basTokenCounts = {};
-window.basTokenCounts = (url) => (basTokenCounts[url] ??= fetch(url, { headers: { Accept: 'application/json' } })
+// What each send will read and cost, with all its context (worked out on the
+// server, in words and euros). What is typed is added to the cost.
+const basCosts = {};
+window.basCosts = (url) => (basCosts[url] ??= fetch(url, { headers: { Accept: 'application/json' } })
     .then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
-Alpine.data('basTokens', (url) => ({
-    counts: {},
+Alpine.data('basCost', (url) => ({
+    costs: {},
     url,
     init() { this.load(this.url); },
     load(url) {
         this.url = url;
-        window.basTokenCounts(url).then((c) => { if (this.url === url) this.counts = c; });
+        window.basCosts(url).then((c) => { if (this.url === url) this.costs = c; });
     },
-    n(kind, text = '') {
-        const base = this.counts[kind];
-        if (base == null) return '';
-        return '≈ ' + (base + Math.ceil((text || '').trim().length / 4)).toLocaleString('en-US');
+    // "5,200 words"
+    size(kind) { return this.costs[kind]?.words ?? ''; },
+    // "about €0.07", "under €0.01"
+    cost(kind, text = '') {
+        const c = this.costs[kind];
+        if (!c) return '';
+        const eur = c.eur + (text || '').trim().length * c.eur_per_char;
+        return eur < 0.01 ? 'under €0.01' : `about €${eur.toFixed(2)}`;
     },
-    tokens(kind, text = '') {
-        const n = this.n(kind, text);
-        return n ? `${n} input tokens` : '';
-    },
+    sizeAndCost(kind, text = '') { return [this.size(kind), this.cost(kind, text)].filter(Boolean).join(' · '); },
 }));
 
 // The paperclip: pick other readings (up to five) to read alongside this one.
@@ -92,11 +93,15 @@ Alpine.data('basAttach', (items, postUrl = null, max = 5, initial = []) => ({
 }));
 
 // Alpine shows an x-show box a moment after its state changes, and a hidden box can't take focus.
-window.basFocus = (id) => setTimeout(() => {
+window.basFocus = (id, tries = 40) => {
     const el = document.getElementById(id);
+    if (el.offsetParent === null || el.disabled) {
+        if (tries > 0) setTimeout(() => window.basFocus(id, tries - 1), 25);
+        return;
+    }
     el.focus({ preventScroll: true });
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}, 60);
+};
 
 // Which part of the reading to ask about: sections, or stretches of pages or
 // paragraphs, as pairs of indexes ("19-32,47-60"; empty for the whole text).
@@ -189,7 +194,7 @@ Alpine.data('basPart', ({ label = '', initial = [], postUrl = null, parts = null
         this.open = false;
         this.sync();
     },
-    // What is picked now becomes the form's. The token counts follow once the clicking stops.
+    // What is picked now becomes the form's. The size and cost follow once the clicking stops.
     sync() {
         this.value = this.pairs().map((r) => r.join('-')).join(',');
         this.label = [...this.ticked.filter((i) => !this.covered(i)).map((i) => this.sections[i].name), ...this.ranges.map((x) => this.span(x))].join('; ');

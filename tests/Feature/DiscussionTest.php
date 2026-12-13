@@ -668,7 +668,7 @@ test('admins see recent logins on the home page; other readers do not', function
 test('the reader picks the model when starting a chat; Sonnet is the default and the chat keeps its model', function () {
     $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
         ->assertSee('Claude Sonnet 5.5')->assertSee('Claude Opus 5.5')->assertDontSee('per million tokens');
-    $this->get(route('settings'))->assertSee('$10 per million tokens written, $2 per million read');
+    $this->get(route('settings'))->assertSee('usually about €0.06 a question')->assertDontSee('per million');
 
     $this->tutor->replies = [FakeTutor::reply(), FakeTutor::reply()];
     start();
@@ -926,29 +926,40 @@ test('the admin sets who can use each collection on the access page', function (
     $this->actingAs($reader)->get(route('readings.show', 'hempel-1962'))->assertForbidden();
 });
 
-test('every send shows how many input tokens it will use, with all its context', function () {
+test('every send shows how many words it reads and what it costs, with all its context', function () {
     $this->actingAs($this->user);
-    $this->get(route('readings.show', 'hempel-1962'))->assertSee('hempel-1962\\/tokens', false);
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('hempel-1962\\/cost', false);
 
-    $counts = $this->getJson(route('readings.tokens', ['slug' => 'hempel-1962', 'model' => 'claude-opus-5-5']))->assertOk()->json();
+    $counts = $this->getJson(route('readings.cost', ['slug' => 'hempel-1962', 'model' => 'claude-opus-5-5']))->assertOk()->json();
     expect(array_keys($counts))->toBe(['ask', 'find', 'terms', 'arguments']);
     // The whole reading is in every count.
-    expect($counts['ask'])->toBeGreaterThan(intdiv(strlen(app(\App\Readings\ReadingLibrary::class)->find('hempel-1962')->forPrompt()), 4));
+    $tokens = intdiv(strlen(app(\App\Readings\ReadingLibrary::class)->find('hempel-1962')->forPrompt()), 4);
+    expect($counts['ask']['eur'])->toBeGreaterThan(\App\Bas\Amount::inEuros(\App\Bas\Pricing::cost(['cache_creation_input_tokens' => $tokens], 'claude-opus-5-5')))
+        ->and($counts['ask']['words'])->toMatch('/^[\d,]+ words$/')
+        ->and($counts['find']['eur'])->toBeLessThan($counts['ask']['eur']);
     expect($this->tutor->counted[0]['model'])->toBe('claude-opus-5-5')
         ->and($this->tutor->counted[1]['model'])->toBe(config('bas.anthropic.find_model'));
-    $this->getJson(route('readings.tokens', ['slug' => 'hempel-1962', 'model' => 'gpt-9']))->assertUnprocessable();
+    $this->getJson(route('readings.cost', ['slug' => 'hempel-1962', 'model' => 'gpt-9']))->assertUnprocessable();
 
     // In a chat, the count grows with the history.
     $this->tutor->replies = [['answer' => 'It is what is explained (p. 686).', 'citations' => []]];
     $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'question' => 'What is an explanandum?']);
     $discussion = Discussion::sole();
     $this->post(route('discussions.next', $discussion));
-    $chat = $this->getJson(route('discussions.tokens', $discussion))->assertOk()->json();
-    expect(array_keys($chat))->toBe(['ask', 'find'])->and($chat['ask'])->toBeGreaterThan($counts['ask'] - 50);
-    $this->get(route('discussions.show', $discussion))->assertSee('chats\\/'.$discussion->id.'\\/tokens', false);
+    $chat = $this->getJson(route('discussions.cost', $discussion))->assertOk()->json();
+    expect(array_keys($chat))->toBe(['ask', 'find']);
+    // What Anthropic still has in its cache costs less; after an hour, or on another part, it is read afresh.
+    $turn = $discussion->turns()->where('role', Turn::BAS)->sole();
+    $turn->update(['usage' => ['cache_creation_input_tokens' => 1_000_000] + $turn->usage]);
+    $warm = $this->getJson(route('discussions.cost', $discussion))->json('ask.eur');
+    expect($warm)->toBeLessThan($chat['ask']['eur']);
+    $this->travel(61)->minutes();
+    expect($this->getJson(route('discussions.cost', $discussion))->json('ask.eur'))->toBe($chat['ask']['eur']);
+    $this->travelBack();
+    $this->get(route('discussions.show', $discussion))->assertSee('chats\\/'.$discussion->id.'\\/cost', false);
 
     $other = User::factory()->create(['approved_at' => now()]);
-    $this->actingAs($other)->getJson(route('discussions.tokens', $discussion))->assertNotFound();
+    $this->actingAs($other)->getJson(route('discussions.cost', $discussion))->assertNotFound();
 });
 
 test('a second reading can be attached to a free discussion, once, and is read and cited alongside', function () {
@@ -982,7 +993,7 @@ test('a second reading can be attached to a free discussion, once, and is read a
     }
     expect($discussion->fresh()->attached_slugs)->toBe(['woody-2015', ...$others->take(4)->all()]);
     $this->postJson(route('discussions.attach', $discussion), ['attach' => $others[4]])->assertStatus(422);
-    $this->getJson(route('discussions.tokens', $discussion))->assertOk();
+    $this->getJson(route('discussions.cost', $discussion))->assertOk();
     $system = $this->tutor->counted[array_key_last($this->tutor->counted)]['system'];
     // Instructions, the main reading, five attached; a cache breakpoint on the main reading and the last attached only.
     expect($system)->toHaveCount(7)
@@ -993,7 +1004,7 @@ test('a second reading can be attached to a free discussion, once, and is read a
     expect(Discussion::latest('id')->first()->attached_slugs)->toBeNull();
     $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'attach' => ['no-such-reading']])->assertSessionHasErrors('attach.0');
     $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'discussion', 'attach' => ['woody-2015', ...$others->take(5)->all()]])->assertSessionHasErrors('attach');
-    $this->getJson(route('readings.tokens', 'hempel-1962').'?attach='.$others->take(2)->implode(','))->assertOk();
+    $this->getJson(route('readings.cost', 'hempel-1962').'?attach='.$others->take(2)->implode(','))->assertOk();
     // Ask counts the main reading and both attached; the quizzes don't take them.
     expect(collect($this->tutor->counted)->slice(-4)->map(fn ($r) => count($r['system']))->values()->all())->toBe([4, 4, 2, 2]);
 
@@ -1005,11 +1016,11 @@ test('a second reading can be attached to a free discussion, once, and is read a
     $this->get(route('discussions.show', $later))->assertSee('Attach a reading');
     $this->postJson(route('discussions.attach', $later), ['attach' => 'woody-2015'])->assertOk();
     expect($later->fresh()->attached_slugs)->toBe(['woody-2015']);
-    $counts = $this->getJson(route('discussions.tokens', $later))->json();
+    $counts = $this->getJson(route('discussions.cost', $later))->json();
     expect($this->tutor->counted[array_key_last($this->tutor->counted)]['system'])->toHaveCount(3);
 });
 
-test('each reply shows what it used: tokens, thinking and a rough energy estimate', function () {
+test('each reply shows its cost, what was read and a rough energy estimate; tokens are for the admin only', function () {
     $this->tutor->usage = ['input_tokens' => 100, 'output_tokens' => 2000, 'output_tokens_details' => ['thinking_tokens' => 1500],
         'cache_read_input_tokens' => 40000, 'cache_creation_input_tokens' => 0,
         'ibid' => ['model' => 'claude-sonnet-5-5', 'effort' => 'high', 'max_tokens' => 16000, 'stop_reason' => 'end_turn', 'ms' => 12300, 'text_chars' => 1000, 'visible_chars' => 800]];
@@ -1022,9 +1033,15 @@ test('each reply shows what it used: tokens, thinking and a rough energy estimat
     // 2,000 out + (100 × 2 + 40,000 × 0.10) / 10 = 2,420 output-token equivalents × 0.0005 Wh.
     expect(App\Bas\Footprint::of($this->tutor->usage, 'claude-sonnet-5-5')['wh'])->toEqualWithDelta(1.21, 0.001);
     $this->get(route('discussions.show', $discussion))
-        ->assertSee('2,000 tokens out · ≈ 1.2 Wh')->assertSee('1,500 of them (75%) were thinking')
-        ->assertSee('80% is the text you see')->assertSee('40,000 re-read from the cache')->assertSee('effort high, 12.3 s');
-    $this->get(route('about'))->assertSee('id="footprint"', false)->assertSee('0.0005 Wh');
+        ->assertSee('about €0.02 · ≈ 1.2 Wh')->assertSee('75% of what Ibid wrote was thinking')
+        ->assertSee('on your API key')->assertSee('effort high, 12.3 s')->assertDontSee('tokens');
+    expect($discussion->turns()->where('role', Turn::BAS)->sole()->usage['ibid']['words'])->toBeGreaterThan(10);
+
+    // The admin's page has the tokens and the prices per million; no one else can open it.
+    config(['bas.admin_emails' => [$this->user->email]]);
+    $this->get(route('usage'))->assertOk()->assertSee('2,000')->assertSee('40,000')->assertSee('$10.00');
+    $this->actingAs(User::factory()->create(['approved_at' => now()]))->get(route('usage'))->assertNotFound();
+    $this->get(route('about'))->assertSee('id="footprint"', false)->assertSee('0.7 Wh per 1,000 words')->assertDontSee('input token')->assertDontSee('output token');
 });
 
 test('a chat can be renamed by its owner, and an empty name restores the automatic one', function () {
@@ -1162,8 +1179,8 @@ test('chat first: a chat can start with no reading, then take one, and the home 
     $this->get(route('discussions.show', $discussion))->assertOk()
         ->assertSee('No reading attached')->assertSee('General knowledge · no reading attached, unchecked')->assertSee('reliability of sources')
         ->assertDontSee('name="find"', false)->assertDontSee('Quiz yourself on');
-    $this->getJson(route('discussions.tokens', $discussion))->assertOk();
-    $this->getJson(route('discussions.start-tokens'))->assertOk();
+    $this->getJson(route('discussions.cost', $discussion))->assertOk();
+    $this->getJson(route('discussions.start-cost'))->assertOk();
     // The export keeps a reply that is all general knowledge.
     $this->get(route('discussions.export', $discussion))->assertSee('IBID:')->assertSee('reliability of sources');
 

@@ -948,8 +948,8 @@ html { scroll-behavior: smooth; }
 .bas-model-pick { display: flex; align-items: center; gap: 8px; }
 .bas-model-select { background: transparent; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font-size: 13px; }
 .bas-way { flex-direction: column; gap: 2px; }
-.bas-way-tokens { font-size: 11px; color: var(--ink-soft); min-height: 1em; }
-.bas-way-tokens:empty { display: none; }
+.bas-way-cost { font-size: 11px; color: var(--ink-soft); min-height: 1em; }
+.bas-way-cost:empty { display: none; }
 
 /* Attaching a second reading */
 .bas-clip { display: inline-flex; align-items: center; gap: 4px; }
@@ -1085,3 +1085,10 @@ html { scroll-behavior: smooth; }
 .bas-toc-sub:disabled { cursor: default; }
 .bas-toc-bar { position: sticky; bottom: 12px; z-index: 20; display: flex; align-items: center; gap: 14px; margin-bottom: 20px; padding: 10px 14px; background: var(--paper, var(--bg, #1c1b19)); border: 1px solid var(--ink-soft); border-radius: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25); }
 .bas-toc-bar-label { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; }
+
+/* The admin's usage tables */
+.bas-table-wrap { overflow-x: auto; margin: 8px 0; }
+.bas-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bas-table th { font-weight: 600; color: var(--ink-soft); }
+.bas-table th, .bas-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+.bas-table th:first-child, .bas-table td:first-child { text-align: left; padding-left: 0; }

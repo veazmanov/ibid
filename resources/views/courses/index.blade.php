@@ -50,7 +50,7 @@
             @forelse ($logins as $login)
                 <div class="bas-meta">{{ $login->created_at->timezone('Europe/Amsterdam')->format('D j M, H:i') }} · {{ $login->user?->email ?? 'deleted account' }}@if ($login->user)
                     · @php($left = $login->user->freeCreditLeft())
-                    {{ $left === null ? 'no limit' : '$'.number_format($left, 2).' of $'.number_format(config('bas.anthropic.free_credit_usd'), 2).' left' }}{{ $login->user->hasApiKey() ? ', own key' : '' }}
+                    {{ $left === null ? 'no limit' : \App\Bas\Amount::eur($left).' of '.\App\Bas\Amount::eur(config('bas.anthropic.free_credit_usd')).' left' }}{{ $login->user->hasApiKey() ? ', own key' : '' }}
                 @endif</div>
             @empty
                 <p class="bas-meta">No logins recorded yet.</p>

@@ -68,15 +68,6 @@ class Tutor
     public function __construct(private readonly CitationChecker $checker) {}
 
     /** The model's name for people, e.g. "claude-opus-5-5" -> "Claude Opus 5.5". */
-    /** A model's list prices per million tokens, as readers see them: "$10 per million tokens written, $2 per million read". */
-    public static function perToken(?string $model = null): string
-    {
-        $p = config('bas.anthropic.models')[$model ?? config('bas.anthropic.model')]['prices'];
-        $usd = fn (float $perMillion) => '$'.rtrim(rtrim(number_format($perMillion, 2, '.', ''), '0'), '.');
-
-        return $usd($p['output']).' per million tokens written, '.$usd($p['input']).' per million read';
-    }
-
     public static function modelLabel(?string $model = null): string
     {
         $model ??= config('bas.anthropic.model');
@@ -145,6 +136,7 @@ class Tutor
             throw $e;
         }
 
+        $result['usage']['ibid']['words'] = self::wordsSent($reading, $attached, $discussion);
         $cost = Pricing::cost($result['usage'], $discussion->modelId());
         if ($key['source'] === 'server') {
             $user->increment('server_spend_usd', $cost);
@@ -219,6 +211,7 @@ class Tutor
             'schema' => self::findSchema($this->slugs($reading, $attached)),
         ]);
 
+        $result['usage']['ibid']['words'] = self::wordsSent($reading, $attached, $discussion, false);
         $cost = Pricing::cost($result['usage'], $model);
         if ($key['source'] === 'server') {
             $user->increment('server_spend_usd', $cost);
@@ -298,6 +291,74 @@ class Tutor
     protected function sendTitle(array $request): array
     {
         return $this->send($request);
+    }
+
+    /** Words of text a request sends: the readings (or the chosen part) and the chat so far. */
+    public static function wordsSent(?Reading $reading, array $attached, Discussion $discussion, bool $withChat = true): int
+    {
+        $text = $reading ? implode("\n", Excerpt::pages($reading, $discussion->excerpt)) : '';
+        foreach ($attached as $other) {
+            $text .= "\n".implode("\n", $other->pages());
+        }
+        if ($withChat && $discussion->exists) {
+            foreach ($discussion->turns as $t) {
+                $text .= "\n{$t->body}\n{$t->beyond}\n{$t->question}";
+            }
+        }
+
+        return Amount::count($text);
+    }
+
+    /**
+     * What the next send of this kind (see inputTokens) will take, as readers
+     * see it: words read, and roughly what it costs in euros, with a reply of
+     * typical length. `eur_per_char` is for what the student types.
+     *
+     * @return array{words: string, eur: float, eur_per_char: float}|null
+     */
+    public function estimate(?Reading $reading, Discussion $discussion, string $kind, string $apiKey): ?array
+    {
+        $tokens = $this->inputTokens($reading, $discussion, $kind, $apiKey);
+        if ($tokens === null) {
+            return null;
+        }
+        $find = $kind === 'find';
+        $model = $find ? config('bas.anthropic.find_model') : $discussion->modelId();
+        $cached = min($tokens, $this->stillCached($discussion, $find));
+        $output = config('bas.anthropic.typical_output.'.match ($kind) {
+            'ask', 'aside', 'find' => $kind,
+            default => 'quiz',
+        });
+        $usage = fn (int $typed) => ['cache_read_input_tokens' => $cached, 'cache_creation_input_tokens' => $tokens - $cached, 'input_tokens' => $typed, 'output_tokens' => $output];
+        $cost = Pricing::cost($usage(0), $model);
+        $words = self::wordsSent($reading, $discussion->isOpenEnded() ? $discussion->attached() : [], $discussion, ! $find);
+
+        return [
+            'words' => $words ? Amount::words($words) : '',
+            'eur' => round(Amount::inEuros($cost), 5),
+            // About four characters a token.
+            'eur_per_char' => round(Amount::inEuros(Pricing::cost($usage(1000), $model) - $cost) / 4000, 9),
+        ];
+    }
+
+    /** Tokens of the last request like this one that Anthropic still has in its cache (kept an hour), if it was about the same part. */
+    private function stillCached(Discussion $discussion, bool $find): int
+    {
+        if (! $discussion->exists) {
+            return 0;
+        }
+        $turns = $discussion->turns()->orderBy('id')->get();
+        $last = $turns->last(fn (Turn $t) => $t->role === Turn::BAS && (bool) $t->find === $find && is_array($t->usage));
+        if (! $last || $last->created_at->lt(now()->subHour())) {
+            return 0;
+        }
+        $asked = $turns->last(fn (Turn $t) => $t->role === Turn::STUDENT && $t->id < $last->id);
+        if ($discussion->isOpenEnded() && $asked && $asked->excerpt != $discussion->excerpt) {
+            return 0;
+        }
+        $u = ! empty($last->usage['ibid']['calls']) ? $last->usage['ibid']['calls'][0] : $last->usage;
+
+        return ($u['input_tokens'] ?? 0) + ($u['cache_creation_input_tokens'] ?? 0) + ($u['cache_read_input_tokens'] ?? 0);
     }
 
     /**

@@ -6,7 +6,7 @@ use App\Http\Controllers\SignupController;
 use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\SettingsController;
-use App\Http\Controllers\TokenController;
+use App\Http\Controllers\CostController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/about', 'pages.about')->name('about');
@@ -28,7 +28,7 @@ Route::middleware('auth')->group(function () {
     // Chat first: the home page is a new chat; the collections are under Browse literature.
     Route::get('/', [DiscussionController::class, 'create'])->name('home');
     Route::post('/chats/new', [DiscussionController::class, 'start'])->name('discussions.start');
-    Route::get('/chats/new/tokens', [TokenController::class, 'start'])->name('discussions.start-tokens');
+    Route::get('/chats/new/cost', [CostController::class, 'start'])->name('discussions.start-cost');
     Route::get('/library', [ReadingController::class, 'index'])->name('library');
 
     // Readers' own transcriptions, private to them.
@@ -67,8 +67,10 @@ Route::middleware('auth')->group(function () {
     Route::redirect('/chats', '/')->name('discussions.index');
     Route::get('/chats/{discussion}', [DiscussionController::class, 'show'])->name('discussions.show');
     Route::get('/readings/{slug}/parts', [ReadingController::class, 'parts'])->name('readings.parts');
-    Route::get('/readings/{slug}/tokens', [TokenController::class, 'reading'])->name('readings.tokens');
-    Route::get('/chats/{discussion}/tokens', [TokenController::class, 'chat'])->name('discussions.tokens');
+    // The admin's view of tokens and prices.
+    Route::get('/usage', [\App\Http\Controllers\UsageController::class, 'index'])->name('usage');
+    Route::get('/readings/{slug}/cost', [CostController::class, 'reading'])->name('readings.cost');
+    Route::get('/chats/{discussion}/cost', [CostController::class, 'chat'])->name('discussions.cost');
     Route::patch('/chats/{discussion}/title', [DiscussionController::class, 'rename'])->name('discussions.rename');
     Route::post('/chats/{discussion}/turns/{turn}/issues/{issue}/report', [DiscussionController::class, 'report'])->whereNumber('issue')->name('discussions.report');
     Route::put('/chats/{discussion}/excerpt', [DiscussionController::class, 'pickExcerpt'])->name('discussions.excerpt');

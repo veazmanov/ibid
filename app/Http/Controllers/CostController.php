@@ -10,10 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * How many input tokens each send will use, with all its context, shown
- * beside the send buttons. The page adds an estimate for the typed text.
+ * How much each send will read, in words, and roughly what it will cost, in
+ * euros, shown beside the send buttons. The page adds the typed text.
  */
-class TokenController extends Controller
+class CostController extends Controller
 {
     /** A new chat from the reading page: Ask, Find, or either quiz. */
     public function reading(Request $request, string $slug, ReadingLibrary $library, Tutor $tutor): JsonResponse
@@ -40,10 +40,10 @@ class TokenController extends Controller
         $key = $this->key($request);
 
         return response()->json([
-            'ask' => $tutor->inputTokens($reading, $new('discussion'), 'ask', $key),
-            'find' => $tutor->inputTokens($reading, $new('discussion'), 'find', $key),
-            'terms' => $tutor->inputTokens($reading, $new('terms'), 'terms', $key),
-            'arguments' => $tutor->inputTokens($reading, $new('arguments'), 'arguments', $key),
+            'ask' => $tutor->estimate($reading, $new('discussion'), 'ask', $key),
+            'find' => $tutor->estimate($reading, $new('discussion'), 'find', $key),
+            'terms' => $tutor->estimate($reading, $new('terms'), 'terms', $key),
+            'arguments' => $tutor->estimate($reading, $new('arguments'), 'arguments', $key),
         ]);
     }
 
@@ -59,7 +59,7 @@ class TokenController extends Controller
         $model = in_array($request->query('model'), array_keys(Tutor::models()), true) ? $request->query('model') : config('bas.anthropic.model');
         $new = new Discussion(['part' => 'discussion', 'level' => 'easy', 'mode' => 'free', 'model' => $model]);
 
-        return response()->json(['ask' => $tutor->inputTokens(null, $new, 'ask', $this->key($request))]);
+        return response()->json(['ask' => $tutor->estimate(null, $new, 'ask', $this->key($request))]);
     }
 
     /** The next send in an existing chat. */
@@ -77,7 +77,7 @@ class TokenController extends Controller
             }
         }
 
-        return response()->json(collect($kinds)->mapWithKeys(fn ($k) => [$k => $tutor->inputTokens($reading, $discussion, $k, $key)]));
+        return response()->json(collect($kinds)->mapWithKeys(fn ($k) => [$k => $tutor->estimate($reading, $discussion, $k, $key)]));
     }
 
     /** Counting is free: any working key will do. */
