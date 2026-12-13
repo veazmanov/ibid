@@ -6,6 +6,7 @@ use App\Actions\SendLoginLink;
 use App\Http\Controllers\Controller;
 use App\Models\PreapprovedEmail;
 use App\Models\User;
+use App\Notifications\ReaderLoggedIn;
 use App\Notifications\SignupRequested;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\RedirectResponse;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+
+use function Illuminate\Support\defer;
 
 class LoginLinkController extends Controller
 {
@@ -103,7 +106,13 @@ class LoginLinkController extends Controller
         }
 
         Auth::login($user, remember: true);
-        $user->logins()->create();
+        $first = $user->logins()->doesntExist();
+        $login = $user->logins()->create();
+        // Tell the admins, except about their own logins. Sent after the page, so a mail problem never holds up a login.
+        if (config('bas.admin_emails') && ! $user->isAdmin()) {
+            defer(fn () => rescue(fn () => Notification::route('mail', config('bas.admin_emails'))
+                ->notify(new ReaderLoggedIn($user, $login->created_at, $first))));
+        }
         $request->session()->regenerate();
 
         return redirect()->intended(route('home', absolute: false));

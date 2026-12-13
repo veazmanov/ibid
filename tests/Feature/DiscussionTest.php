@@ -665,6 +665,24 @@ test('admins see recent logins on the home page; other readers do not', function
     $this->actingAs($this->user)->get('/library')->assertSee('Recent logins')->assertSee('reader@example.com')->assertSee('left');
 });
 
+test('admins get an email when a reader logs in, but not about their own logins', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    config(['bas.admin_emails' => [$this->user->email]]);
+    $link = fn (User $u) => \Illuminate\Support\Facades\URL::temporarySignedRoute('login.verify', now()->addHour(), ['user' => $u]);
+    $sent = fn () => \Illuminate\Support\Facades\Notification::sent(new \Illuminate\Notifications\AnonymousNotifiable, \App\Notifications\ReaderLoggedIn::class);
+
+    $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
+    $this->get($link($reader))->assertRedirect();
+    auth()->logout();
+    $this->get($link($reader))->assertRedirect();
+    auth()->logout();
+    expect($sent()->map(fn ($n) => $n->toMail(null)->subject)->all())
+        ->toBe(['Ibid: reader@example.com logged in for the first time', 'Ibid: reader@example.com logged in']);
+
+    $this->get($link($this->user))->assertRedirect();
+    expect($sent())->toHaveCount(2);
+});
+
 test('the reader picks the model when starting a chat; Sonnet is the default and the chat keeps its model', function () {
     $this->actingAs($this->user)->get(route('readings.show', 'hempel-1962'))
         ->assertSee('Claude Sonnet 5.5')->assertSee('Claude Opus 5.5')->assertDontSee('per million tokens');
