@@ -61,6 +61,23 @@ class ReadingController extends Controller
         ]);
     }
 
+    /** What a reader can pick from to ask about part of a reading: its sections, and every page or paragraph. */
+    public function parts(string $slug, ReadingLibrary $library): \Illuminate\Http\JsonResponse
+    {
+        $reading = $library->find($slug);
+        abort_unless($reading && $reading->isAvailable(), 404);
+        $library->courseOrAbort(request()->user(), $reading);
+
+        return response()->json([
+            'labels' => array_map(strval(...), array_keys($reading->pages())),
+            'sections' => array_map(fn (array $s) => [
+                'name' => preg_match('/^\d/', $s['name']) ? 'Section '.$s['name'] : $s['name'],
+                'title' => $s['title'], 'level' => $s['level'], 'from' => $s['from'], 'to' => $s['to'],
+                'span' => \App\Readings\Excerpt::span($reading, [$s['from'], $s['to']]),
+            ], $reading->sections()),
+        ]);
+    }
+
     /** The chat setup page for one reading: part, level and answers. */
     public function show(string $slug, ReadingLibrary $library): View|\Illuminate\Http\RedirectResponse
     {

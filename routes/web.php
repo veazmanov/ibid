@@ -66,10 +66,12 @@ Route::middleware('auth')->group(function () {
     // Chats live on their reading's page now; the old list redirects home.
     Route::redirect('/chats', '/')->name('discussions.index');
     Route::get('/chats/{discussion}', [DiscussionController::class, 'show'])->name('discussions.show');
+    Route::get('/readings/{slug}/parts', [ReadingController::class, 'parts'])->name('readings.parts');
     Route::get('/readings/{slug}/tokens', [TokenController::class, 'reading'])->name('readings.tokens');
     Route::get('/chats/{discussion}/tokens', [TokenController::class, 'chat'])->name('discussions.tokens');
     Route::patch('/chats/{discussion}/title', [DiscussionController::class, 'rename'])->name('discussions.rename');
     Route::post('/chats/{discussion}/turns/{turn}/issues/{issue}/report', [DiscussionController::class, 'report'])->whereNumber('issue')->name('discussions.report');
+    Route::put('/chats/{discussion}/excerpt', [DiscussionController::class, 'pickExcerpt'])->name('discussions.excerpt');
     Route::post('/chats/{discussion}/attach', [DiscussionController::class, 'attach'])->name('discussions.attach');
     Route::get('/chats/{discussion}/chat', [DiscussionController::class, 'chat'])->name('discussions.chat');
     Route::get('/chats/{discussion}/export.txt', [DiscussionController::class, 'export'])->name('discussions.export');

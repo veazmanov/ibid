@@ -9,6 +9,9 @@ Also reading: {!! $a->bibliography() !!}
 @if ($question)
 YOU ASKED:
 {!! wordwrap(trim($question->body), 76, "\n", false) !!}
+@if ($about = $question->excerptLabel($discussion))
+(about {!! $about !!})
+@endif
 
 @endif
 IBID ({!! \App\Bas\Tutor::modelLabel($turn->usage['ibid']['model'] ?? $discussion->modelId()) !!}, {!! $turn->created_at->format('j F Y, H:i') !!}):

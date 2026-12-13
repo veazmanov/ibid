@@ -11,7 +11,7 @@ class Turn extends Model
 
     public const STUDENT = 'student';
 
-    protected $fillable = ['role', 'body', 'beyond', 'sources', 'issues', 'question', 'citations', 'content_blocks', 'usage', 'key_source', 'cost_usd', 'options', 'choice', 'correct', 'verdict', 'aside', 'last_question', 'find'];
+    protected $fillable = ['role', 'body', 'beyond', 'sources', 'issues', 'question', 'citations', 'content_blocks', 'usage', 'key_source', 'cost_usd', 'options', 'choice', 'correct', 'verdict', 'aside', 'last_question', 'find', 'excerpt'];
 
     protected function casts(): array
     {
@@ -27,7 +27,16 @@ class Turn extends Model
             'aside' => 'boolean',
             'last_question' => 'boolean',
             'find' => 'boolean',
+            'excerpt' => 'array',
         ];
+    }
+
+    /** The part of the reading this question was asked about; null for all of it. */
+    public function excerptLabel(Discussion $discussion): ?string
+    {
+        $reading = $this->excerpt ? $discussion->reading() : null;
+
+        return $reading ? (\App\Readings\Excerpt::fullLabel($reading, $this->excerpt) ?: null) : null;
     }
 
     /** The verdict on an answer the student marked, or wrote, as "I don't know": not graded, not wrong. */

@@ -32,7 +32,7 @@
 @endforeach
 
 @if ($question)
-    <div class="asked"><div class="who">You asked</div>{{ trim($question->body) }}</div>
+    <div class="asked"><div class="who">You asked</div>{{ trim($question->body) }}</div>@if ($about = $question->excerptLabel($discussion))<div class="meta">Asked about {{ $about }}</div>@endif
 @endif
 
 <div class="who">Ibid · {{ \App\Bas\Tutor::modelLabel($turn->usage['ibid']['model'] ?? $discussion->modelId()) }} · {{ $turn->created_at->format('j F Y, H:i') }}</div>

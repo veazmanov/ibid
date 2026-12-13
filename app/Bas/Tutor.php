@@ -12,6 +12,7 @@ use Anthropic\Messages\Message;
 use App\Models\Discussion;
 use App\Models\Turn;
 use App\Readings\CitationChecker;
+use App\Readings\Excerpt;
 use App\Readings\Reading;
 use Illuminate\Support\Facades\Cache;
 use RuntimeException;
@@ -26,8 +27,8 @@ use RuntimeException;
  * second call. The next question is asked with the student's choices so far
  * in the conversation.
  *
- * Every request carries the whole page-tagged transcription in the system
- * prompt (cached for an hour, so a discussion pays for the text roughly
+ * Every request carries the page-tagged transcription (all of it, or the
+ * part the reader picked) in the system prompt (cached for an hour, so a discussion pays for the text roughly
  * once). Each quotation Ibid gives is checked against the transcription
  * before it is shown.
  */
@@ -129,7 +130,7 @@ class Tutor
             $result = $this->send([
                 'api_key' => $key['key'],
                 'model' => $discussion->modelId(),
-                'system' => $reading ? $this->system($reading, $attached) : self::generalSystem(),
+                'system' => $reading ? $this->system($reading, $attached, $discussion->excerpt) : self::generalSystem(),
                 'messages' => $this->messages($discussion),
                 'schema' => ! $reading ? self::generalSchema() : ($open ? self::answerSchema($this->slugs($reading, $attached)) : ($free ? self::freeSchema() : self::schema())),
                 // General knowledge is looked up on Wikipedia, only in answers that may have some.
@@ -213,7 +214,7 @@ class Tutor
             'api_key' => $key['key'],
             'model' => $model,
             'effort' => config('bas.anthropic.find_effort'),
-            'system' => $this->findSystem($reading, $attached),
+            'system' => $this->findSystem($reading, $attached, $discussion->excerpt),
             'messages' => [['role' => 'user', 'content' => "<find>\n{$request->body}\n</find>"]],
             'schema' => self::findSchema($this->slugs($reading, $attached)),
         ]);
@@ -315,13 +316,13 @@ class Tutor
         if ($kind === 'find') {
             $model = config('bas.anthropic.find_model');
             $attached = $discussion->attached();
-            $system = $this->findSystem($reading, $attached);
+            $system = $this->findSystem($reading, $attached, $discussion->excerpt);
             $messages = [['role' => 'user', 'content' => "<find>\n\n</find>"]];
             $schema = self::findSchema($this->slugs($reading, $attached));
         } else {
             $model = $discussion->modelId();
             $attached = $discussion->isOpenEnded() ? $discussion->attached() : [];
-            $system = $reading ? $this->system($reading, $attached) : self::generalSystem();
+            $system = $reading ? $this->system($reading, $attached, $discussion->excerpt) : self::generalSystem();
             $draft = $discussion->replicate();
             $draft->id = $discussion->id;
             $turns = $discussion->exists ? $discussion->turns()->get() : collect();
@@ -330,6 +331,7 @@ class Tutor
                     'role' => Turn::STUDENT,
                     'body' => $kind === 'dont_know' ? "I don't know." : '',
                     'aside' => $kind === 'aside',
+                    'excerpt' => $discussion->excerpt,
                 ] + ($kind === 'dont_know' ? ['verdict' => Turn::UNSURE] : [])));
             }
             $draft->setRelation('turns', $turns);
@@ -375,9 +377,9 @@ class Tutor
     }
 
     /** @param  list<Reading>  $attached */
-    private function findSystem(Reading $reading, array $attached): array
+    private function findSystem(Reading $reading, array $attached, ?array $excerpt = null): array
     {
-        return [['type' => 'text', 'text' => self::findInstructions()], $this->system($reading)[1], ...$this->attachedBlocks($reading, $attached)];
+        return [['type' => 'text', 'text' => self::findInstructions()], $this->system($reading, [], $excerpt)[1], ...$this->attachedBlocks($reading, $attached)];
     }
 
     /** What Ibid writes, as plain text: Markdown bold and headings removed (the chat shows text as is). */
@@ -693,7 +695,7 @@ class Tutor
     }
 
     /** @param  list<Reading>  $attached */
-    private function system(Reading $reading, array $attached = []): array
+    private function system(Reading $reading, array $attached = [], ?array $excerpt = null): array
     {
         $blocks = [
             ['type' => 'text', 'text' => self::instructions()],
@@ -701,13 +703,31 @@ class Tutor
                 'type' => 'text',
                 'text' => "<reading>\n<reference>{$reading->apa}</reference>\n"
                     .($reading->note ? "<transcription_note>{$reading->note}</transcription_note>\n" : '')
-                    ."<text>\n{$reading->forPrompt()}</text>\n</reading>",
+                    .($excerpt ? self::excerptNote($reading, $excerpt) : '')
+                    ."<text>\n{$reading->forPrompt($excerpt)}</text>\n</reading>",
                 // The text is identical on every turn: cache it so each
                 // question re-reads it at a fraction of the price.
                 'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h'],
             ],
         ];
         return [...$blocks, ...$this->attachedBlocks($reading, $attached)];
+    }
+
+    /**
+     * Tells the model it has only the part of the reading the student picked,
+     * with the list of sections so it can say where else to look.
+     */
+    private static function excerptNote(Reading $reading, array $excerpt): string
+    {
+        $contents = implode("\n", array_map(
+            fn (array $s) => $s['name'].($s['title'] !== '' ? '. '.$s['title'] : '').' ('.Excerpt::span($reading, [$s['from'], $s['to']]).')',
+            $reading->sections(),
+        ));
+
+        return "<part_given>\nThe student has chosen to work on part of this reading only: ".Excerpt::fullLabel($reading, $excerpt).". Only that part is in <text> below; the rest is left out at their request. Whole pages are given, so the first and last may also hold a few lines from outside it.\n"
+            .'Work from this part alone: answer, quote, find passages and write quiz questions only from it. If it does not settle a question, say that this part does not settle it, not that the author or the reading does not. If the list of sections shows where else the answer may be, name that section so the student can add it, but never say or guess what a part you have not been given says. Earlier answers in the conversation may rest on other parts the student had picked then.'."\n"
+            .($contents !== '' ? "<sections>\n{$contents}\n</sections>\n" : '')
+            ."</part_given>\n";
     }
 
     /**
@@ -750,10 +770,20 @@ class Tutor
         if ($discussion->isOpenEnded()) {
             // The student asks, Ibid answers: one user message per question.
             // "Find" turns came from another model and stay out of the conversation.
-            return $discussion->turns->reject(fn (Turn $turn) => $turn->find)->values()->map(fn (Turn $turn, int $i) => $turn->role === Turn::BAS
-                ? ['role' => 'assistant', 'content' => $turn->content_blocks]
-                : ['role' => 'user', 'content' => ($i === 0 ? "<part>discussion</part>\n\n" : '')."<question>\n{$turn->body}\n</question>"]
-            )->values()->all();
+            $reading = $discussion->reading();
+            $before = null;
+
+            return $discussion->turns->reject(fn (Turn $turn) => $turn->find)->values()->map(function (Turn $turn, int $i) use ($reading, &$before) {
+                if ($turn->role === Turn::BAS) {
+                    return ['role' => 'assistant', 'content' => $turn->content_blocks];
+                }
+                // Which part of the reading the student is asking about, said when they change it.
+                $now = $reading && $turn->excerpt ? Excerpt::fullLabel($reading, $turn->excerpt) : 'the whole reading';
+                $note = $now !== ($before ?? 'the whole reading') ? "<asking_about>{$now}</asking_about>\n\n" : '';
+                $before = $now;
+
+                return ['role' => 'user', 'content' => ($i === 0 ? "<part>discussion</part>\n\n" : '').$note."<question>\n{$turn->body}\n</question>"];
+            })->values()->all();
         }
 
         $messages = [[

@@ -38,6 +38,7 @@ class ReadingLibrary
                 hidden: (bool) ($r['hidden'] ?? false),
                 // "also": further collections it is listed in, each with its own week.
                 reference: isset($r['ref']) ? new Reference($r['ref']) : null,
+                listedSections: $r['sections'] ?? [],
                 publicDomain: (bool) ($r['public_domain'] ?? false),
                 listings: [['course' => $r['course'], 'week' => $r['week'], 'week_title' => $r['week_title']], ...($r['also'] ?? [])],
             )]);

@@ -814,6 +814,73 @@ test('everyone can open the transcription of a public-domain work, and of no oth
     expect($open->map(fn ($r) => (int) $r->year)->max())->toBeLessThan(1900);
 });
 
+test('sections are read from the headings, or listed by hand, and never guessed over a gap', function () {
+    $of = fn (array $pages, array $listed = []) => array_map(fn ($s) => [$s['name'], $s['title'], $s['from'], $s['to']], \App\Readings\Sections::of($pages, $listed));
+
+    // Paragraphs that open with their heading: exact.
+    expect($of(['§ 1' => "Section I. Of Ideas\n\nPart I.\n\n1. One.", '§ 2' => "Part II.\n\n2. Two.", '§ 3' => "Section II. Of Cause\n\n3. Three."]))
+        ->toBe([['Section I', 'Of Ideas', 0, 1], ['Section I, Part I', '', 0, 0], ['Section I, Part II', '', 1, 1], ['Section II', 'Of Cause', 2, 2]])
+        // A section that starts mid-page shares that page with the one before.
+        ->and($of(['p. 1' => "4.1 First Things\ntext", 'p. 2' => "text\n4.2 Second Things\ntext", 'p. 3' => 'text']))
+        ->toBe([['4.1', 'First Things', 0, 1], ['4.2', 'Second Things', 1, 2]])
+        // 4.3 was missed: no sections rather than a wrong 4.2.
+        ->and($of(['p. 1' => "4.1 First Things\ntext", 'p. 2' => "4.2 Second Things\ntext", 'p. 3' => "4.4 Fourth Things\ntext"]))->toBe([])
+        ->and($of(['p. 1' => "31.1\nIntroduction", 'p. 2' => 'x'], [['31.1', 'Introduction', 'p. 1'], ['31.2', 'More', 'p. 2']]))
+        ->toBe([['31.1', 'Introduction', 0, 1], ['31.2', 'More', 1, 1]]);
+});
+
+test('a chat can be about part of a reading: Ibid gets only that part, and the part can change between questions', function () {
+    $answer = fn (string $a) => ['answer' => $a, 'beyond' => '', 'citations' => [], 'transcription_issues' => []];
+    $this->tutor->replies = [$answer('One.'), $answer('Two.'), ['passages' => []]];
+    $this->actingAs($this->user);
+    $reading = app(\App\Readings\ReadingLibrary::class)->find('hume-1777-enquiry');
+    $pages = $reading->pages();
+    [$first, $second] = array_keys($pages);
+    $this->get(route('readings.parts', 'hume-1777-enquiry'))->assertOk()->assertJsonPath('labels.0', $first);
+
+    $this->post(route('discussions.store', 'hume-1777-enquiry'), ['question' => 'What is this about?', 'excerpt' => '1-1'])->assertRedirect();
+    $discussion = Discussion::sole();
+    expect($discussion->excerpt)->toBe([[$second, $second]]);
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    $system = fn (int $i) => collect($this->tutor->requests[$i]['system'])->pluck('text')->implode("\n");
+    $tag = fn (string $label) => "<page label=\"{$label}\">";
+    expect($system(0))->toContain($tag($second))->not->toContain($tag($first))->toContain('part of this reading only: '.$second)
+        ->and($this->tutor->requests[0]['messages'][0]['content'])->toContain("<asking_about>{$second}</asking_about>");
+    $this->get(route('discussions.show', $discussion))->assertSee('about '.$second);
+    $this->get(route('discussions.export', $discussion))->assertSee('(about '.$second.')', false);
+
+    // Back to the whole text for the next question; the first keeps its label.
+    $this->putJson(route('discussions.excerpt', $discussion), ['excerpt' => ''])->assertOk();
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'And overall?']);
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    expect($system(1))->toContain($tag($first))->toContain($tag($second))->not->toContain('<part_given>')
+        ->and($this->tutor->requests[1]['messages'][2]['content'])->toContain('<asking_about>the whole reading</asking_about>')
+        ->and($discussion->turns()->first()->excerpt)->toBe([[$second, $second]]);
+
+    // Find looks only there too.
+    $this->putJson(route('discussions.excerpt', $discussion), ['excerpt' => '0-0'])->assertOk();
+    $this->postJson(route('discussions.answer', $discussion), ['answer' => 'cause', 'find' => 1]);
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    expect($system(2))->toContain($tag($first))->not->toContain($tag($second));
+
+    foreach (['9999-9999', '1-0', 'x', '1'] as $bad) {
+        $this->putJson(route('discussions.excerpt', $discussion), ['excerpt' => $bad])->assertUnprocessable();
+    }
+    $this->actingAs(User::factory()->create(['approved_at' => now()]))->putJson(route('discussions.excerpt', $discussion), ['excerpt' => '0-0'])->assertNotFound();
+});
+
+test('a quiz on part of a reading keeps to that part', function () {
+    $this->tutor->replies = [FakeTutor::reply()];
+    $this->actingAs($this->user)->post(route('discussions.store', 'hempel-1962'), ['part' => 'arguments', 'mode' => 'choice', 'excerpt' => '1-2']);
+    $discussion = Discussion::sole();
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    $labels = array_keys($discussion->reading()->pages());
+    $system = $this->tutor->requests[0]['system'][1]['text'];
+    expect($system)->toContain("<page label=\"{$labels[1]}\">")->not->toContain("<page label=\"{$labels[0]}\">");
+    $this->get(route('discussions.show', $discussion))->assertSee('On '.$discussion->excerptLabel());
+    $this->putJson(route('discussions.excerpt', $discussion), ['excerpt' => ''])->assertStatus(409);
+});
+
 test('a hidden collection is invisible to readers without access', function () {
     app(\App\Readings\CourseAccess::class)->save(['hok-2' => 'hidden'], ['hok-2' => ['invited@example.com']]);
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);

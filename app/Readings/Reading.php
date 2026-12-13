@@ -32,7 +32,18 @@ class Reading
         public readonly ?Reference $reference = null,
         /** Out of copyright, its translation too: every reader may open the transcription. */
         public readonly bool $publicDomain = false,
+        /** Its sections as listed by hand, for texts whose headings can't be read reliably: [[number, title, page label]]. */
+        public readonly array $listedSections = [],
     ) {}
+
+    /** @var list<array>|null */
+    private ?array $sections = null;
+
+    /** @return list<array{name: string, title: string, level: int, from: int, to: int}> see Sections; empty when it has none we can tell */
+    public function sections(): array
+    {
+        return $this->sections ??= Sections::of($this->pages(), $this->listedSections);
+    }
 
     /**
      * Whether this person may open the whole transcription: everyone for a
@@ -63,7 +74,7 @@ class Reading
     public function asListedIn(array $listing): self
     {
         return new self($this->slug, (int) $listing['week'], $listing['week_title'], $this->author, $this->title, $this->year,
-            $this->apa, $this->note, $this->path, $this->hidden, $listing['course'], $this->listings, $this->reference, $this->publicDomain);
+            $this->apa, $this->note, $this->path, $this->hidden, $listing['course'], $this->listings, $this->reference, $this->publicDomain, $this->listedSections);
     }
 
     /** The APA 7 reference as HTML (kept for the model's prompt; readers see Chicago). */
@@ -155,11 +166,11 @@ class Reading
         return $labels[0].'–'.preg_replace('/^((ms\. )?p\. |§ )/u', '', end($labels));
     }
 
-    /** The whole text as it is given to the model, one tag per page. */
-    public function forPrompt(): string
+    /** The text as it is given to the model, one tag per page: all of it, or the part picked (see Excerpt). */
+    public function forPrompt(?array $excerpt = null): string
     {
         $out = '';
-        foreach ($this->pages() as $label => $text) {
+        foreach (Excerpt::pages($this, $excerpt) as $label => $text) {
             $out .= "<page label=\"{$label}\">\n{$text}\n</page>\n";
         }
 

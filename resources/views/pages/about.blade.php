@@ -14,6 +14,7 @@
         <ul>
             <li><strong>Course collections</strong>: the required readings of HPS courses, open to the people Victor has added.</li>
             <li><strong>Public domain</strong>: open-access texts from <a href="https://sources.vjbe.net">Plain Old Text</a>, free for everyone signed in, starting with Hume's <em>Enquiry</em> (cited by Selby-Bigge's paragraph numbers) and <em>Dialogues</em>.</li>
+            <li><strong>Part of a text</strong>: above the question box, pick one or more sections, pages or numbered paragraphs, and Ibid reads and answers from only those. You can change the part between questions. Quizzes and Find work on a part too.</li>
             <li><strong>Your own texts</strong>: a reading that isn't here can be added from the paperclip ("Add your own text"). Upload your full transcription as a .txt file, up to 1 MB, up to 20 texts. If it has no page markers, Ibid helps you split it into pages: at page breaks, at printed page numbers, or by numbering the paragraphs. Your texts are private to you; nobody else can open them, Victor included.</li>
         </ul>
         <p>Would you like a reading added to a collection? Write to <a href="mailto:{{ config('bas.contact_email') }}">{{ config('bas.contact_email') }}</a> and we might be able to make it happen.</p>

@@ -9,6 +9,10 @@
 Also reading: {!! $a->bibliography() !!}
 @endforeach
 
+@if (! $discussion->isOpenEnded() && ($about = $discussion->excerptLabel()))
+Quiz on {!! $about !!}
+
+@endif
 Chat with Ibid, your scrupulous research assistant ({!! \App\Bas\Tutor::modelLabel($discussion->modelId()) !!}), started {!! $discussion->created_at->format('j F Y, H:i') !!}, {!! $discussion->statusLabel() !!}.
 Exported {!! now()->format('j F Y, H:i') !!} from {!! url('/') !!}
 
@@ -18,6 +22,9 @@ Exported {!! now()->format('j F Y, H:i') !!} from {!! url('/') !!}
 @php($mark = $t->verdict ? (['right' => 'right', 'partly' => 'partly right', 'wrong' => 'not quite', 'unsure' => "didn't know yet"][$t->verdict] ?? $t->verdict) : (! $discussion->isFree() && $t->correct !== null ? ($t->correct ? 'right' : 'not right') : null))
 {!! $t->aside ? 'YOU ASKED' : 'YOU' !!}{!! $mark ? ' ('.$mark.')' : '' !!}:
 {!! $wrap($t->body) !!}
+@if ($about = $t->excerptLabel($discussion))
+(about {!! $about !!})
+@endif
 
 @elseif ($kind !== 'question')
 IBID:

@@ -1041,3 +1041,14 @@ html { scroll-behavior: smooth; }
 /* The footer's contact line, set larger than the links under it. */
 .bas-footer-issues { font-size: 16px; color: var(--ink); margin-bottom: 10px; }
 .bas-footer-issues a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Which part of the text to ask about */
+.bas-part-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
+.bas-part-change { color: var(--ink-soft); font-size: 12.5px; }
+.bas-part-list { max-height: 44vh; overflow-y: auto; margin-bottom: 12px; }
+.bas-part-list label { display: flex; align-items: baseline; gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.bas-part-list label > span:first-of-type { flex: 1; }
+.bas-part-list .bas-meta { white-space: nowrap; }
+.bas-part-list .is-sub label { padding-left: 26px; }
+.bas-part-range { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bas-asked-about { text-align: right; margin-top: 4px; }

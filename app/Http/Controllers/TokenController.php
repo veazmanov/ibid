@@ -25,13 +25,17 @@ class TokenController extends Controller
             'model' => ['nullable', Rule::in(array_keys(Tutor::models()))],
             // Comma-separated, as the page builds the URL.
             'attach' => ['nullable', 'string'],
+            'excerpt' => ['nullable', 'string', 'max:1000'],
         ]);
         $allowed = array_column($library->attachable($request->user(), $slug), 'slug');
         $attach = array_values(array_unique(array_filter(explode(',', $input['attach'] ?? ''))));
         abort_unless(count($attach) <= Discussion::MAX_ATTACHED && ! array_diff($attach, $allowed), 422);
         $model = $input['model'] ?? config('bas.anthropic.model');
 
-        $new = fn (string $part) => new Discussion(['part' => $part, 'level' => 'easy', 'mode' => 'free', 'model' => $model, 'reading_slug' => $slug,
+        $excerpt = \App\Readings\Excerpt::parse($reading, $input['excerpt'] ?? null);
+        abort_if($excerpt === false, 422);
+
+        $new = fn (string $part) => new Discussion(['part' => $part, 'level' => 'easy', 'mode' => 'free', 'model' => $model, 'reading_slug' => $slug, 'excerpt' => $excerpt,
             'attached_slugs' => $part === 'discussion' && $attach ? $attach : null]);
         $key = $this->key($request);
 

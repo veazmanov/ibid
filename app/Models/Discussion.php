@@ -12,12 +12,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Discussion extends Model
 {
-    protected $fillable = ['reading_slug', 'attached_slugs', 'title', 'part', 'level', 'mode', 'model', 'finished_at'];
+    protected $fillable = ['reading_slug', 'attached_slugs', 'title', 'part', 'level', 'mode', 'model', 'finished_at', 'excerpt'];
 
     protected function casts(): array
     {
         return [
-            'title_by_reader' => 'boolean', 'finished_at' => 'datetime', 'attached_slugs' => 'array'];
+            'title_by_reader' => 'boolean', 'finished_at' => 'datetime', 'attached_slugs' => 'array', 'excerpt' => 'array'];
     }
 
     /**
@@ -81,6 +81,14 @@ class Discussion extends Model
     public function reading(): ?Reading
     {
         return $this->reading_slug === null ? null : app(ReadingLibrary::class)->find($this->reading_slug);
+    }
+
+    /** The part of the reading this chat is about, e.g. "Section IV (§ 20–33)"; null for all of it. */
+    public function excerptLabel(bool $full = true): ?string
+    {
+        $reading = $this->excerpt ? $this->reading() : null;
+
+        return $reading ? ($full ? \App\Readings\Excerpt::fullLabel($reading, $this->excerpt) : \App\Readings\Excerpt::label($reading, $this->excerpt)) : null;
     }
 
     /** Most readings a chat can have attached besides its own. */

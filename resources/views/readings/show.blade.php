@@ -28,7 +28,7 @@
     @php($models = \App\Bas\Tutor::models())
     @php($chosen = old('model', isset($models[$lastModel]) ? $lastModel : config('bas.anthropic.model')))
     <form method="POST" action="{{ route('discussions.store', $reading->slug) }}" class="bas-setup"
-        x-data="{ busy: false, mode: @js(old('question') ? (old('part') === 'find' ? 'find' : 'ask') : (auth()->user()->draft('reading:'.$reading->slug) !== '' ? 'ask' : null)), part: '', text: @js(old('question', auth()->user()->draft('reading:'.$reading->slug))), tModel: @js($chosen), tAttach: '', draftState: '' }"
+        x-data="{ busy: false, mode: @js(old('question') ? (old('part') === 'find' ? 'find' : 'ask') : (auth()->user()->draft('reading:'.$reading->slug) !== '' ? 'ask' : null)), part: '', text: @js(old('question', auth()->user()->draft('reading:'.$reading->slug))), tModel: @js($chosen), tAttach: '', tPart: '', draftState: '' }"
         x-init="basKeepDraft($data, @js(route('drafts.update', 'reading:'.$reading->slug)))"
         @submit="busy = true; $dispatch('bas-sent')">
         @csrf
@@ -37,9 +37,17 @@
         <input type="hidden" name="part" x-bind:value="part">
         @php($tokensUrl = route('readings.tokens', $reading->slug))
         <div x-data="basTokens(@js($tokensUrl.'?model='.$chosen))"
-            @bas-model.window="tModel = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach)"
-            @bas-attach="tAttach = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach)">
+            @bas-model.window="tModel = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)"
+            @bas-part.window="tPart = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)"
+            @bas-attach="tAttach = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)">
 
+        {{-- All of it, or only some sections, pages or paragraphs: for questions, Find and the quizzes alike. --}}
+        <div class="bas-part-row" x-data="basPart()">
+            <span class="bas-meta">Ask about:</span>
+            <input type="hidden" name="excerpt" x-bind:value="value">
+            @include('partials.part-picker', ['partsUrl' => \Illuminate\Support\Js::from(route('readings.parts', $reading->slug))])
+        </div>
+        @error('excerpt')<p class="rp-error mb-2">{{ $message }}</p>@enderror
         <div class="bas-ways">
             <button type="button" class="bas-way" x-bind:class="mode === 'find' && 'is-active'" x-bind:disabled="busy"
                 @click="mode = 'find'; $nextTick(() => $refs.text.focus())"

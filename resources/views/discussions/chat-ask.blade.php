@@ -9,6 +9,7 @@
     @if ($turn->role === \App\Models\Turn::STUDENT)
         <div class="bas-msg is-me">
             <div class="bas-bubble bas-free-answer">@if ($turn->find)<span class="bas-find-label">@include('partials.find-icon') Find</span> @endif{{ $turn->body }}</div>
+            @if ($about = $turn->excerptLabel($discussion))<div class="bas-meta bas-asked-about">about {{ $about }}</div>@endif
         </div>
     @else
         <div class="bas-msg is-bas">
@@ -32,6 +33,12 @@
         class="bas-compose" x-data="basDraft(@js($discussion->draft ?? ''), @js(route('discussions.draft', $discussion)))" @submit="sending()">
         @csrf
         <div x-data="basTokens(@js(route('discussions.tokens', $discussion).'?n='.$turns->count()))" style="display: contents">
+        @if ($chatReading = $discussion->reading())
+            <div class="bas-part-row" x-data="basPart({ label: @js($discussion->excerptLabel(false) ?? ''), initial: @js(\App\Readings\Excerpt::ranges($chatReading, $discussion->excerpt)), postUrl: @js(route('discussions.excerpt', $discussion)) })">
+                <span class="bas-meta">Ask about:</span>
+                @include('partials.part-picker', ['partsUrl' => \Illuminate\Support\Js::from(route('readings.parts', $discussion->reading_slug))])
+            </div>
+        @endif
         <textarea name="answer" rows="3" x-model="text" required maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question"
             placeholder="{{ $turns->isEmpty() ? 'Ask Ibid about the text…' : 'Ask a follow-up, or something new…' }}"
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>

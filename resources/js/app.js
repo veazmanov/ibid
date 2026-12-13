@@ -91,6 +91,94 @@ Alpine.data('basAttach', (items, postUrl = null, max = 5, initial = []) => ({
     remove(item) { this.picked = this.picked.filter((p) => p.slug !== item.slug); this.$dispatch('bas-attach', this.slugs()); },
 }));
 
+// Which part of the reading to ask about: sections, or stretches of pages or
+// paragraphs, as pairs of indexes ("19-32,47-60"; empty for the whole text).
+// In a chat it is saved at once (postUrl); elsewhere it goes with the form.
+Alpine.data('basPart', ({ label = '', initial = [], postUrl = null } = {}) => ({
+    open: false,
+    loading: false,
+    busy: false,
+    error: '',
+    url: null,
+    labels: [],
+    sections: [],
+    ticked: [],
+    ranges: [],
+    from: 0,
+    to: 0,
+    touched: false, // a stretch chosen but not added yet
+    label,
+    value: initial.map((r) => r.join('-')).join(','),
+    get base() { return Math.min(...this.sections.map((s) => s.level)); },
+    async show(url) {
+        this.open = true;
+        this.error = '';
+        if (this.url !== url) {
+            this.loading = true;
+            const data = await fetch(url, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+            this.loading = false;
+            if (!data) { this.error = 'The sections could not be loaded. Please try again.'; return; }
+            this.url = url;
+            this.labels = data.labels;
+            this.sections = data.sections;
+        }
+        // Start from what is picked now, so closing without Done changes nothing.
+        this.clear();
+        this.value.split(',').filter(Boolean).map((p) => p.split('-').map(Number)).forEach(([a, b]) => {
+            const i = this.sections.findIndex((s) => s.from === a && s.to === b);
+            if (i >= 0) this.ticked.push(i); else this.ranges.push([a, b]);
+        });
+    },
+    // A part inside a ticked section comes with it.
+    covered(i) {
+        const s = this.sections[i];
+        for (let j = i - 1, level = s.level; j >= 0; j--) {
+            if (this.sections[j].level >= level) continue;
+            if (this.ticked.includes(j)) return true;
+            level = this.sections[j].level;
+        }
+        return false;
+    },
+    toggle(i) { this.ticked = this.ticked.includes(i) ? this.ticked.filter((t) => t !== i) : [...this.ticked, i].sort((a, b) => a - b); },
+    add() {
+        const r = [Math.min(this.from, this.to), Math.max(this.from, this.to)];
+        if (!this.ranges.some((x) => x.join() === r.join())) this.ranges.push(r);
+        this.touched = false;
+    },
+    span([a, b]) { return a === b ? this.labels[a] : `${this.labels[a]} to ${this.labels[b]}`; },
+    pairs() {
+        return [...this.ticked.filter((i) => !this.covered(i)).map((i) => [this.sections[i].from, this.sections[i].to]), ...this.ranges];
+    },
+    clear() { this.ticked = []; this.ranges = []; this.touched = false; },
+    reset() {
+        if (this.value === '' && !this.label) return;
+        this.value = '';
+        this.label = '';
+        this.$dispatch('bas-part', '');
+    },
+    async apply() {
+        // Done counts as Add for a stretch just chosen.
+        if (this.touched) this.add();
+        const value = this.pairs().map((r) => r.join('-')).join(',');
+        if (postUrl) {
+            this.busy = true;
+            const r = await fetch(postUrl, {
+                method: 'PUT',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
+                body: JSON.stringify({ excerpt: value }),
+            }).catch(() => null);
+            if (r?.ok) return location.reload();
+            this.busy = false;
+            this.error = 'That part could not be picked. Please try again.';
+            return;
+        }
+        this.value = value;
+        this.label = [...this.ticked.filter((i) => !this.covered(i)).map((i) => this.sections[i].name), ...this.ranges.map((x) => this.span(x))].join('; ');
+        this.open = false;
+        this.$dispatch('bas-part', value);
+    },
+}));
+
 Alpine.data('basDraft', (initial, url) => ({
     text: initial,
     busy: false,

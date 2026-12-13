@@ -91,6 +91,8 @@ class DiscussionController extends Controller
             throw ValidationException::withMessages(['attach' => 'Those readings together are too long for Ibid to read at once. Attach fewer.']);
         }
 
+        $excerpt = $this->excerpt($request, $reading);
+
         if (! $request->user()->canDiscuss()) {
             return $this->needsKey($request);
         }
@@ -107,11 +109,12 @@ class DiscussionController extends Controller
             'mode' => $input['part'] === 'discussion' ? 'free' : ($input['mode'] ?? 'free'),
             'model' => $input['model'] ?? config('bas.anthropic.model'),
             'attached_slugs' => $input['part'] === 'discussion' && $attach ? $attach : null,
+            'excerpt' => $excerpt,
         ]);
 
         // Asked straight from the reading page: the chat page sends it to Ibid on load.
         if ($input['part'] === 'discussion' && filled(trim($input['question'] ?? ''))) {
-            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => trim($input['question']), 'find' => $find]);
+            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => trim($input['question']), 'find' => $find, 'excerpt' => $excerpt]);
         }
 
         return redirect()->route('discussions.show', $discussion);
@@ -167,6 +170,29 @@ class DiscussionController extends Controller
 
     /** Attach another reading to a free discussion (from the paperclip). */
     /** Rename a chat; an empty name goes back to the automatic one. */
+
+    /** Change the part of the reading the next questions are about; empty for all of it. */
+    public function pickExcerpt(Request $request, Discussion $discussion): JsonResponse
+    {
+        $this->authorizeOwner($request, $discussion);
+        $discussion->load('turns');
+        // A quiz keeps the part it started on.
+        abort_unless($discussion->canAsk() && $discussion->reading()?->isAvailable(), 409);
+        $discussion->update(['excerpt' => $this->excerpt($request, $discussion->reading())]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** The part of the reading picked on the page, checked. */
+    private function excerpt(Request $request, \App\Readings\Reading $reading): ?array
+    {
+        $excerpt = \App\Readings\Excerpt::parse($reading, $request->validate(['excerpt' => ['nullable', 'string', 'max:1000']])['excerpt'] ?? null);
+        if ($excerpt === false) {
+            throw ValidationException::withMessages(['excerpt' => 'That part of the text could not be found. Pick it again.']);
+        }
+
+        return $excerpt;
+    }
 
     public function attach(Request $request, Discussion $discussion, ReadingLibrary $library): JsonResponse
     {
@@ -287,7 +313,7 @@ class DiscussionController extends Controller
             abort_unless($discussion->canAsk(), 409);
             $text = trim($request->validate(['answer' => ['required', 'string', 'max:'.Tutor::MAX_CHARS]])['answer']);
             // "Find" asks the small model for the passages only.
-            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text, 'find' => $request->boolean('find')]);
+            $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => $text, 'find' => $request->boolean('find'), 'excerpt' => $discussion->excerpt]);
 
             return $request->expectsJson()
                 ? $this->chatResponse($discussion)
