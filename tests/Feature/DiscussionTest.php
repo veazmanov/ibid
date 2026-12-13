@@ -891,6 +891,59 @@ test('a chat can be about part of a reading: Ibid gets only that part, and the p
     $this->actingAs(User::factory()->create(['approved_at' => now()]))->putJson(route('discussions.excerpt', $discussion), ['excerpt' => '0-0'])->assertNotFound();
 });
 
+test('a chat can have a one-off file of instructions: Ibid follows it, but it is no source, and it goes with the chat', function () {
+    $answer = fn (string $a) => ['answer' => $a, 'beyond' => '', 'citations' => [], 'transcription_issues' => []];
+    $this->tutor->replies = [$answer('One.'), ['passages' => []], $answer('Two.'), $answer('Three.'), FakeTutor::reply()];
+    $this->actingAs($this->user);
+    $ask = function (Discussion $d, array $more = []) {
+        $this->postJson(route('discussions.answer', $d), ['answer' => 'And?'] + $more)->assertOk();
+        $this->postJson(route('discussions.next', $d))->assertOk();
+    };
+    $last = fn () => collect(end($this->tutor->requests)['system'])->pluck('text')->last();
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Attach a reading or file')->assertSee('Instructions or context');
+
+    $this->post(route('discussions.store', 'hempel-1962'), ['question' => 'What is an explanandum?', 'file_name' => 'essay.txt', 'file_text' => "Answer in Dutch.\r\nMy essay is on Hempel."])->assertRedirect();
+    $discussion = Discussion::sole();
+    expect($discussion->file->only('name', 'text'))->toBe(['name' => 'essay.txt', 'text' => "Answer in Dutch.\nMy essay is on Hempel."]);
+    $this->postJson(route('discussions.next', $discussion))->assertOk();
+    expect($last())->toContain('<student_file>')->toContain("Answer in Dutch.\nMy essay")->toContain('It is not a reading and not evidence');
+    // It comes after the reading, which stays cached when the file changes.
+    expect($this->tutor->requests[0]['system'])->toHaveCount(3);
+    $this->get(route('discussions.show', $discussion))->assertSee('essay.txt')->assertSee('your file · 8 words')->assertSee('Replace your file');
+    $this->get(route('discussions.export', $discussion))->assertSee('With your own file: essay.txt', false);
+    expect($this->get(route('account.export', 'json'))->json('chats.0.file.name'))->toBe('essay.txt');
+
+    // Find is a plain search: it doesn't see the file.
+    $ask($discussion, ['find' => 1]);
+    expect($last())->not->toContain('<student_file>');
+
+    // One file per chat: a new one replaces it, and it can be taken off.
+    $this->putJson(route('discussions.file', $discussion), ['file_name' => 'b.txt', 'file_text' => 'Be brief.'])->assertOk();
+    $ask($discussion);
+    expect($last())->toContain('Be brief.')->not->toContain('Answer in Dutch');
+    $this->deleteJson(route('discussions.file', $discussion))->assertOk();
+    $ask($discussion);
+    expect($last())->not->toContain('<student_file>')->and(\App\Models\ChatFile::count())->toBe(0);
+
+    $this->putJson(route('discussions.file', $discussion), ['file_name' => 'a.txt', 'file_text' => '  '])->assertUnprocessable();
+    $this->putJson(route('discussions.file', $discussion), ['file_name' => 'a.txt', 'file_text' => str_repeat('a', 50001)])->assertUnprocessable();
+    $this->putJson(route('discussions.file', $discussion), ['file_name' => 'a.txt', 'file_text' => str_repeat("a\r\n", 25000)])->assertOk();
+    $this->actingAs(User::factory()->create(['approved_at' => now()]))->putJson(route('discussions.file', $discussion), ['file_text' => 'x'])->assertNotFound();
+
+    // Deleted with the chat.
+    $this->actingAs($this->user)->delete(route('discussions.destroy', $discussion));
+    expect(\App\Models\ChatFile::count())->toBe(0);
+
+    // A quiz, and a chat without a reading, take one too.
+    $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'terms', 'mode' => 'choice', 'file_name' => 'q.txt', 'file_text' => 'Focus on laws.']);
+    $quiz = Discussion::sole();
+    $this->postJson(route('discussions.next', $quiz))->assertOk();
+    expect($last())->toContain('Focus on laws.');
+    $this->get(route('discussions.show', $quiz))->assertSee('With your file q.txt');
+    $this->post(route('discussions.start'), ['question' => 'Who was Hempel?', 'file_name' => 'c.txt', 'file_text' => 'Keep it short.'])->assertRedirect();
+    expect(Discussion::latest('id')->first()->file->text)->toBe('Keep it short.');
+});
+
 test('a quiz on part of a reading keeps to that part', function () {
     $this->tutor->replies = [FakeTutor::reply()];
     $this->actingAs($this->user)->post(route('discussions.store', 'hempel-1962'), ['part' => 'arguments', 'mode' => 'choice', 'excerpt' => '1-2']);

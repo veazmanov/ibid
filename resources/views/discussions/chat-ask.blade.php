@@ -38,16 +38,20 @@
                 @include('partials.part-picker', ['partsUrl' => \Illuminate\Support\Js::from(route('readings.parts', $discussion->reading_slug)), 'compact' => true])
             </div>
         @endif
+        @if ($discussion->file)
+            <div class="mb-1" x-data="basAttach([], null, 5, [], @js(route('discussions.file', $discussion)))"><span class="bas-chip" title="Instructions or context for this chat only">@include('partials.clip-icon') {{ $discussion->file->name }} <span class="bas-meta">your file · {{ $discussion->file->words() }}</span><button type="button" @click="removeFile()" aria-label="Remove your file">×</button></span><span class="rp-error" x-show="error" x-text="error"></span></div>
+        @endif
         <textarea name="answer" rows="3" x-model="text" required maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question"
             placeholder="{{ $turns->isEmpty() ? 'Ask Ibid about the text…' : 'Ask a follow-up, or something new…' }}"
             @keydown.meta.enter.prevent="$el.form.requestSubmit()" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()"></textarea>
         <div class="flex items-center justify-between gap-3">
             <span class="bas-meta"><span x-text="status()"></span> ⌘/Ctrl + Enter to send<span x-show="cost('ask')" x-text="' · ' + [size('ask'), 'Ask ' + cost('ask', text) + (cost('find') ? ', Find ' + cost('find', text) : '')].filter(Boolean).join(' · ')"></span></span>
             <div class="flex items-center gap-2">
-                @if ($discussion->canAttachMore() && ($attachable = app(\App\Readings\ReadingLibrary::class)->attachable(auth()->user(), [$discussion->reading_slug, ...($discussion->attached_slugs ?? [])])))
-                    <span x-data="basAttach(@js($attachable), @js(route('discussions.attach', $discussion)))">
-                        <button type="button" class="rp-btn bas-clip" @click="show()" x-bind:disabled="busy" title="{{ $discussion->reading_slug ? 'Attach another reading to compare with this one ('.count($attached).' of '.\App\Models\Discussion::MAX_ATTACHED.' attached). It stays for the rest of the chat.' : 'Attach a reading: Ibid then answers from the text, with pages' }}">@include('partials.clip-icon')<span class="sr-only">Attach a reading</span></button>
-                        @include('partials.attach-picker', ['addUrl' => route('texts.index', ['chat' => $discussion->id]).'#add'] + ($discussion->reading_slug ? [] : ['pickerIntro' => "It becomes this chat's reading: from then on Ibid answers from the text, with pages, and you can find passages or take a quiz on it. Up to five more can be attached after it."]))
+                @if ($discussion->canAsk())
+                    @php($attachable = $discussion->canAttachMore() ? app(\App\Readings\ReadingLibrary::class)->attachable(auth()->user(), [$discussion->reading_slug, ...($discussion->attached_slugs ?? [])]) : [])
+                    <span x-data="basAttach(@js($attachable), @js(route('discussions.attach', $discussion)), 5, [], @js(route('discussions.file', $discussion)))">
+                        <button type="button" class="rp-btn bas-clip" @click="show()" x-bind:disabled="busy" title="{{ $discussion->reading_slug ? 'Attach another reading to compare with this one ('.count($attached).' of '.\App\Models\Discussion::MAX_ATTACHED.' attached), or add a .txt file with instructions or context' : 'Attach a reading: Ibid then answers from the text, with pages. Or add a .txt file with instructions or context.' }}">@include('partials.clip-icon')<span class="sr-only">Attach a reading or file</span></button>
+                        @include('partials.attach-picker', ['addUrl' => route('texts.index', ['chat' => $discussion->id]).'#add', 'fileLabel' => $discussion->file ? 'Replace your file' : 'Add a file'] + ($discussion->reading_slug ? [] : ['pickerIntro' => "It becomes this chat's reading: from then on Ibid answers from the text, with pages, and you can find passages or take a quiz on it. Up to five more can be attached after it."]))
                     </span>
                 @endif
                 @if ($discussion->reading_slug)<button type="submit" name="find" value="1" class="rp-btn" x-bind:disabled="busy || text.trim() === ''"

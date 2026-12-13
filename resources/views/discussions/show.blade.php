@@ -20,6 +20,9 @@
             {{-- The other readings Ibid reads alongside this one. --}}
             <div class="bas-ref mt-1"><span class="bas-chip-inline" title="Attached: Ibid reads this alongside the main reading">@include('partials.clip-icon')</span> {!! $attachedReading->referenceHtml($style) !!}</div>
         @endforeach
+        @if ($discussion->file && ! $discussion->canAsk())
+            <div class="bas-meta mt-1">@include('partials.clip-icon') With your file {{ $discussion->file->name }}</div>
+        @endif
         @if ($reading && $discussion->isOpenEnded() && $reading->isAvailable())
             {{-- Once there is a reading: quiz on it, in a new chat. --}}
             <div class="bas-quiz-row" style="border-top: 0; padding-top: 0;">

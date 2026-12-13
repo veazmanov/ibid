@@ -78,6 +78,12 @@ class Discussion extends Model
         return $this->hasMany(Turn::class)->orderBy('id');
     }
 
+    /** The reader's own .txt file of instructions or context for this chat, if any. */
+    public function file(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(ChatFile::class);
+    }
+
     public function reading(): ?Reading
     {
         return $this->reading_slug === null ? null : app(ReadingLibrary::class)->find($this->reading_slug);

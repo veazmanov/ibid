@@ -47,18 +47,27 @@ Alpine.data('basCost', (url) => ({
     // "5,200 words"
     size(kind) { return this.costs[kind]?.words ?? ''; },
     // "about €0.07", "under €0.01"
-    cost(kind, text = '') {
+    // A file that isn't sent yet counts double: it is written to the cache.
+    cost(kind, text = '', file = null) {
         const c = this.costs[kind];
         if (!c) return '';
-        const eur = c.eur + (text || '').trim().length * c.eur_per_char;
+        const eur = c.eur + ((text || '').trim().length + 2 * (file?.text.length ?? 0)) * c.eur_per_char;
         return eur < 0.01 ? 'under €0.01' : `about €${eur.toFixed(2)}`;
     },
-    sizeAndCost(kind, text = '') { return [this.size(kind), this.cost(kind, text)].filter(Boolean).join(' · '); },
+    sizeAndCost(kind, text = '', file = null) { return [this.size(kind), this.cost(kind, text, file)].filter(Boolean).join(' · '); },
 }));
+
+// A .txt file's text, whatever it was saved as: UTF-8, UTF-16 (with its mark) or old Windows.
+window.basDecode = (buffer) => {
+    const b = new Uint8Array(buffer);
+    const utf16 = b[0] === 0xff && b[1] === 0xfe ? 'utf-16le' : b[0] === 0xfe && b[1] === 0xff ? 'utf-16be' : null;
+    if (utf16) return new TextDecoder(utf16).decode(buffer);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buffer); } catch { return new TextDecoder('windows-1252').decode(buffer); }
+};
 
 // The paperclip: pick other readings (up to five) to read alongside this one.
 // On the reading page it fills form fields; in a chat it attaches at once (postUrl).
-Alpine.data('basAttach', (items, postUrl = null, max = 5, initial = []) => ({
+Alpine.data('basAttach', (items, postUrl = null, max = 5, initial = [], fileUrl = null) => ({
     items,
     open: false,
     q: '',
@@ -72,10 +81,11 @@ Alpine.data('basAttach', (items, postUrl = null, max = 5, initial = []) => ({
             && terms.every((t) => `${i.label} ${i.title} ${i.collection}`.toLowerCase().includes(t))).slice(0, 30);
     },
     slugs() { return this.picked.map((p) => p.slug).join(','); },
-    show() { this.open = true; this.q = ''; this.$nextTick(() => this.$refs.search?.focus()); },
+    show() { this.open = true; this.q = ''; this.error = ''; this.$nextTick(() => this.$refs.search?.focus()); },
     async pick(item) {
         if (!postUrl) {
-            if (this.picked.length < this.max) this.picked.push(item);
+            if (this.picked.length >= this.max) { this.error = `At most ${this.max} readings in one chat.`; return; }
+            this.picked.push(item);
             this.open = false;
             this.$dispatch('bas-attach', this.slugs());
             return;
@@ -88,6 +98,38 @@ Alpine.data('basAttach', (items, postUrl = null, max = 5, initial = []) => ({
         if (r.ok) return location.reload();
         const why = (await r.json().catch(() => ({}))).message;
         this.error = r.status === 422 && why ? why : 'That reading could not be attached. Please try again.';
+    },
+    // The reader's own .txt file of instructions or context, for this chat only:
+    // { name, text }. Sent with the form; in a running chat, saved at once (fileUrl).
+    file: null,
+    maxChars: 50000,
+    async addFile(input) {
+        const f = input.files[0];
+        input.value = '';
+        this.error = '';
+        if (!f) return;
+        // Four bytes a character at most: don't read a huge file to find out it is too long.
+        const text = f.size > this.maxChars * 4 ? null : window.basDecode(await f.arrayBuffer());
+        if (text === null || text.length > this.maxChars) { this.error = `That file is too long: at most ${this.maxChars.toLocaleString('en-US')} characters. Add a longer text as your own reading instead.`; return; }
+        if (text.includes('\0')) { this.error = 'That does not look like a plain-text file.'; return; }
+        if (!text.trim()) { this.error = 'That file is empty.'; return; }
+        if (fileUrl) return this.saveFile('PUT', { file_name: f.name, file_text: text });
+        this.file = { name: f.name, text };
+        this.open = false;
+    },
+    async removeFile() {
+        if (fileUrl) return this.saveFile('DELETE');
+        this.file = null;
+    },
+    async saveFile(method, body = {}) {
+        const r = await fetch(fileUrl, {
+            method,
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
+            body: JSON.stringify(body),
+        }).catch(() => null);
+        if (r?.ok) return location.reload();
+        const why = r?.status === 422 ? (await r.json().catch(() => ({}))).message : null;
+        this.error = why || 'That did not work. Please try again.';
     },
     remove(item) { this.picked = this.picked.filter((p) => p.slug !== item.slug); this.$dispatch('bas-attach', this.slugs()); },
 }));

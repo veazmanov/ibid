@@ -70,16 +70,16 @@
         <div class="bas-compose bas-start mt-4" x-show="mode" x-cloak x-data="basAttach(@js($attachable))">
             <template x-for="p in picked" :key="p.slug"><input type="hidden" name="attach[]" x-bind:value="p.slug"></template>
             <div x-show="picked.length" class="mb-1 flex flex-wrap gap-1"><template x-for="p in picked" :key="p.slug"><span class="bas-chip">@include('partials.clip-icon') <span x-text="p.label + ' · ' + p.collection"></span><button type="button" @click="remove(p)" x-bind:aria-label="'Remove ' + p.label">×</button></span></template></div>
+            <template x-if="file"><span><input type="hidden" name="file_name" x-bind:value="file.name"><textarea name="file_text" class="hidden" x-bind:value="file.text"></textarea></span></template>
+            <div x-show="file" x-cloak class="mb-1"><span class="bas-chip" title="Instructions or context for this chat only">@include('partials.clip-icon') <span x-text="file ? file.name : ''"></span> <span class="bas-meta">your file</span><button type="button" @click="removeFile()" aria-label="Remove your file">×</button></span></div>
             <textarea id="bas-question" name="question" rows="3" x-model="text" x-ref="text" maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question about the text"
                 x-bind:disabled="!mode"
                 x-bind:placeholder="mode === 'find' ? 'What should Ibid find in the text?' : (label ? 'Ask Ibid about ' + label + '…' : 'Ask Ibid anything about this text…')"
                 @keydown.meta.enter.prevent="text.trim() && $refs.send.click()" @keydown.ctrl.enter.prevent="text.trim() && $refs.send.click()"></textarea>
             <div class="flex items-center justify-end gap-3">
-                @if ($attachable)
-                    <button type="button" class="bas-link bas-clip mr-auto" x-show="picked.length < max" @click="show()" title="Attach up to five other readings to compare with this one">@include('partials.clip-icon') Attach a reading</button>
-                @endif
+                <button type="button" class="bas-link bas-clip mr-auto" @click="show()" title="Attach up to five other readings to compare with this one, or a .txt file with instructions or context">@include('partials.clip-icon') Attach a reading or file</button>
                 <span class="bas-meta" x-show="draftState" x-text="draftState" title="Your question is kept as you type, so you can come back to it later"></span>
-                <span class="bas-meta" x-text="sizeAndCost(mode === 'find' ? 'find' : 'ask', text)"></span>
+                <span class="bas-meta" x-text="mode === 'find' ? sizeAndCost('find', text) : sizeAndCost('ask', text, file)"></span>
                 <button type="button" x-ref="send" class="rp-btn rp-btn-solid" x-bind:disabled="busy || text.trim() === ''"
                     @click="part = mode === 'find' ? 'find' : 'discussion'; $nextTick(() => $el.form.requestSubmit())"
                     x-text="mode === 'find' ? 'Find' : 'Ask'">Ask</button>

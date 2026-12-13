@@ -16,7 +16,7 @@
             @endif
             @if ($meta['words'] ?? 0)
                 <dt>Read</dt>
-                <dd>About {{ \App\Bas\Amount::words($meta['words']) }}{{ $discussion->reading_slug ? ': the text'.($turn->find ? '' : ', and the chat so far') : ' of the chat so far' }}. It is all sent again with every question, but for an hour after the last one, reading it again costs far less.</dd>
+                <dd>About {{ \App\Bas\Amount::words($meta['words']) }}{{ $discussion->reading_slug ? ': the text'.($turn->find ? '' : ', the chat so far, and your file if you added one') : ' of the chat so far, and your file if you added one' }}. It is all sent again with every question, but for an hour after the last one, reading it again costs far less.</dd>
             @endif
             @if ($thinking > 0)
                 <dt>Thinking</dt>

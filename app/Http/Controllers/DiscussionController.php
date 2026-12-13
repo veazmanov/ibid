@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Bas\MissingApiKey;
 use App\Bas\Tutor;
+use App\Models\ChatFile;
 use App\Models\Discussion;
 use App\Models\Turn;
 use App\Readings\ReadingLibrary;
@@ -46,6 +47,7 @@ class DiscussionController extends Controller
         if (blank(trim($input['question'] ?? ''))) {
             throw ValidationException::withMessages(['question' => 'Type a question first.']);
         }
+        $file = ChatFile::fromRequest($request);
         if (! $request->user()->canDiscuss()) {
             return $this->needsKey($request);
         }
@@ -56,6 +58,9 @@ class DiscussionController extends Controller
             'mode' => 'free',
             'model' => $input['model'] ?? config('bas.anthropic.model'),
         ]);
+        if ($file) {
+            $discussion->file()->create($file);
+        }
         $discussion->turns()->create(['role' => Turn::STUDENT, 'body' => trim($input['question'])]);
 
         return redirect()->route('discussions.show', $discussion);
@@ -92,6 +97,7 @@ class DiscussionController extends Controller
         }
 
         $excerpt = $this->excerpt($request, $reading);
+        $file = ChatFile::fromRequest($request);
 
         if (! $request->user()->canDiscuss()) {
             return $this->needsKey($request);
@@ -111,6 +117,10 @@ class DiscussionController extends Controller
             'attached_slugs' => $input['part'] === 'discussion' && $attach ? $attach : null,
             'excerpt' => $excerpt,
         ]);
+
+        if ($file) {
+            $discussion->file()->create($file);
+        }
 
         // Asked straight from the reading page: the chat page sends it to Ibid on load.
         if ($input['part'] === 'discussion' && filled(trim($input['question'] ?? ''))) {
@@ -192,6 +202,27 @@ class DiscussionController extends Controller
         }
 
         return $excerpt;
+    }
+
+    /** Add the reader's own file of instructions or context to a chat, or replace it. */
+    public function putFile(Request $request, Discussion $discussion): JsonResponse
+    {
+        $this->authorizeOwner($request, $discussion);
+        $discussion->load('turns');
+        abort_unless($discussion->canAsk(), 409);
+        $discussion->file()->updateOrCreate([], ChatFile::fromRequest($request, required: true));
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function removeFile(Request $request, Discussion $discussion): JsonResponse
+    {
+        $this->authorizeOwner($request, $discussion);
+        $discussion->load('turns');
+        abort_unless($discussion->canAsk(), 409);
+        $discussion->file()->delete();
+
+        return response()->json(['ok' => true]);
     }
 
     public function attach(Request $request, Discussion $discussion, ReadingLibrary $library): JsonResponse

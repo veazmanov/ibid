@@ -17,7 +17,7 @@ class AccountController extends Controller
     public function export(Request $request, string $format): Response
     {
         $user = $request->user();
-        $chats = $user->discussions()->with('turns')->oldest()->get();
+        $chats = $user->discussions()->with(['turns', 'file'])->oldest()->get();
         $name = 'ibid-chats-'.now()->format('Y-m-d');
 
         if ($format === 'json') {
@@ -62,6 +62,7 @@ class AccountController extends Controller
             'chats' => $chats->map(fn (Discussion $d) => [
                 'reading' => $d->reading_slug,
                 'reference' => $d->reading()?->bibliography(),
+                'file' => $d->file?->only(['name', 'text']),
                 'part' => $d->part,
                 'level' => $d->isOpenEnded() ? null : $d->level,
                 'mode' => $d->isOpenEnded() ? null : $d->mode,

@@ -9,7 +9,7 @@
         <h2 class="bas-h2">What is stored</h2>
         <ul>
             <li><strong>Your email address</strong>, to send you login links, and when you first confirmed it. When you ask to join, your address and the time you asked are kept (and sent by email to Victor) so he can approve the request. If a request is declined, the address is kept so the same request isn't sent again; write to ask for it to be removed.</li>
-            <li><strong>Your chats</strong>: every question Ibid asked, your answers and questions, and Ibid's replies, so you can come back to them.</li>
+            <li><strong>Your chats</strong>: every question Ibid asked, your answers and questions, and Ibid's replies, so you can come back to them. If you add a file with instructions or context to a chat, it is stored with that chat and deleted with it.</li>
             <li><strong>Usage</strong>: what each reply cost, and how much of your free credit you have used.</li>
             <li><strong>Your Anthropic API key</strong>, if you add one, stored encrypted and only used for your own chats.</li>
             <li><strong>Login sessions</strong>: while you are logged in, your IP address and browser name are stored with your session. Each time you log in with a link, the time is recorded. Victor can see a list of recent logins, and gets an email with your address and the time.</li>
@@ -24,7 +24,7 @@
 
         <h2 class="bas-h2">Who else sees it</h2>
         <ul>
-            <li><strong>Anthropic.</strong> To write each reply, Ibid sends the text of the reading and your chat so far to Anthropic's Claude API. Your email address is not sent. Anthropic handles this data under its own <a href="https://www.anthropic.com/legal/commercial-terms">commercial terms</a> and <a href="https://www.anthropic.com/legal/privacy">privacy policy</a>.</li>
+            <li><strong>Anthropic.</strong> To write each reply, Ibid sends the text of the reading, your chat so far and any file you added to it to Anthropic's Claude API. Your email address is not sent. Anthropic handles this data under its own <a href="https://www.anthropic.com/legal/commercial-terms">commercial terms</a> and <a href="https://www.anthropic.com/legal/privacy">privacy policy</a>.</li>
             <li><strong>Hosting.</strong> Ibid runs on a server rented from Hetzner in Nuremberg, Germany. The database and everything stored live on that server, not with a third-party cloud database.</li>
             <li><strong>Sending emails.</strong> Login links, and the emails to Victor mentioned above, are sent via Fastmail, an independent email provider, which processes your email address only to deliver them. Ibid uses Fastmail's European data region, so the primary copy of this mail data is stored in Amsterdam, though, per Fastmail's own disclosures, backups and some account metadata are also replicated to their US locations. This is governed by Fastmail's <a href="https://www.fastmail.com/policies/dpa/">Data Processing Agreement</a>.</li>
             <li><strong>Fonts.</strong> Typefaces load from Bunny Fonts, an EU-based font service that doesn't log or track visitors (unlike Google Fonts' standard embed).</li>

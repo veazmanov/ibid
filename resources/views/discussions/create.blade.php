@@ -24,6 +24,8 @@
         <div class="bas-compose bas-start" x-data="basAttach(@js($attachable), null, {{ \App\Models\Discussion::MAX_ATTACHED + 1 }}, @js($picked))">
             <template x-for="p in picked" :key="p.slug"><input type="hidden" name="attach[]" x-bind:value="p.slug"></template>
             <div x-show="picked.length" x-cloak class="mb-1 flex flex-wrap gap-1"><template x-for="(p, i) in picked" :key="p.slug"><span class="bas-chip" x-bind:title="i === 0 ? 'The chat\'s reading' : 'Read alongside the first'">@include('partials.clip-icon') <span x-text="p.label + ' · ' + p.collection"></span><button type="button" @click="remove(p)" x-bind:aria-label="'Remove ' + p.label">×</button></span></template></div>
+            <template x-if="file"><span><input type="hidden" name="file_name" x-bind:value="file.name"><textarea name="file_text" class="hidden" x-bind:value="file.text"></textarea></span></template>
+            <div x-show="file" x-cloak class="mb-1"><span class="bas-chip" title="Instructions or context for this chat only">@include('partials.clip-icon') <span x-text="file ? file.name : ''"></span> <span class="bas-meta">your file</span><button type="button" @click="removeFile()" aria-label="Remove your file">×</button></span></div>
             <div class="bas-part-row" x-show="picked.length" x-cloak x-data="{ first: '' }">
                 <div class="w-full" x-data="basPart()" @bas-attach.window="if ($event.detail.split(',')[0] !== first) { first = $event.detail.split(',')[0]; reset(); }">
                     <input type="hidden" name="excerpt" x-bind:value="value">
@@ -34,9 +36,9 @@
                 x-bind:placeholder="picked.length ? 'Ask Ibid about ' + picked[0].label + '…' : 'Ask Ibid anything, or attach a reading to ask about a text…'"
                 @keydown.meta.enter.prevent="text.trim() && $refs.ask.click()" @keydown.ctrl.enter.prevent="text.trim() && $refs.ask.click()"></textarea>
             <div class="flex items-center justify-end gap-3 flex-wrap">
-                <button type="button" class="bas-link bas-clip mr-auto" x-show="picked.length < max" @click="show()" title="Attach a reading: Ibid then answers from the text, with pages">@include('partials.clip-icon') Attach a reading</button>
+                <button type="button" class="bas-link bas-clip mr-auto" @click="show()" title="Attach a reading: Ibid then answers from the text, with pages. Or add a .txt file with instructions or context.">@include('partials.clip-icon') Attach a reading or file</button>
                 <span class="bas-meta" x-show="draftState" x-text="draftState" title="Your question is kept as you type, so you can come back to it later"></span>
-                <span class="bas-meta" x-text="sizeAndCost('ask', text)"></span>
+                <span class="bas-meta" x-text="sizeAndCost('ask', text, file)"></span>
                 <button type="button" class="rp-btn" x-show="picked.length" x-cloak x-bind:disabled="busy || text.trim() === ''"
                     title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary."
                     @click="part = 'find'; $nextTick(() => $el.form.requestSubmit())">@include('partials.find-icon') Find</button>

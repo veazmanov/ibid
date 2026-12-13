@@ -14,6 +14,12 @@ Exported {!! now()->format('j F Y, H:i') !!}. {!! $chats->count() !!} {!! Str::p
 
 Started {!! $d->created_at->format('j F Y, H:i') !!}{!! $d->isFinished() ? ', '.$d->statusLabel() : ', in progress' !!}.
 
+@if ($d->file)
+Your file {!! $d->file->name !!}:
+
+> {!! str_replace("\n", "\n> ", trim($d->file->text)) !!}
+
+@endif
 @foreach ($d->turns as $t)
 @if ($t->role === \App\Models\Turn::STUDENT)
 @php($mark = $t->verdict ? (['right' => 'right', 'partly' => 'partly right', 'wrong' => 'not quite', 'unsure' => 'didn\'t know yet'][$t->verdict] ?? $t->verdict) : (! $d->isFree() && $t->correct !== null ? ($t->correct ? 'right' : 'not right') : null))

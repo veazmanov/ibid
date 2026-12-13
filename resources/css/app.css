@@ -1092,3 +1092,8 @@ html { scroll-behavior: smooth; }
 .bas-table th { font-weight: 600; color: var(--ink-soft); }
 .bas-table th, .bas-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; }
 .bas-table th:first-child, .bas-table td:first-child { text-align: left; padding-left: 0; }
+
+/* "Add a file": a label around a hidden file input */
+.bas-attach-add.is-file { flex-wrap: nowrap; justify-content: space-between; margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.bas-file-btn { cursor: pointer; white-space: nowrap; flex: none; }
+.bas-file-btn:focus-within { outline: 2px solid var(--ink-soft); outline-offset: 2px; }

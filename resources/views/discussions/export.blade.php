@@ -8,6 +8,9 @@
 @foreach ($discussion->attached() as $a)
 Also reading: {!! $a->bibliography() !!}
 @endforeach
+@if ($discussion->file)
+With your own file: {!! $discussion->file->name !!}
+@endif
 
 @if (! $discussion->isOpenEnded() && ($about = $discussion->excerptLabel()))
 Quiz on {!! $about !!}

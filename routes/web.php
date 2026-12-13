@@ -74,6 +74,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/chats/{discussion}/title', [DiscussionController::class, 'rename'])->name('discussions.rename');
     Route::post('/chats/{discussion}/turns/{turn}/issues/{issue}/report', [DiscussionController::class, 'report'])->whereNumber('issue')->name('discussions.report');
     Route::put('/chats/{discussion}/excerpt', [DiscussionController::class, 'pickExcerpt'])->name('discussions.excerpt');
+    Route::put('/chats/{discussion}/file', [DiscussionController::class, 'putFile'])->name('discussions.file');
+    Route::delete('/chats/{discussion}/file', [DiscussionController::class, 'removeFile']);
     Route::post('/chats/{discussion}/attach', [DiscussionController::class, 'attach'])->name('discussions.attach');
     Route::get('/chats/{discussion}/chat', [DiscussionController::class, 'chat'])->name('discussions.chat');
     Route::get('/chats/{discussion}/export.txt', [DiscussionController::class, 'export'])->name('discussions.export');

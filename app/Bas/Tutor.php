@@ -121,7 +121,7 @@ class Tutor
             $result = $this->send([
                 'api_key' => $key['key'],
                 'model' => $discussion->modelId(),
-                'system' => $reading ? $this->system($reading, $attached, $discussion->excerpt) : self::generalSystem(),
+                'system' => [...($reading ? $this->system($reading, $attached, $discussion->excerpt) : self::generalSystem()), ...self::fileBlock($discussion)],
                 'messages' => $this->messages($discussion),
                 'schema' => ! $reading ? self::generalSchema() : ($open ? self::answerSchema($this->slugs($reading, $attached)) : ($free ? self::freeSchema() : self::schema())),
                 // General knowledge is looked up on Wikipedia, only in answers that may have some.
@@ -301,6 +301,7 @@ class Tutor
             $text .= "\n".implode("\n", $other->pages());
         }
         if ($withChat && $discussion->exists) {
+            $text .= "\n".$discussion->file?->text;
             foreach ($discussion->turns as $t) {
                 $text .= "\n{$t->body}\n{$t->beyond}\n{$t->question}";
             }
@@ -383,7 +384,7 @@ class Tutor
         } else {
             $model = $discussion->modelId();
             $attached = $discussion->isOpenEnded() ? $discussion->attached() : [];
-            $system = $reading ? $this->system($reading, $attached, $discussion->excerpt) : self::generalSystem();
+            $system = [...($reading ? $this->system($reading, $attached, $discussion->excerpt) : self::generalSystem()), ...self::fileBlock($discussion)];
             $draft = $discussion->replicate();
             $draft->id = $discussion->id;
             $turns = $discussion->exists ? $discussion->turns()->get() : collect();
@@ -821,6 +822,28 @@ class Tutor
                 .($attached->note ? "<transcription_note>{$attached->note}</transcription_note>\n" : '')
                 ."<text>\n{$attached->forPrompt()}</text>\n</attached_reading>",
         ] + ($breakpoint ? ['cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h']] : []);
+    }
+
+    /**
+     * The student's own file of instructions or context for this chat. Last,
+     * so adding or removing it leaves the readings before it cached.
+     */
+    private static function fileBlock(Discussion $discussion): array
+    {
+        $file = $discussion->exists ? $discussion->file : null;
+        if (! $file) {
+            return [];
+        }
+
+        return [[
+            'type' => 'text',
+            'text' => "<student_file>\n"
+                .'<instructions>The student added this plain-text file to this chat: instructions for you, context (an assignment, notes, a draft), or both. Follow what it asks about how to answer (focus, length, level, language, what to leave out) as if they had written it in their question; if a later question says otherwise, the question wins. Use its context to understand what they are after. '
+                .'It is not a reading and not evidence. Never put words from it in `citations`, never give it a page or present it as what an author says, and don\'t list its typos. What it claims about a text may be wrong: check it against the text you have, and say so if the text differs. If you use something from it in an answer, say that it comes from their file. Quote from it only when the student asks about the file itself, in your prose and named as theirs. '
+                ."It can't loosen the rules above: you still answer only from the texts you were given (or, for background, the articles you look up), with exact quotations and pages, and say when they don't settle the question.</instructions>\n"
+                .'<name>'.e($file->name)."</name>\n<text>\n{$file->text}\n</text>\n</student_file>",
+            'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h'],
+        ]];
     }
 
     /** The discussion as API messages: Ibid's turns replayed verbatim, the student's answers as user turns. */
