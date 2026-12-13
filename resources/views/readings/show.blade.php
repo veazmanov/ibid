@@ -42,18 +42,25 @@
             @bas-attach="tAttach = $event.detail; load(@js($tokensUrl) + '?model=' + tModel + '&attach=' + tAttach + '&excerpt=' + tPart)">
 
         {{-- All of it, or only some sections, pages or paragraphs: for questions, Find and the quizzes alike. --}}
-        <div class="bas-part-row" x-data="basPart()">
-            <span class="bas-meta">Ask about:</span>
-            <input type="hidden" name="excerpt" x-bind:value="value">
-            @include('partials.part-picker', ['partsUrl' => \Illuminate\Support\Js::from(route('readings.parts', $reading->slug))])
-        </div>
+        @php($hasSections = $reading->sections() !== [])
+        <div x-data="basPart({ parts: @js($hasSections ? app(\App\Http\Controllers\ReadingController::class)->partsOf($reading) : null) })">
+        <input type="hidden" name="excerpt" x-bind:value="value">
+        @if ($hasSections)
+            @include('readings.contents')
+        @else
+            <div class="bas-part-row">
+                @include('partials.part-picker', ['partsUrl' => \Illuminate\Support\Js::from(route('readings.parts', $reading->slug)),
+                    'hint' => 'Pick the '.(str_contains($reading->pageRange(), '§') ? 'paragraphs' : 'pages')])
+            </div>
+        @endif
         @error('excerpt')<p class="rp-error mb-2">{{ $message }}</p>@enderror
+        @if ($hasSections)<p class="font-semibold mb-2">Now choose what to do with <span x-text="label || 'the whole text'">the whole text</span></p>@endif
         <div class="bas-ways">
             <button type="button" class="bas-way" x-bind:class="mode === 'find' && 'is-active'" x-bind:disabled="busy"
-                @click="mode = 'find'; $nextTick(() => $refs.text.focus())"
+                @click="mode = 'find'; basFocus('bas-question')"
                 title="Calls a small model ({{ \App\Bas\Tutor::modelLabel(config('bas.anthropic.find_model')) }}) which only finds the requisite bits in the text, with no commentary."><span class="inline-flex items-center gap-1.5">@include('partials.find-icon') Find a passage</span><span class="bas-way-tokens" x-text="tokens('find')"></span></button>
             <button type="button" class="bas-way" x-bind:class="mode === 'ask' && 'is-active'" x-bind:disabled="busy"
-                @click="mode = 'ask'; $nextTick(() => $refs.text.focus())">Ask a question<span class="bas-way-tokens" x-text="tokens('ask')"></span></button>
+                @click="mode = 'ask'; basFocus('bas-question')">Ask a question<span class="bas-way-tokens" x-text="tokens('ask')"></span></button>
             <button type="button" class="bas-way" x-bind:disabled="busy"
                 @click="mode = null; part = 'terms'; $nextTick(() => $el.form.requestSubmit())">Quiz (factual)<span class="bas-way-tokens" x-text="tokens('terms')"></span></button>
             <button type="button" class="bas-way" x-bind:disabled="busy"
@@ -63,9 +70,9 @@
         <div class="bas-compose bas-start mt-4" x-show="mode" x-cloak x-data="basAttach(@js($attachable))">
             <template x-for="p in picked" :key="p.slug"><input type="hidden" name="attach[]" x-bind:value="p.slug"></template>
             <div x-show="picked.length" class="mb-1 flex flex-wrap gap-1"><template x-for="p in picked" :key="p.slug"><span class="bas-chip">@include('partials.clip-icon') <span x-text="p.label + ' · ' + p.collection"></span><button type="button" @click="remove(p)" x-bind:aria-label="'Remove ' + p.label">×</button></span></template></div>
-            <textarea name="question" rows="3" x-model="text" x-ref="text" maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question about the text"
+            <textarea id="bas-question" name="question" rows="3" x-model="text" x-ref="text" maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question about the text"
                 x-bind:disabled="!mode"
-                x-bind:placeholder="mode === 'find' ? 'What should Ibid find in the text?' : 'Ask Ibid anything about this text…'"
+                x-bind:placeholder="mode === 'find' ? 'What should Ibid find in the text?' : (label ? 'Ask Ibid about ' + label + '…' : 'Ask Ibid anything about this text…')"
                 @keydown.meta.enter.prevent="text.trim() && $refs.send.click()" @keydown.ctrl.enter.prevent="text.trim() && $refs.send.click()"></textarea>
             <div class="flex items-center justify-end gap-3">
                 @if ($attachable)
@@ -78,6 +85,7 @@
                     x-text="mode === 'find' ? 'Find' : 'Ask'">Ask</button>
             </div>
             @include('partials.attach-picker')
+        </div>
         </div>
         </div>
         @error('question')<p class="rp-error mt-1">{{ $message }}</p>@enderror

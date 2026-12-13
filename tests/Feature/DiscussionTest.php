@@ -836,6 +836,8 @@ test('a chat can be about part of a reading: Ibid gets only that part, and the p
     $reading = app(\App\Readings\ReadingLibrary::class)->find('hume-1777-enquiry');
     $pages = $reading->pages();
     [$first, $second] = array_keys($pages);
+    $this->get(route('readings.show', 'hume-1777-enquiry'))->assertSee('Contents')->assertSee('Sceptical Doubts concerning')->assertSee('bas-toc-pick', false);
+    $this->get(route('readings.show', 'hempel-1962'))->assertSee('Only a part…')->assertDontSee('bas-toc-pick', false);
     $this->get(route('readings.parts', 'hume-1777-enquiry'))->assertOk()->assertJsonPath('labels.0', $first);
 
     $this->post(route('discussions.store', 'hume-1777-enquiry'), ['question' => 'What is this about?', 'excerpt' => '1-1'])->assertRedirect();

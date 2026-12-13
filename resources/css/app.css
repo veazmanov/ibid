@@ -1044,7 +1044,17 @@ html { scroll-behavior: smooth; }
 
 /* Which part of the text to ask about */
 .bas-part-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
-.bas-part-change { color: var(--ink-soft); font-size: 12.5px; }
+.bas-scope { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-bottom: 14px; }
+.bas-scope-label { grid-column: 1 / -1; font-size: 15px; font-weight: 600; margin-bottom: -2px; }
+.bas-scope-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--ink); font-size: 15px; cursor: pointer; overflow-wrap: anywhere; }
+.bas-scope-option:hover { border-color: var(--ink-soft); }
+.bas-scope-option.is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
+.bas-scope-option:disabled { opacity: 0.5; cursor: default; }
+.bas-scope-hint { font-size: 12.5px; font-weight: 400; color: var(--ink-soft); }
+.bas-scope.is-compact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.bas-scope.is-compact .bas-scope-label { font-size: 14px; margin: 0; }
+.bas-scope.is-compact .bas-scope-option { padding: 6px 12px; font-size: 14px; border-radius: 8px; }
+.bas-scope.is-compact .bas-scope-option:last-child { flex-direction: row; flex-wrap: wrap; gap: 2px 8px; }
 .bas-part-list { max-height: 44vh; overflow-y: auto; margin-bottom: 12px; }
 .bas-part-list label { display: flex; align-items: baseline; gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .bas-part-list label > span:first-of-type { flex: 1; }
@@ -1052,3 +1062,26 @@ html { scroll-behavior: smooth; }
 .bas-part-list .is-sub label { padding-left: 26px; }
 .bas-part-range { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bas-asked-about { text-align: right; margin-top: 4px; }
+
+/* A reading's table of contents: every heading can be picked to ask about */
+.bas-toc { margin: 8px 0 28px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; }
+.bas-toc .bas-h2 { margin: 0 0 4px; }
+.bas-toc-intro { margin-bottom: 14px; font-size: 15px; }
+.bas-toc-list { list-style: none; margin: 8px 0 16px; padding: 0; }
+.bas-toc-list > li { border-top: 1px solid var(--line); padding: 4px 0; }
+.bas-toc-row { display: flex; align-items: center; gap: 10px; }
+.bas-toc-pick { flex: 1; width: 100%; min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 16px; line-height: 1.4; text-align: left; cursor: pointer; }
+.bas-toc-pick:hover { background: rgba(127, 127, 127, 0.1); }
+.bas-toc-pick.is-on { background: rgba(127, 127, 127, 0.2); }
+.bas-toc-title { flex: 1; min-width: 0; }
+.bas-toc-title strong { margin-right: 6px; }
+.bas-toc-pick .bas-meta { white-space: nowrap; line-height: 1.4rem; }
+.bas-toc-mark { flex: none; width: 18px; height: 18px; margin-top: 2px; border: 1.5px solid var(--ink-soft); border-radius: 4px; }
+.is-on > .bas-toc-mark { background: var(--ink); border-color: var(--ink); box-shadow: inset 0 0 0 3px var(--paper, var(--bg, #1c1b19)); }
+.bas-toc-subs { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 10px 10px 40px; }
+.bas-toc-sub { max-width: 100%; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font-size: 14px; text-align: left; cursor: pointer; }
+.bas-toc-sub:hover { border-color: var(--ink-soft); }
+.bas-toc-sub.is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.bas-toc-sub:disabled { cursor: default; }
+.bas-toc-bar { position: sticky; bottom: 12px; z-index: 20; display: flex; align-items: center; gap: 14px; margin-bottom: 20px; padding: 10px 14px; background: var(--paper, var(--bg, #1c1b19)); border: 1px solid var(--ink-soft); border-radius: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25); }
+.bas-toc-bar-label { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; }

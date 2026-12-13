@@ -91,17 +91,24 @@ Alpine.data('basAttach', (items, postUrl = null, max = 5, initial = []) => ({
     remove(item) { this.picked = this.picked.filter((p) => p.slug !== item.slug); this.$dispatch('bas-attach', this.slugs()); },
 }));
 
+// Alpine shows an x-show box a moment after its state changes, and a hidden box can't take focus.
+window.basFocus = (id) => setTimeout(() => {
+    const el = document.getElementById(id);
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}, 60);
+
 // Which part of the reading to ask about: sections, or stretches of pages or
 // paragraphs, as pairs of indexes ("19-32,47-60"; empty for the whole text).
 // In a chat it is saved at once (postUrl); elsewhere it goes with the form.
-Alpine.data('basPart', ({ label = '', initial = [], postUrl = null } = {}) => ({
+Alpine.data('basPart', ({ label = '', initial = [], postUrl = null, parts = null } = {}) => ({
     open: false,
     loading: false,
-    busy: false,
+    saving: false,
     error: '',
     url: null,
-    labels: [],
-    sections: [],
+    labels: parts?.labels ?? [],
+    sections: parts?.sections ?? [],
     ticked: [],
     ranges: [],
     from: 0,
@@ -145,11 +152,18 @@ Alpine.data('basPart', ({ label = '', initial = [], postUrl = null } = {}) => ({
         if (!this.ranges.some((x) => x.join() === r.join())) this.ranges.push(r);
         this.touched = false;
     },
+    picked(i) { return this.ticked.includes(i) || this.covered(i); },
     span([a, b]) { return a === b ? this.labels[a] : `${this.labels[a]} to ${this.labels[b]}`; },
     pairs() {
         return [...this.ticked.filter((i) => !this.covered(i)).map((i) => [this.sections[i].from, this.sections[i].to]), ...this.ranges];
     },
     clear() { this.ticked = []; this.ranges = []; this.touched = false; },
+    // Back to the whole text in one click.
+    whole() {
+        if (this.value === '' && !this.label) return;
+        this.clear();
+        this.apply();
+    },
     reset() {
         if (this.value === '' && !this.label) return;
         this.value = '';
@@ -161,21 +175,26 @@ Alpine.data('basPart', ({ label = '', initial = [], postUrl = null } = {}) => ({
         if (this.touched) this.add();
         const value = this.pairs().map((r) => r.join('-')).join(',');
         if (postUrl) {
-            this.busy = true;
+            this.saving = true;
             const r = await fetch(postUrl, {
                 method: 'PUT',
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
                 body: JSON.stringify({ excerpt: value }),
             }).catch(() => null);
             if (r?.ok) return location.reload();
-            this.busy = false;
+            this.saving = false;
             this.error = 'That part could not be picked. Please try again.';
             return;
         }
-        this.value = value;
-        this.label = [...this.ticked.filter((i) => !this.covered(i)).map((i) => this.sections[i].name), ...this.ranges.map((x) => this.span(x))].join('; ');
         this.open = false;
-        this.$dispatch('bas-part', value);
+        this.sync();
+    },
+    // What is picked now becomes the form's. The token counts follow once the clicking stops.
+    sync() {
+        this.value = this.pairs().map((r) => r.join('-')).join(',');
+        this.label = [...this.ticked.filter((i) => !this.covered(i)).map((i) => this.sections[i].name), ...this.ranges.map((x) => this.span(x))].join('; ');
+        clearTimeout(this.telling);
+        this.telling = setTimeout(() => this.$dispatch('bas-part', this.value), 500);
     },
 }));
 

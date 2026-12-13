@@ -2,10 +2,15 @@
     Which part of the reading to ask about: whole text, sections, or from one page (or paragraph) to another.
     Needs a surrounding basPart. $partsUrl: a JavaScript expression for the reading's parts.
 --}}
-<button type="button" class="{{ $class ?? 'bas-link bas-clip' }}" @click="show({{ $partsUrl }})" x-bind:disabled="busy"
-    title="Ask about the whole text, or only some sections, pages or paragraphs. Ibid then reads just that part, which also costs less.">
-    <span x-text="label || 'Whole text'"></span> <span class="bas-part-change" x-text="label ? 'change' : 'pick a part'"></span>
-</button>
+<div class="bas-scope {{ ($compact ?? false) ? 'is-compact' : '' }}" role="group" aria-label="Which part of the text to ask about">
+    <span class="bas-scope-label">Ask about</span>
+    <button type="button" class="bas-scope-option" x-bind:class="! label && 'is-on'" x-bind:aria-pressed="label ? 'false' : 'true'" x-bind:disabled="saving" @click="whole()">The whole text</button>
+    <button type="button" class="bas-scope-option" x-bind:class="label && 'is-on'" x-bind:aria-pressed="label ? 'true' : 'false'" x-bind:disabled="saving" @click="show({{ $partsUrl }})"
+        title="Ibid then reads just that part, which also costs less.">
+        <span x-text="label || 'Only a part…'">Only a part…</span>
+        <span class="bas-scope-hint" x-text="label ? 'Change' : @js($hint ?? 'Pick sections, pages or paragraphs')">{{ $hint ?? 'Pick sections, pages or paragraphs' }}</span>
+    </button>
+</div>
 <template x-teleport="body">
 <div class="bas-modal" x-show="open" x-cloak @keydown.escape.window="open = false" role="dialog" aria-modal="true" aria-label="Pick a part of the text">
     <div class="bas-modal-backdrop" @click="open = false"></div>

@@ -68,14 +68,19 @@ class ReadingController extends Controller
         abort_unless($reading && $reading->isAvailable(), 404);
         $library->courseOrAbort(request()->user(), $reading);
 
-        return response()->json([
+        return response()->json($this->partsOf($reading));
+    }
+
+    public function partsOf(Reading $reading): array
+    {
+        return [
             'labels' => array_map(strval(...), array_keys($reading->pages())),
             'sections' => array_map(fn (array $s) => [
                 'name' => preg_match('/^\d/', $s['name']) ? 'Section '.$s['name'] : $s['name'],
                 'title' => $s['title'], 'level' => $s['level'], 'from' => $s['from'], 'to' => $s['to'],
                 'span' => \App\Readings\Excerpt::span($reading, [$s['from'], $s['to']]),
             ], $reading->sections()),
-        ]);
+        ];
     }
 
     /** The chat setup page for one reading: part, level and answers. */

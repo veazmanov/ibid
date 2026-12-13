@@ -35,8 +35,7 @@
         <div x-data="basTokens(@js(route('discussions.tokens', $discussion).'?n='.$turns->count()))" style="display: contents">
         @if ($chatReading = $discussion->reading())
             <div class="bas-part-row" x-data="basPart({ label: @js($discussion->excerptLabel(false) ?? ''), initial: @js(\App\Readings\Excerpt::ranges($chatReading, $discussion->excerpt)), postUrl: @js(route('discussions.excerpt', $discussion)) })">
-                <span class="bas-meta">Ask about:</span>
-                @include('partials.part-picker', ['partsUrl' => \Illuminate\Support\Js::from(route('readings.parts', $discussion->reading_slug))])
+                @include('partials.part-picker', ['partsUrl' => \Illuminate\Support\Js::from(route('readings.parts', $discussion->reading_slug)), 'compact' => true])
             </div>
         @endif
         <textarea name="answer" rows="3" x-model="text" required maxlength="{{ \App\Bas\Tutor::MAX_CHARS }}" aria-label="Your question"
