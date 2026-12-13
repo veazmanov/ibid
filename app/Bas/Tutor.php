@@ -687,6 +687,7 @@ class Tutor
             system: $request['system'],
             messages: $request['messages'],
             tools: $request['tools'] ?? null,
+            toolChoice: $request['tool_choice'] ?? null,
             outputConfig: [
                 'effort' => $request['effort'] ?? config('bas.anthropic.effort'),
                 'format' => ['type' => 'json_schema', 'schema' => $request['schema'] ?? self::schema()],
@@ -725,7 +726,7 @@ class Tutor
         ));
 
         return "<part_given>\nThe student has chosen to work on part of this reading only: ".Excerpt::fullLabel($reading, $excerpt).". Only that part is in <text> below; the rest is left out at their request. Whole pages are given, so the first and last may also hold a few lines from outside it.\n"
-            .'Work from this part alone: answer, quote, find passages and write quiz questions only from it. If it does not settle a question, say that this part does not settle it, not that the author or the reading does not. If the list of sections shows where else the answer may be, name that section so the student can add it, but never say or guess what a part you have not been given says. Earlier answers in the conversation may rest on other parts the student had picked then.'."\n"
+            .'Work from this part alone: answer, quote, find passages and write quiz questions only from it. If it does not settle a question, say that this part does not settle it, not that the author or the reading does not. If the list of sections shows where else the answer may be, name that section so the student can add it, but never say or guess what a part you have not been given says, and never use the wikipedia tool to find out: a question about what the author says is answered from <text> or not at all, so say at once that this part does not have it. Earlier answers in the conversation may rest on other parts the student had picked then.'."\n"
             .($contents !== '' ? "<sections>\n{$contents}\n</sections>\n" : '')
             ."</part_given>\n";
     }
