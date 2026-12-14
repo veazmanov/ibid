@@ -40,7 +40,7 @@ test('the reading page offers four ways in, a model choice, and starts a chat', 
 });
 
 test('a reading without a transcription, or a hidden one, has no setup page', function () {
-    $this->actingAs($this->user)->get(route('readings.show', 'gayon-2004'))->assertNotFound();
+    $this->actingAs($this->user)->get(route('readings.show', 'goldstein-1999'))->assertNotFound();
     $this->get(route('readings.show', 'ismael-2014'))->assertNotFound();
 });
 
@@ -830,6 +830,16 @@ test('everyone can open the transcription of a public-domain work, and of no oth
         $this->get(route('readings.text', $slug))->assertNotFound();
     }
     expect($open->map(fn ($r) => (int) $r->year)->max())->toBeLessThan(1900);
+});
+
+test('listed sections nest as deep as their numbers', function () {
+    $listed = [['3', 'Rebutting', 'p. 1'], ['3.2', 'Confusions', 'p. 2'], ['3.2.1', 'First', 'p. 2'], ['3.2.2', 'Second', 'p. 3'], ['4', 'Conclusion', 'p. 4']];
+    $sections = App\Readings\Sections::of(['p. 1' => 'a', 'p. 2' => 'b', 'p. 3' => 'c', 'p. 4' => 'd'], $listed);
+
+    expect(array_column($sections, 'level'))->toBe([1, 2, 3, 3, 1])
+        // 3.2 runs on over its own subsections, up to the conclusion.
+        ->and($sections[1]['to'])->toBe(3)
+        ->and($sections[2]['to'])->toBe(2);
 });
 
 test('sections are read from the headings, or listed by hand, and never guessed over a gap', function () {

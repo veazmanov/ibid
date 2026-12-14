@@ -498,14 +498,21 @@
     },
     {
       "slug": "gayon-2004",
+      "sections": [
+        ["1", "Introduction", "ms. p. 1"],
+        ["2", "“Realism”", "ms. p. 3"],
+        ["3", "Does biology need a special philosophy of science? Biologists are uncomfortable with “scientific realism”", "ms. p. 5"],
+        ["4", "How do we epistemically access to the world? Some implications from the biological view of human beings", "ms. p. 13"],
+        ["5", "Conclusion", "ms. p. 20"]
+      ],
       "course": "pos-2",
       "week": 5,
       "week_title": "Realism in the Life Sciences",
       "author": "Gayon",
       "title": "Realism and Biological Knowledge",
       "year": "2004",
-      "note": null,
-      "file": null,
+      "note": "The author's own electronic version, not the published chapter. Pages are cited as manuscript pages (ms. p. 1–21), which do not match the book's pagination (pp. 171–190).",
+      "file": "gayon-2004.txt",
       "zotero_item_id": 879,
       "ref": {
         "type": "chapter",
@@ -548,14 +555,21 @@
     },
     {
       "slug": "spencer-2018",
+      "sections": [
+        ["1", "Introduction", "p. 1"],
+        ["2", "Is Race Real in Any Biological Use of “Race”?", "p. 2"],
+        ["2.1", "Races as Subspecies", "p. 2"],
+        ["2.2", "Races as Ecotypes", "p. 7"],
+        ["3", "Conclusion", "p. 9"]
+      ],
       "course": "pos-2",
       "week": 5,
       "week_title": "Realism in the Life Sciences",
       "author": "Spencer",
       "title": "Racial Realism I: Are Biological Races Real?",
       "year": "2018",
-      "note": null,
-      "file": null,
+      "note": "Online version: pages are numbered 1–13 within the article (e12468). The endnotes run over pp. 9–11, the works cited over pp. 11–13. Figure 1, a tree, is described in words.",
+      "file": "spencer-2018.txt",
       "zotero_item_id": 880,
       "ref": {
         "type": "article",
@@ -577,14 +591,25 @@
     },
     {
       "slug": "msimang-2020",
+      "sections": [
+        ["1", "Overview: Medicine, genetics, race and the project of Respecting Truth", "p. 117"],
+        ["2", "Race ‘respecting truth’: Outlining McIntyre’s case for why race is not a myth", "p. 120"],
+        ["3", "There is good reason to believe that race is a (biological) myth: Rebutting McIntyre", "p. 123"],
+        ["3.1", "McIntyre mischaracterises the positions he argues for and against", "p. 123"],
+        ["3.2", "Confusions about BiDil, disease and genetics", "p. 126"],
+        ["3.2.1", "There is no evidence that BiDil’s efficacy is ‘race-specific’ despite Food and Drug Administration indication", "p. 127"],
+        ["3.2.2", "Sickle cell anaemia is not racial: Global evidence", "p. 130"],
+        ["3.2.3", "The existence of biological races depends on the differential apportionment of genetic diversity", "p. 133"],
+        ["4", "Conclusion", "p. 134"]
+      ],
       "course": "pos-2",
       "week": 5,
       "week_title": "Realism in the Life Sciences",
       "author": "Msimang",
       "title": "Medicine, Anti-Realism and Ideology",
       "year": "2020",
-      "note": null,
-      "file": null,
+      "note": "Figure 1 is given as a list; Figures 2–4 (a bar chart and two maps) are captions only. The references run over pp. 135–140.",
+      "file": "msimang-2020.txt",
       "zotero_item_id": 881,
       "ref": {
         "type": "article",

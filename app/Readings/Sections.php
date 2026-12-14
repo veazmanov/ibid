@@ -49,7 +49,7 @@ class Sections
         $at = array_flip(array_keys($pages));
 
         return collect($listed)->filter(fn ($s) => isset($at[$s[2]]))
-            ->map(fn ($s) => ['name' => $s[0], 'title' => $s[1], 'level' => 1 + (int) (bool) preg_match('/^\d+\.\d+$/', $s[0]), 'page' => $at[$s[2]], 'opens' => false])
+            ->map(fn ($s) => ['name' => $s[0], 'title' => $s[1], 'level' => 1 + (preg_match('/^\d+(\.\d+)+$/', $s[0]) ? substr_count($s[0], '.') : 0), 'page' => $at[$s[2]], 'opens' => false])
             ->values()->all();
     }
 
