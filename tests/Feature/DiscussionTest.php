@@ -832,6 +832,14 @@ test('everyone can open the transcription of a public-domain work, and of no oth
     expect($open->map(fn ($r) => (int) $r->year)->max())->toBeLessThan(1900);
 });
 
+test('Ibid is told to be a partner in the reader’s own argument, and how to rewrite it', function () {
+    expect(App\Bas\Tutor::instructions())
+        ->toContain('whether the text supports it, not whether the text says it')
+        ->toContain('give exactly that many')
+        ->toContain('It stays their argument')
+        ->toContain('answer only from this text, never from memory');
+});
+
 test('listed sections nest as deep as their numbers', function () {
     $listed = [['3', 'Rebutting', 'p. 1'], ['3.2', 'Confusions', 'p. 2'], ['3.2.1', 'First', 'p. 2'], ['3.2.2', 'Second', 'p. 3'], ['4', 'Conclusion', 'p. 4']];
     $sections = App\Readings\Sections::of(['p. 1' => 'a', 'p. 2' => 'b', 'p. 3' => 'c', 'p. 4' => 'd'], $listed);
