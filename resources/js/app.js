@@ -332,6 +332,27 @@ Alpine.data('basRefSearch', (initial) => ({
     },
 }));
 
+// The landing tagline's last words take turns: each fades out upwards and the next comes in from below.
+Alpine.data('basRotate', (roles) => ({
+    index: 0,
+    out: false,
+    get role() {
+        return roles[this.index];
+    },
+    init() {
+        if (roles.length < 2) {
+            return;
+        }
+        setInterval(() => {
+            this.out = true;
+            setTimeout(() => {
+                this.index = (this.index + 1) % roles.length;
+                this.out = false;
+            }, 450);
+        }, 4000);
+    },
+}));
+
 Alpine.data('basReveal', () => ({
     init() {
         const items = this.$el.querySelectorAll('.bas-reveal');

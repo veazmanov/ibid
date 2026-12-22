@@ -1,15 +1,25 @@
 <?php
 
 use App\Http\Controllers\SignupController;
+use App\Models\PreapprovedEmail;
 use App\Models\User;
+use App\Notifications\LoginLinkNotification;
 use App\Notifications\SignupApproved;
 use App\Notifications\SignupRequested;
-use App\Notifications\LoginLinkNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 
 test('login screen can be rendered', function () {
     $this->get('/login')->assertStatus(200);
+});
+
+test('the tagline starts with the first role and takes turns with the others', function () {
+    config(['bas.tagline_roles' => ['research assistant', 'philosophy tutor']]);
+
+    $this->get('/login')
+        ->assertSee('Your scrupulous <span class="bas-role"', false)
+        ->assertSee('>research assistant</span>', false)
+        ->assertSee('philosophy tutor');
 });
 
 test('the allowed address gets a login link and an account', function () {
@@ -173,7 +183,7 @@ test('a pre-approved address gets its login link at once, with no request to the
     Notification::assertNothingSent();
     auth()->logout();
 
-    $this->post("/login", ['email' => 'GUEST@example.com'])->assertSessionHas('status', 'login-link-sent');
+    $this->post('/login', ['email' => 'GUEST@example.com'])->assertSessionHas('status', 'login-link-sent');
     $guest = User::where('email', 'guest@example.com')->sole();
     expect($guest->isApproved())->toBeTrue();
     Notification::assertSentTo($guest, LoginLinkNotification::class);
@@ -181,10 +191,10 @@ test('a pre-approved address gets its login link at once, with no request to the
 
     // Someone already waiting is let in the next time they ask.
     $waiting = User::factory()->create(['email' => 'waiting@example.com', 'approved_at' => null, 'email_verified_at' => null]);
-    \App\Models\PreapprovedEmail::create(['email' => 'waiting@example.com']);
-    $this->post("/login", ['email' => 'waiting@example.com'])->assertSessionHas('status', 'login-link-sent');
+    PreapprovedEmail::create(['email' => 'waiting@example.com']);
+    $this->post('/login', ['email' => 'waiting@example.com'])->assertSessionHas('status', 'login-link-sent');
     expect($waiting->fresh()->isApproved())->toBeTrue();
 
-    $this->actingAs($admin)->delete(route('signups.unpreapprove', \App\Models\PreapprovedEmail::where('email', 'guest@example.com')->sole()));
-    expect(\App\Models\PreapprovedEmail::has('guest@example.com'))->toBeFalse()->and($guest->fresh()->isApproved())->toBeTrue();
+    $this->actingAs($admin)->delete(route('signups.unpreapprove', PreapprovedEmail::where('email', 'guest@example.com')->sole()));
+    expect(PreapprovedEmail::has('guest@example.com'))->toBeFalse()->and($guest->fresh()->isApproved())->toBeTrue();
 });

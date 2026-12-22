@@ -573,16 +573,18 @@
 .bas-landing { width: 100%; max-width: 520px; padding: 8px 24px 40px; }
 .bas-tagline { font-family: "Source Serif 4", Georgia, serif; font-size: clamp(28px, 5vw, 38px); line-height: 1.15; color: var(--ink); text-align: center; margin-bottom: 40px; }
 .bas-tagline em { font-style: italic; }
-.bas-hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; position: relative; padding-bottom: 56px; }
-.bas-hero .bas-example-hint { position: absolute; bottom: 16px; left: 0; right: 0; margin: 0; }
-.bas-sample { pointer-events: none; margin-top: 16vh; padding-bottom: 20vh; }
-.bas-example-hint { text-align: center; margin-top: 48px; font-size: 15px; }
-.bas-example-hint a { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: var(--ink); text-decoration: none; opacity: .8; }
-.bas-example-hint a:hover { opacity: 1; }
-/* A gentle nudge: the example waits below the fold. */
-.bas-hint-arrow { font-size: 22px; line-height: 1; animation: bas-nudge 1.8s ease-in-out infinite; }
-@keyframes bas-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { .bas-hint-arrow { animation: none; } }
+/* The rotating role in the tagline: out upwards, in from below. With reduced motion it just swaps. */
+.bas-role { display: inline-block; transition: opacity .45s ease, transform .45s ease, filter .45s ease; }
+.bas-role.is-out { opacity: 0; transform: translateY(-0.3em); filter: blur(2px); }
+.bas-role:not(.is-out) { animation: bas-role-in .45s ease; }
+@keyframes bas-role-in { from { opacity: 0; transform: translateY(0.3em); filter: blur(2px); } }
+@media (prefers-reduced-motion: reduce) { .bas-role, .bas-role.is-out { transition: none; animation: none; transform: none; filter: none; } }
+.bas-hero { display: flex; flex-direction: column; justify-content: center; padding-top: 10vh; }
+/* The example sits just under the login box: visible straight away, but set back from it. */
+.bas-example { margin-top: 48px; }
+.bas-example-label { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 20px; }
+.bas-example-label::before, .bas-example-label::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .35; }
+.bas-sample { pointer-events: none; opacity: .92; padding-bottom: 12vh; }
 html { scroll-behavior: smooth; }
 /* Messages of the sample exchange come in one by one as they scroll into view. */
 .bas-reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }

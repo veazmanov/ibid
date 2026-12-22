@@ -74,7 +74,7 @@ test('when the free dollar is spent, the reader is asked for their own key', fun
 
     $this->actingAs($this->reader->fresh())->post('/readings/woody-2015/chats', ['part' => 'terms', 'mode' => 'choice'])->assertRedirect(route('settings'));
     $this->actingAs($this->reader->fresh())->get('/')->assertSee('Your free use is used up')
-        ->assertSee('Rather not deal with API keys?')->assertSee('mailto:victor@azmanov.net', false)
+        ->assertSee('Rather not deal with API keys?')->assertSee('mailto:vic@vjbe.net', false)
         ->assertSee('€0.00 free');
 });
 

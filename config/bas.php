@@ -5,8 +5,14 @@ return [
     // The rotating quote on the home pages (quotes.json, "home": true). Off unless BAS_HOME_QUOTES=true.
     'home_quotes' => (bool) env('BAS_HOME_QUOTES', false),
 
+    // The landing page tagline, "Your scrupulous …": the first is shown at first, then they take turns.
+    'tagline_roles' => [
+        'research assistant',
+        'philosophy tutor',
+    ],
+
     // Shown in the footer, on the About page, and to readers whose free use runs out.
-    'contact_email' => env('BAS_CONTACT_EMAIL', 'victor@azmanov.net'),
+    'contact_email' => env('BAS_CONTACT_EMAIL', 'vic@vjbe.net'),
 
     // Open sign-up, capped: at most this many readers (verified accounts).
     'max_users' => (int) env('BAS_MAX_USERS', 50),

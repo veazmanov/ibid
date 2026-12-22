@@ -64,6 +64,6 @@ test('deleting an account needs the email typed, and removes the account, chats,
 
 test('the privacy page is public and linked from every page', function () {
     auth()->logout();
-    $this->get(route('privacy'))->assertOk()->assertSee('Anthropic')->assertSee('Nuremberg')->assertSee('victor@azmanov.net');
+    $this->get(route('privacy'))->assertOk()->assertSee('Anthropic')->assertSee('Nuremberg')->assertSee('vic@vjbe.net');
     $this->get('/login')->assertSee(route('privacy'));
 });

@@ -1,11 +1,12 @@
 <x-guest-layout :brand="false">
 <div class="bas-landing">
-    {{-- The first screen: tagline and login box, centred; the example exchange waits below. --}}
+    {{-- Tagline and login box, with the example exchange right below them on the first screen. --}}
     <div class="bas-hero">
     <div class="flex justify-center mb-4">
         <span class="bas-brand"><span class="bas-brand-name" style="font-size: 30px;">Ibid.</span></span>
     </div>
-    <h1 class="bas-tagline"><em>Your scrupulous research assistant</em></h1>
+    @php($roles = config('bas.tagline_roles'))
+    <h1 class="bas-tagline"><em>Your scrupulous <span class="bas-role" x-data="basRotate(@js($roles))" :class="{ 'is-out': out }" x-text="role">{{ $roles[0] }}</span></em></h1>
     @include('partials.greeting')
 
     <div class="bas-login">
@@ -42,12 +43,12 @@
             <a href="{{ route('about') }}">How Ibid works</a>
         </p>
     </div>
-    <p class="bas-example-hint"><a href="#example">See Ibid at work <span class="bas-hint-arrow" aria-hidden="true">↓</span></a></p>
     </div>
-    {{-- A demo conversation, picked at random from resources/demos on each visit. Below the fold. --}}
+    {{-- A demo conversation, picked at random from resources/demos on each visit. --}}
     @php($demo = app(\App\Readings\ReadingLibrary::class)->demos()->shuffle()->first())
     @if ($demo)
         <div class="bas-example" id="example">
+            <p class="bas-example-label">{{ __('An example exchange') }}</p>
             @include('partials.demo', ['demo' => $demo])
         </div>
     @endif
