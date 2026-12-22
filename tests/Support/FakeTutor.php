@@ -3,6 +3,7 @@
 namespace Tests\Support;
 
 use App\Bas\Tutor;
+use App\Readings\ReadingLibrary;
 use RuntimeException;
 
 /** A Tutor that never calls the API: it records requests and returns scripted replies. */
@@ -32,6 +33,9 @@ class FakeTutor extends Tutor
     /** Wikipedia articles each reply "looked up", in order. */
     public array $sources = [];
 
+    /** Slugs of the readings each reply's library search "gave pages of", in order. */
+    public array $searched = [];
+
     protected function send(array $request): array
     {
         $this->requests[] = $request;
@@ -46,6 +50,7 @@ class FakeTutor extends Tutor
             'blocks' => [['type' => 'thinking', 'thinking' => '', 'signature' => 'sig-'.count($this->requests)], ['type' => 'text', 'text' => $text]],
             'usage' => $this->usage,
             'sources' => array_shift($this->sources) ?? [],
+            'searched' => array_map(fn (string $slug) => app(ReadingLibrary::class)->find($slug), array_shift($this->searched) ?? []),
         ];
     }
 

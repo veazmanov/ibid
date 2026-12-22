@@ -42,6 +42,11 @@ on_server() {
     php artisan route:cache
     php artisan view:cache
 
+    # The full-text index the search_readings tool searches: brought up to
+    # date for any text that changed, so the first search doesn't wait for it.
+    step "Indexing the texts"
+    php artisan ibid:index-corpus
+
     # The web server (www-data) needs to write storage, the cache and the database.
     # Files the web server created are already its own, so skip errors on those.
     chgrp -R www-data storage bootstrap/cache database 2>/dev/null || true

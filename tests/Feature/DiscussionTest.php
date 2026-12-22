@@ -1,13 +1,27 @@
 <?php
 
+use App\Bas\Amount;
+use App\Bas\Footprint;
 use App\Bas\MissingApiKey;
+use App\Bas\Pricing;
 use App\Bas\Tutor;
+use App\Bas\Wikipedia;
+use App\Models\ChatFile;
 use App\Models\Discussion;
 use App\Models\Turn;
 use App\Models\User;
+use App\Notifications\ReaderLoggedIn;
 use App\Readings\CitationChecker;
+use App\Readings\CourseAccess;
+use App\Readings\ReadingLibrary;
+use App\Readings\Reference;
+use App\Readings\Sections;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Tests\Support\FakeTutor;
 
 beforeEach(function () {
@@ -431,7 +445,7 @@ test('in a free discussion the student asks and Ibid answers from the text, as l
             ->assertJsonPath('pending', false);
     }
 
-    expect($this->tutor->requests[0]['schema'])->toBe(Tutor::answerSchema());
+    expect($this->tutor->requests[0]['schema'])->toBe(Tutor::answerSchema(['hempel-1962'], searchable: true));
     expect($this->tutor->requests[0]['messages'])->toHaveCount(1);
     expect($this->tutor->requests[0]['messages'][0]['content'])->toContain('<part>discussion</part>')->toContain('<question>')->toContain('Why 1?');
     expect(end($this->tutor->requests)['messages'])->toHaveCount(2 * $n - 1);
@@ -496,7 +510,7 @@ test('free answers: "I don\'t know" (the button, or typed) gets a walk-through w
 
     $this->postJson(route('discussions.answer', $discussion), ['dont_know' => 1])->assertOk();
     $this->postJson(route('discussions.next', $discussion))->assertOk()
-        ->assertJsonPath('html', fn ($html) => str_contains($html, "Let&#039;s look at it together") && ! str_contains($html, 'Not quite') && ! str_contains($html, 'is-wrong'));
+        ->assertJsonPath('html', fn ($html) => str_contains($html, 'Let&#039;s look at it together') && ! str_contains($html, 'Not quite') && ! str_contains($html, 'is-wrong'));
     expect($this->tutor->requests[1]['messages'][2]['content'])->toContain("I don't know this one")->toContain('verdict "none"')->not->toContain('<answer>');
 
     // Typed, and the model grades it anyway: still not graded.
@@ -521,7 +535,7 @@ test('multiple choice: "I don\'t know" shows the right answer without a red mark
     expect($answer->verdict)->toBe(Turn::UNSURE)->and($answer->correct)->toBeNull()->and($answer->choice)->toBeNull();
 
     $this->get(route('discussions.show', $discussion))
-        ->assertSee("Let&#039;s look at it together", false)
+        ->assertSee('Let&#039;s look at it together', false)
         ->assertSee('The answer is C')
         ->assertDontSee('Not quite');
 
@@ -597,7 +611,7 @@ test('mid-quiz, the reader can step out, ask Ibid about the text, and carry on w
 
     $this->postJson(route('discussions.next', $discussion))->assertOk()
         ->assertJsonPath('html', fn ($html) => str_contains($html, 'Every passage on the college') && str_contains($html, '<mark>page 686</mark>') && str_contains($html, 'Answer 2'));
-    expect($this->tutor->requests[1]['schema'])->toBe(Tutor::answerSchema());
+    expect($this->tutor->requests[1]['schema'])->toBe(Tutor::answerSchema(['hempel-1962'], searchable: true));
     expect($this->tutor->requests[1]['messages'][2]['content'])->toContain('<aside>')->toContain('come back to question 1');
     expect($discussion->refresh()->load('turns')->openQuestion()?->question)->toBe('What does Hempel mean by the explanandum?');
 
@@ -636,7 +650,7 @@ test('free answers: an aside keeps the half-written answer and the open question
 });
 
 test('a restricted course is greyed out for other readers and opens only for admins and listed readers', function () {
-    app(\App\Readings\CourseAccess::class)->save([], ['hok-2' => ['invited@example.com']]);
+    app(CourseAccess::class)->save([], ['hok-2' => ['invited@example.com']]);
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
 
     $this->actingAs($reader)->get('/library')->assertSee('Unavailable');
@@ -658,7 +672,7 @@ test('a restricted course is greyed out for other readers and opens only for adm
 
 test('admins see recent logins on the home page; other readers do not', function () {
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
-    $this->get(\Illuminate\Support\Facades\URL::temporarySignedRoute('login.verify', now()->addHour(), ['user' => $reader]));
+    $this->get(URL::temporarySignedRoute('login.verify', now()->addHour(), ['user' => $reader]));
     expect($reader->logins()->count())->toBe(1);
 
     $this->get('/library')->assertDontSee('Recent logins');
@@ -666,10 +680,10 @@ test('admins see recent logins on the home page; other readers do not', function
 });
 
 test('admins get an email when a reader logs in, but not about their own logins', function () {
-    \Illuminate\Support\Facades\Notification::fake();
+    Notification::fake();
     config(['bas.admin_emails' => [$this->user->email]]);
-    $link = fn (User $u) => \Illuminate\Support\Facades\URL::temporarySignedRoute('login.verify', now()->addHour(), ['user' => $u]);
-    $sent = fn () => \Illuminate\Support\Facades\Notification::sent(new \Illuminate\Notifications\AnonymousNotifiable, \App\Notifications\ReaderLoggedIn::class);
+    $link = fn (User $u) => URL::temporarySignedRoute('login.verify', now()->addHour(), ['user' => $u]);
+    $sent = fn () => Notification::sent(new AnonymousNotifiable, ReaderLoggedIn::class);
 
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
     $this->get($link($reader))->assertRedirect();
@@ -720,7 +734,7 @@ test('a course page searches the references, not the texts', function () {
 });
 
 test('the landing page shows one of the demo conversations, picked at random', function () {
-    $demos = app(\App\Readings\ReadingLibrary::class)->demos();
+    $demos = app(ReadingLibrary::class)->demos();
     expect($demos->count())->toBeGreaterThanOrEqual(1);
 
     $seen = collect(range(1, 30))->map(function () use ($demos) {
@@ -813,7 +827,6 @@ test('the admin can open a reading\'s whole transcription from a chat; nobody el
         ->assertDontSee(route('readings.text', 'hempel-1962'));
 });
 
-
 test('everyone can open the transcription of a public-domain work, and of no other', function () {
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now(), 'anthropic_api_key' => 'sk-ant-test']);
     $this->get(route('readings.text', 'hume-1777-enquiry'))->assertRedirect(route('login'));
@@ -825,8 +838,8 @@ test('everyone can open the transcription of a public-domain work, and of no oth
 
     // Copyrighted ones stay with the admin: every reading not marked is refused.
     $this->get(route('readings.show', 'hempel-1962'))->assertOk()->assertDontSee('Read the transcription');
-    $open = app(\App\Readings\ReadingLibrary::class)->all()->filter(fn ($r) => $r->isAvailable() && $r->transcriptionOpenTo($reader));
-    foreach (app(\App\Readings\ReadingLibrary::class)->all()->diffKeys($open) as $slug => $r) {
+    $open = app(ReadingLibrary::class)->all()->filter(fn ($r) => $r->isAvailable() && $r->transcriptionOpenTo($reader));
+    foreach (app(ReadingLibrary::class)->all()->diffKeys($open) as $slug => $r) {
         $this->get(route('readings.text', $slug))->assertNotFound();
     }
     expect($open->map(fn ($r) => (int) $r->year)->max())->toBeLessThan(1900);
@@ -834,7 +847,7 @@ test('everyone can open the transcription of a public-domain work, and of no oth
 
 test('listed sections nest as deep as their numbers', function () {
     $listed = [['3', 'Rebutting', 'p. 1'], ['3.2', 'Confusions', 'p. 2'], ['3.2.1', 'First', 'p. 2'], ['3.2.2', 'Second', 'p. 3'], ['4', 'Conclusion', 'p. 4']];
-    $sections = App\Readings\Sections::of(['p. 1' => 'a', 'p. 2' => 'b', 'p. 3' => 'c', 'p. 4' => 'd'], $listed);
+    $sections = Sections::of(['p. 1' => 'a', 'p. 2' => 'b', 'p. 3' => 'c', 'p. 4' => 'd'], $listed);
 
     expect(array_column($sections, 'level'))->toBe([1, 2, 3, 3, 1])
         // 3.2 runs on over its own subsections, up to the conclusion.
@@ -843,7 +856,7 @@ test('listed sections nest as deep as their numbers', function () {
 });
 
 test('sections are read from the headings, or listed by hand, and never guessed over a gap', function () {
-    $of = fn (array $pages, array $listed = []) => array_map(fn ($s) => [$s['name'], $s['title'], $s['from'], $s['to']], \App\Readings\Sections::of($pages, $listed));
+    $of = fn (array $pages, array $listed = []) => array_map(fn ($s) => [$s['name'], $s['title'], $s['from'], $s['to']], Sections::of($pages, $listed));
 
     // Paragraphs that open with their heading: exact.
     expect($of(['§ 1' => "Section I. Of Ideas\n\nPart I.\n\n1. One.", '§ 2' => "Part II.\n\n2. Two.", '§ 3' => "Section II. Of Cause\n\n3. Three."]))
@@ -861,7 +874,7 @@ test('a chat can be about part of a reading: Ibid gets only that part, and the p
     $answer = fn (string $a) => ['answer' => $a, 'beyond' => '', 'citations' => [], 'transcription_issues' => []];
     $this->tutor->replies = [$answer('One.'), $answer('Two.'), ['passages' => []]];
     $this->actingAs($this->user);
-    $reading = app(\App\Readings\ReadingLibrary::class)->find('hume-1777-enquiry');
+    $reading = app(ReadingLibrary::class)->find('hume-1777-enquiry');
     $pages = $reading->pages();
     [$first, $second] = array_keys($pages);
     $this->get(route('readings.show', 'hume-1777-enquiry'))->assertSee('Contents')->assertSee('Sceptical Doubts concerning')->assertSee('bas-toc-pick', false);
@@ -933,7 +946,7 @@ test('a chat can have a one-off file of instructions: Ibid follows it, but it is
     expect($last())->toContain('Be brief.')->not->toContain('Answer in Dutch');
     $this->deleteJson(route('discussions.file', $discussion))->assertOk();
     $ask($discussion);
-    expect($last())->not->toContain('<student_file>')->and(\App\Models\ChatFile::count())->toBe(0);
+    expect($last())->not->toContain('<student_file>')->and(ChatFile::count())->toBe(0);
 
     $this->putJson(route('discussions.file', $discussion), ['file_name' => 'a.txt', 'file_text' => '  '])->assertUnprocessable();
     $this->putJson(route('discussions.file', $discussion), ['file_name' => 'a.txt', 'file_text' => str_repeat('a', 50001)])->assertUnprocessable();
@@ -942,7 +955,7 @@ test('a chat can have a one-off file of instructions: Ibid follows it, but it is
 
     // Deleted with the chat.
     $this->actingAs($this->user)->delete(route('discussions.destroy', $discussion));
-    expect(\App\Models\ChatFile::count())->toBe(0);
+    expect(ChatFile::count())->toBe(0);
 
     // A quiz, and a chat without a reading, take one too.
     $this->post(route('discussions.store', 'hempel-1962'), ['part' => 'terms', 'mode' => 'choice', 'file_name' => 'q.txt', 'file_text' => 'Focus on laws.']);
@@ -967,7 +980,7 @@ test('a quiz on part of a reading keeps to that part', function () {
 });
 
 test('a hidden collection is invisible to readers without access', function () {
-    app(\App\Readings\CourseAccess::class)->save(['hok-2' => 'hidden'], ['hok-2' => ['invited@example.com']]);
+    app(CourseAccess::class)->save(['hok-2' => 'hidden'], ['hok-2' => ['invited@example.com']]);
     $reader = User::factory()->create(['email' => 'reader@example.com', 'approved_at' => now()]);
 
     $this->actingAs($reader)->get('/library')->assertOk()->assertDontSee('HOK II')->assertSee('POS II');
@@ -996,7 +1009,7 @@ test('the admin sets who can use each collection on the access page', function (
         'new_courses' => ['hok-2', 'pos-2'],
     ])->assertRedirect(route('access.edit'));
 
-    $access = app(\App\Readings\CourseAccess::class);
+    $access = app(CourseAccess::class);
     expect($access->readers())->toEqualCanonicalizing(['hok-2' => ['later@example.com'], 'pos-2' => ['later@example.com', 'reader@example.com']]);
     $this->get(route('access.edit'))->assertSee('later@example.com')->assertSee('not signed up yet')
         ->assertSee('value="hidden" selected', false);
@@ -1016,8 +1029,8 @@ test('every send shows how many words it reads and what it costs, with all its c
     $counts = $this->getJson(route('readings.cost', ['slug' => 'hempel-1962', 'model' => 'claude-opus-5-5']))->assertOk()->json();
     expect(array_keys($counts))->toBe(['ask', 'find', 'terms', 'arguments']);
     // The whole reading is in every count.
-    $tokens = intdiv(strlen(app(\App\Readings\ReadingLibrary::class)->find('hempel-1962')->forPrompt()), 4);
-    expect($counts['ask']['eur'])->toBeGreaterThan(\App\Bas\Amount::inEuros(\App\Bas\Pricing::cost(['cache_creation_input_tokens' => $tokens], 'claude-opus-5-5')))
+    $tokens = intdiv(strlen(app(ReadingLibrary::class)->find('hempel-1962')->forPrompt()), 4);
+    expect($counts['ask']['eur'])->toBeGreaterThan(Amount::inEuros(Pricing::cost(['cache_creation_input_tokens' => $tokens], 'claude-opus-5-5')))
         ->and($counts['ask']['words'])->toMatch('/^[\d,]+ words$/')
         ->and($counts['find']['eur'])->toBeLessThan($counts['ask']['eur']);
     expect($this->tutor->counted[0]['model'])->toBe('claude-opus-5-5')
@@ -1061,7 +1074,7 @@ test('a second reading can be attached to a free discussion, once, and is read a
     $request = $this->tutor->requests[0];
     expect($request['system'])->toHaveCount(3)
         ->and($request['system'][2]['text'])->toContain('<attached_reading>')->toContain('Placeholder text for page 79')
-        ->and($request['schema']['properties']['citations']['items']['properties']['reading']['enum'])->toBe(['hempel-1962', 'woody-2015']);
+        ->and($request['schema']['properties']['citations']['items']['properties']['reading']['description'])->toContain('"hempel-1962" or "woody-2015"');
     $citations = $discussion->turns()->where('role', Turn::BAS)->sole()->citations;
     expect($citations[0])->toMatchArray(['verified' => true, 'reading' => 'hempel-1962'])
         ->and($citations[1])->toMatchArray(['verified' => true, 'reading' => 'woody-2015', 'author' => 'Woody']);
@@ -1070,7 +1083,7 @@ test('a second reading can be attached to a free discussion, once, and is read a
 
     // More can be added (not the same one twice), up to five; none is swapped or removed.
     $this->postJson(route('discussions.attach', $discussion), ['attach' => 'woody-2015'])->assertStatus(422);
-    $others = collect(app(\App\Readings\ReadingLibrary::class)->attachable($this->user, ['hempel-1962', 'woody-2015']))->pluck('slug');
+    $others = collect(app(ReadingLibrary::class)->attachable($this->user, ['hempel-1962', 'woody-2015']))->pluck('slug');
     foreach ($others->take(4) as $slug) {
         $this->postJson(route('discussions.attach', $discussion), ['attach' => $slug])->assertOk();
     }
@@ -1114,7 +1127,7 @@ test('each reply shows its cost, what was read and a rough energy estimate; toke
     $this->postJson(route('discussions.next', $discussion))->assertOk();
 
     // 2,000 out + (100 × 2 + 40,000 × 0.10) / 10 = 2,420 output-token equivalents × 0.0005 Wh.
-    expect(App\Bas\Footprint::of($this->tutor->usage, 'claude-sonnet-5-5')['wh'])->toEqualWithDelta(1.21, 0.001);
+    expect(Footprint::of($this->tutor->usage, 'claude-sonnet-5-5')['wh'])->toEqualWithDelta(1.21, 0.001);
     $this->get(route('discussions.show', $discussion))
         ->assertSee('about €0.02 · ≈ 1.2 Wh')->assertSee('75% of what Ibid wrote was thinking')
         ->assertSee('on your API key')->assertSee('effort high, 12.3 s')->assertDontSee('tokens');
@@ -1173,7 +1186,7 @@ test('a small model names each chat after its first answer and renames it as the
 });
 
 test('a reading can be listed in several collections, keeping one set of chats, and any of them grants access', function () {
-    $library = app(\App\Readings\ReadingLibrary::class);
+    $library = app(ReadingLibrary::class);
     $woody = $library->find('woody-2015');
     expect($woody->courses())->toBe(['pos-2', 'pos-2-essay'])
         ->and($library->byWeek('pos-2-essay')->keys()->all())->toBe([1])
@@ -1190,7 +1203,7 @@ test('a reading can be listed in several collections, keeping one set of chats, 
     expect($library->courseFor($reader, $woody))->toBe('pos-2');
 
     // Once POS II is closed to them, being listed in a hidden collection gives them nothing.
-    app(\App\Readings\CourseAccess::class)->save(['pos-2' => 'hidden'], []);
+    app(CourseAccess::class)->save(['pos-2' => 'hidden'], []);
     $this->get(route('readings.show', 'woody-2015'))->assertNotFound();
 });
 
@@ -1209,11 +1222,11 @@ test('references are Chicago 17 (notes and bibliography), with a short note; inl
     $this->get(route('discussions.show', $discussion))
         ->assertSee('(686), as against the explanans (Hempel, 686–687)', false)
         ->assertDontSee('Hempel, p. 686', false);
-    expect(\Illuminate\Support\Facades\Route::has('settings.citation-style'))->toBeFalse();
+    expect(Route::has('settings.citation-style'))->toBeFalse();
 });
 
 test('the short note: surnames, the main title cut to four words, the page', function () {
-    $ref = fn (array $authors, string $type, string $title) => new \App\Readings\Reference(['authors' => array_map(fn ($f) => ['family' => $f, 'given' => 'A.'], $authors), 'type' => $type, 'title' => $title, 'year' => '2000', 'container' => 'X', 'volume' => '1', 'pages' => '1–2']);
+    $ref = fn (array $authors, string $type, string $title) => new Reference(['authors' => array_map(fn ($f) => ['family' => $f, 'given' => 'A.'], $authors), 'type' => $type, 'title' => $title, 'year' => '2000', 'container' => 'X', 'volume' => '1', 'pages' => '1–2']);
     expect($ref(['Taschetto'], 'article', 'Rewriting the quantum "revolution"')->short('p. 75'))->toBe('Taschetto, “Rewriting the Quantum ‘Revolution,’” 75.')
         ->and($ref(['Hume'], 'book', 'An enquiry concerning human understanding')->short())->toBe('Hume, *An Enquiry concerning Human Understanding*.')
         ->and($ref(['Castellani', 'Gerrits'], 'book', 'Making sense of complexity: a primer')->short())->toBe('Castellani and Gerrits, *Making Sense of Complexity*.')
@@ -1292,7 +1305,7 @@ test('public-domain texts come from Plain Old Text, one reading per work, open t
     $this->get(route('courses.show', 'public-domain'))->assertOk()->assertSee('An Enquiry Concerning Human Understanding')
         ->assertSee('Dialogues Concerning Natural Religion')->assertDontSee('Week 1');
 
-    $reading = app(\App\Readings\ReadingLibrary::class)->find('hume-1777-enquiry');
+    $reading = app(ReadingLibrary::class)->find('hume-1777-enquiry');
     expect(array_keys($reading->pages()))->toBe(['§ 20', '§ 21'])
         ->and($reading->pages()['§ 20'])->toStartWith("Section IV. Sceptical Doubts concerning the Operations of the Understanding\n\nPart I.\n\n20. All the objects")
         ->and($reading->pages()['§ 21'])->toContain('truth[1]')->toContain('[1] A note on truth.')->toContain('A second paragraph')
@@ -1300,10 +1313,10 @@ test('public-domain texts come from Plain Old Text, one reading per work, open t
         ->and($reading->apa)->toBe('Hume, D. (1777). *An Enquiry Concerning Human Understanding*. https://sources.vjbe.net/stable/cn2ry')
         ->and($reading->reference->chicago())->toStartWith('Hume, David. *An Enquiry Concerning Human Understanding*.');
     // Parts that number their paragraphs afresh carry the part in the label.
-    expect(array_keys(app(\App\Readings\ReadingLibrary::class)->find('hume-1779-dialogues')->pages()))
+    expect(array_keys(app(ReadingLibrary::class)->find('hume-1779-dialogues')->pages()))
         ->toBe(['Part I, § 1', 'Part I, § 2', 'Part II, § 1', 'Part II, § 2']);
     $this->get(route('readings.show', 'hume-1777-enquiry'))->assertOk()->assertSee('§ 20–21');
-    expect(collect(app(\App\Readings\ReadingLibrary::class)->attachable($reader))->pluck('slug'))->toContain('hume-1777-enquiry');
+    expect(collect(app(ReadingLibrary::class)->attachable($reader))->pluck('slug'))->toContain('hume-1777-enquiry');
 });
 
 test('on the access page everyone is ticked for a collection open to everyone, such as Public domain', function () {
@@ -1311,7 +1324,7 @@ test('on the access page everyone is ticked for a collection open to everyone, s
     $this->actingAs($this->user)->get(route('access.edit'))->assertOk()
         ->assertSee('aria-label="later@example.com: Public domain" title="Open to everyone"', false);
     $reader = User::factory()->create(['approved_at' => now()]);
-    expect($reader->canReadCourse(app(\App\Readings\ReadingLibrary::class)->courses()->get('public-domain'), 'public-domain'))->toBeTrue();
+    expect($reader->canReadCourse(app(ReadingLibrary::class)->courses()->get('public-domain'), 'public-domain'))->toBeTrue();
 });
 
 test('general knowledge is checked against Wikipedia: the tool is offered only where Ibid may add some, and the articles are linked', function () {
@@ -1340,20 +1353,20 @@ test('a Wikipedia lookup reads the best-matching article, identifies itself, and
     Http::fake(['en.wikipedia.org/*' => Http::sequence()->push(['query' => ['pages' => [[
         'title' => 'Warburg Institute', 'fullurl' => 'https://en.wikipedia.org/wiki/Warburg_Institute', 'extract' => str_repeat('The Warburg Institute is in London. ', 1000),
     ]]]])->push(['batchcomplete' => true])]);
-    $found = app(\App\Bas\Wikipedia::class)->lookup('warburg institute');
-    expect($found['title'])->toBe('Warburg Institute')->and(mb_strlen($found['text']))->toBe(\App\Bas\Wikipedia::MAX_CHARS);
-    app(\App\Bas\Wikipedia::class)->lookup('Warburg Institute');
+    $found = app(Wikipedia::class)->lookup('warburg institute');
+    expect($found['title'])->toBe('Warburg Institute')->and(mb_strlen($found['text']))->toBe(Wikipedia::MAX_CHARS);
+    app(Wikipedia::class)->lookup('Warburg Institute');
     Http::assertSentCount(1);
     Http::assertSent(fn ($r) => str_contains($r->header('User-Agent')[0], 'ibid.vjbe.net') && $r['gsrsearch'] === 'warburg institute');
 
-    expect(app(\App\Bas\Wikipedia::class)->lookup('no such thing at all'))->toBeNull();
+    expect(app(Wikipedia::class)->lookup('no such thing at all'))->toBeNull();
 });
 
 test('a reply that took several calls is priced call by call', function () {
     $call = ['input_tokens' => 0, 'output_tokens' => 1_000_000, 'cache_read_input_tokens' => 0, 'cache_creation_input_tokens' => 0];
-    $one = \App\Bas\Pricing::cost($call, 'claude-sonnet-5-5');
+    $one = Pricing::cost($call, 'claude-sonnet-5-5');
     $sum = Tutor::addUsage(Tutor::addUsage([], $call), $call);
-    expect(\App\Bas\Pricing::cost($sum + ['ibid' => ['calls' => [$call, $call]]], 'claude-sonnet-5-5'))->toBe(2 * $one)
+    expect(Pricing::cost($sum + ['ibid' => ['calls' => [$call, $call]]], 'claude-sonnet-5-5'))->toBe(2 * $one)
         ->and($sum['output_tokens'])->toBe(2_000_000);
 });
 

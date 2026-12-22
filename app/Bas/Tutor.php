@@ -2,8 +2,6 @@
 
 namespace App\Bas;
 
-use Illuminate\Support\Str;
-
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\AuthenticationException;
 use Anthropic\Core\Exceptions\BadRequestException;
@@ -12,9 +10,11 @@ use Anthropic\Messages\Message;
 use App\Models\Discussion;
 use App\Models\Turn;
 use App\Readings\CitationChecker;
+use App\Readings\CorpusSearch;
 use App\Readings\Excerpt;
 use App\Readings\Reading;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -64,6 +64,9 @@ class Tutor
     public const MAX_LOOKUPS = 3;
 
     public const MAX_LOOKUP_ROUNDS = 3;
+
+    /** Searches of the other readings per reply (rounds are shared with the lookups). */
+    public const MAX_SEARCHES = 3;
 
     public function __construct(private readonly CitationChecker $checker) {}
 
@@ -123,9 +126,10 @@ class Tutor
                 'model' => $discussion->modelId(),
                 'system' => [...($reading ? $this->system($reading, $attached, $discussion->excerpt) : self::generalSystem()), ...self::fileBlock($discussion)],
                 'messages' => $this->messages($discussion),
-                'schema' => ! $reading ? self::generalSchema() : ($open ? self::answerSchema($this->slugs($reading, $attached)) : ($free ? self::freeSchema() : self::schema())),
-                // General knowledge is looked up on Wikipedia, only in answers that may have some.
-                'tools' => ($open || ! $reading) ? [Wikipedia::tool()] : null,
+                'schema' => ! $reading ? self::generalSchema() : ($open ? self::answerSchema([$reading->slug, ...array_map(fn (Reading $r) => $r->slug, $attached)], searchable: true) : ($free ? self::freeSchema() : self::schema())),
+                'tools' => self::tools($reading, $open),
+                // Who the library is searched for, and the readings already in the context.
+                'corpus' => ['user' => $user, 'except' => $reading ? [$reading->slug, ...array_map(fn (Reading $r) => $r->slug, $attached)] : []],
             ]);
         } catch (MissingApiKey $e) {
             if ($key['source'] === 'server') {
@@ -157,7 +161,7 @@ class Tutor
                 'body' => $reading ? self::plain($data['answer']) : '',
                 // Beside a reading, `beyond` must rest on the articles Ibid looked up: none, no box.
                 'beyond' => ! $reading ? self::plain(trim($data['answer'])) : (filled(trim($data['beyond'] ?? '')) && $sources ? self::plain(trim($data['beyond'])) : null),
-                'citations' => $reading ? $this->checkCitations($reading, $data['citations'] ?? [], $attached) : [],
+                'citations' => $reading ? $this->checkCitations($reading, $data['citations'] ?? [], $attached, $result['searched'] ?? []) : [],
                 'issues' => $reading ? $this->issues($reading, $data['transcription_issues'] ?? [], $attached) : null,
                 // The Wikipedia articles Ibid read for what it added from general knowledge.
                 'sources' => $sources ?: null,
@@ -399,11 +403,11 @@ class Tutor
             $draft->setRelation('turns', $turns);
             $messages = $this->messages($draft);
             $open = $draft->isOpenEnded() || $kind === 'aside';
-            $schema = ! $reading ? self::generalSchema() : ($open ? self::answerSchema($this->slugs($reading, $attached)) : (($draft->mode === 'free') ? self::freeSchema() : self::schema()));
+            $schema = ! $reading ? self::generalSchema() : ($open ? self::answerSchema([$reading->slug, ...array_map(fn (Reading $r) => $r->slug, $attached)], searchable: true) : (($draft->mode === 'free') ? self::freeSchema() : self::schema()));
         }
 
         $request = ['model' => $model, 'system' => $system, 'messages' => $messages, 'schema' => $schema]
-            + ($kind !== 'find' && ($open || ! $reading) ? ['tools' => [Wikipedia::tool()]] : []);
+            + ($kind !== 'find' && ($tools = self::tools($reading, $open)) ? ['tools' => $tools] : []);
 
         return Cache::remember('bas-tokens:'.sha1(json_encode($request)), now()->addDay(), function () use ($request, $apiKey) {
             try {
@@ -426,6 +430,20 @@ class Tutor
             toolChoice: $request['tool_choice'] ?? null,
             outputConfig: ['format' => ['type' => 'json_schema', 'schema' => $request['schema']]],
         )->inputTokens;
+    }
+
+    /**
+     * The tools Ibid may call: Wikipedia, for general knowledge, in answers
+     * that may have some; in a chat about a reading, also a search of the
+     * other readings in the library. A quiz question gets none.
+     */
+    private static function tools(?Reading $reading, bool $open): ?array
+    {
+        if ($reading && ! $open) {
+            return null;
+        }
+
+        return $reading ? [Wikipedia::tool(), CorpusSearch::tool()] : [Wikipedia::tool()];
     }
 
     /**
@@ -568,10 +586,13 @@ class Tutor
         return $out ?: null;
     }
 
-    /** @param  list<Reading>  $attached */
-    private function checkCitations(Reading $main, array $citations, array $attached = []): array
+    /**
+     * @param  list<Reading>  $attached
+     * @param  list<Reading>  $searched  readings whose pages a library search gave Ibid for this reply
+     */
+    private function checkCitations(Reading $main, array $citations, array $attached = [], array $searched = []): array
     {
-        $bySlug = collect($attached)->keyBy('slug');
+        $bySlug = collect([...$searched, ...$attached])->keyBy('slug');
 
         return array_map(
             function (array $c) use ($main, $attached, $bySlug) {
@@ -582,7 +603,7 @@ class Tutor
                 // The author's footnotes on the quoted words, shown under the quotation (the reference they give).
                 $notes = $checked['verified'] ? CitationChecker::notes($reading, $checked['page'], $checked['quote']) : [];
 
-                if ($attached) {
+                if ($attached || $reading !== $main) {
                     $checked += ['reading' => $reading->slug, 'author' => $reading->author];
                 }
 
@@ -606,7 +627,9 @@ class Tutor
         $started = microtime(true);
         $calls = [];
         $sources = [];
+        $searched = [];
         $lookups = 0;
+        $searches = 0;
         try {
             try {
                 $message = $this->create($client, $request);
@@ -620,12 +643,25 @@ class Tutor
                 $request['messages'] = self::withoutThinking($request['messages']);
                 $message = $this->create($client, $request);
             }
-            // Wikipedia lookups: run them and let Ibid carry on, a few rounds at most.
+            // Wikipedia lookups and library searches: run them and let Ibid carry on, a few rounds at most.
             for ($round = 0; $message->stopReason === 'tool_use' && $round < self::MAX_LOOKUP_ROUNDS; $round++) {
                 $calls[] = json_decode(json_encode($message->usage), true);
                 $results = [];
                 foreach ($message->content as $block) {
                     if ($block->type !== 'tool_use') {
+                        continue;
+                    }
+                    if ($block->name === CorpusSearch::tool()['name']) {
+                        $passages = ++$searches <= self::MAX_SEARCHES && isset($request['corpus']['user'])
+                            ? app(CorpusSearch::class)->search($request['corpus']['user'], (string) ($block->input['query'] ?? ''), $request['corpus']['except'] ?? [])
+                            : null;
+                        foreach ($passages ?? [] as $p) {
+                            $searched[$p['reading']->slug] = $p['reading'];
+                        }
+                        $results[] = ['type' => 'tool_result', 'toolUseID' => $block->id, 'content' => $passages === null
+                            ? 'No more searches for this answer. Write it now.'
+                            : CorpusSearch::forPrompt($passages)];
+
                         continue;
                     }
                     $found = ++$lookups <= self::MAX_LOOKUPS ? app(Wikipedia::class)->lookup((string) ($block->input['query'] ?? '')) : null;
@@ -666,8 +702,8 @@ class Tutor
         }
 
         $final = json_decode(json_encode($message->usage), true);
-        if ($lookups) {
-            // The lookups stay out of the stored conversation; so does thinking that led up to them.
+        if ($lookups || $searches) {
+            // The lookups and searches stay out of the stored conversation; so does thinking that led up to them.
             $blocks = array_values(array_filter($blocks, fn (array $b) => ($b['type'] ?? null) === 'text'));
         }
 
@@ -675,9 +711,12 @@ class Tutor
             'text' => $text,
             'blocks' => $blocks,
             'sources' => $sources,
+            // The readings a search gave pages of: their quotations are checked against them.
+            'searched' => array_values($searched),
             // What the API reported (summed over lookup rounds), plus how the request was made: shown under each reply.
             'usage' => array_reduce([...$calls, $final], fn (array $sum, array $u) => self::addUsage($sum, $u), []) + ['ibid' => [
                 'lookups' => $lookups,
+                'searches' => $searches,
                 'calls' => $calls ? [...$calls, $final] : null,
                 'model' => $message->model,
                 'effort' => $request['effort'] ?? config('bas.anthropic.effort'),
@@ -773,6 +812,7 @@ class Tutor
                 'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h'],
             ],
         ];
+
         return [...$blocks, ...$this->attachedBlocks($reading, $attached)];
     }
 
@@ -923,14 +963,18 @@ class Tutor
     }
 
     /** Free discussion: Ibid answers the student's question from the text. */
-    public static function answerSchema(?array $slugs = null): array
+    /**
+     * @param  list<string>|null  $slugs  the readings in the context, the main one first
+     * @param  bool  $searchable  whether Ibid may search the library, so cite readings beyond $slugs
+     */
+    public static function answerSchema(?array $slugs = null, bool $searchable = false): array
     {
         return [
             'type' => 'object',
             'properties' => [
                 'answer' => ['type' => 'string', 'description' => 'Your answer to the student\'s question from the text, citing pages inline by their label, as (p. 123), or (§ 23) for a text labelled by paragraph. Plain prose, as long as the question needs (usually one to three short paragraphs). Do not remark on how the student worded a passage they are looking for unless the difference changes the meaning. If the text does not settle the question, say so in a sentence and give what it says that comes nearest. Mark where each quotation belongs: put [Q1] at the end of the paragraph that the first quotation in `citations` supports, [Q2] for the second, and so on; each quotation is shown right after its paragraph.'],
                 'beyond' => ['type' => 'string', 'description' => 'Only what the Wikipedia articles you looked up for this answer say, when the text does not settle the question or the student asks for background; shown apart from the answer and labelled as not from the reading, with the articles linked. Plain prose, no page citations, no quotations, nothing from memory. Empty when the text settles the question, or when you looked nothing up or found nothing that settles it.'],
-                'citations' => self::citationsSchema($slugs),
+                'citations' => self::citationsSchema($slugs, $searchable),
                 'transcription_issues' => [
                     'type' => 'array',
                     'description' => 'Clear transcription or OCR errors you noticed in the passages you read for this answer (e.g. "chan" for "than", a broken word, a garbled line); at most five, none if none. Not the author\'s own spelling or old-fashioned usage.',
@@ -995,8 +1039,12 @@ class Tutor
         ];
     }
 
-    private static function citationsSchema(?array $slugs = null): array
+    private static function citationsSchema(?array $slugs = null, bool $searchable = false): array
     {
+        $reading = $searchable
+            ? ['type' => 'string', 'description' => 'Which reading the passage comes from: '.implode(' or ', array_map(fn ($s) => "\"{$s}\"", $slugs ?? [])).', or the slug of a reading whose page search_readings gave you.']
+            : ['type' => 'string', 'enum' => $slugs, 'description' => 'Which reading the passage comes from.'];
+
         return [
             'type' => 'array',
             'description' => 'The passages this explanation rests on, shown to the student as block quotations: verbatim from the text, with their page labels.',
@@ -1006,7 +1054,7 @@ class Tutor
                     'page' => ['type' => 'string', 'description' => 'The page label exactly as in the text, e.g. "p. 687", "ms. p. 4" or "§ 23".'],
                     'quote' => ['type' => 'string', 'description' => 'A passage of at least three lines (two to five sentences, roughly 40 to 120 words) copied exactly from that page, enough to read the point in its context.'],
                     'highlight' => ['type' => 'string', 'description' => 'The words in the passage that carry the point, copied exactly from within `quote` (a phrase or one sentence). Shown highlighted.'],
-                ] + ($slugs ? ['reading' => ['type' => 'string', 'enum' => $slugs, 'description' => 'Which reading the passage comes from.']] : []),
+                ] + ($slugs ? ['reading' => $reading] : []),
                 'required' => $slugs ? ['page', 'quote', 'highlight', 'reading'] : ['page', 'quote', 'highlight'],
                 'additionalProperties' => false,
             ],
@@ -1057,7 +1105,7 @@ class Tutor
 
         In terms and arguments, the student may step out of the quiz to ask you something about the text, in <aside> tags, while a question is open. Answer it the way you answer in a free discussion (below): from the text, with anything beyond it kept apart in `beyond`, as briefly as the question allows, saying so if the text doesn't settle it. If they ask you to find every passage on a topic, give each one as a quotation with its page. Ask no question of your own in that reply and don't grade anything; the question that was open still stands, and the quiz carries on with the student's next message. Don't remind them of the open question or repeat it: it stays on their screen.
 
-        <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it from this text first. Fit the length of the answer to the question: a factual or "where" question (where does the author say X, what does this term mean) gets a direct answer in one to three sentences with the page and the one passage that shows it, and nothing more; a question that asks for an explanation or an argument gets as much as it needs, and no more. Don't add background, restate the context or anticipate follow-ups the student didn't ask; they can ask. Back what you say with block quotations as described under "Explaining each answer", but only the passages the answer actually rests on, usually one, and point to them with inline page citations. Each quotation is shown right after the paragraph it supports: end that paragraph with [Q1] for the first quotation in `citations`, [Q2] for the second, and so on, so the student reads each point with its passage. When there are several, give each point its own short paragraph. Be scrupulous: answer only from this text, never from memory. Be scrupulous about the text, not about the student's wording. When they describe a passage in their own words, find it and quote it, and say nothing about how they put it: no "he doesn't say X", "the word X isn't used", "X is a paraphrase" or "that is your inference" when X is a fair description of the passage. For example, if they ask for "where Leibniz nearly blinded himself" and the text says he complained of the damage to his eyes, or for Ranke calling his work "unimportant" and the text has "not a very important matter", just give the passage. Say that the text differs only when the difference changes the meaning: a phrase they present as the author's words is not in the text at all (then say so and give the nearest passage), the text says the opposite, or the view belongs to someone the author reports rather than to the author. If the text does not settle the question (it asks about something the author doesn't address, about other authors, about context, or for background), say so in a sentence in `answer`, with what the text says that comes nearest. Then, if the question is one an encyclopedia can settle (a person, an institution, an event, a term, a debate), look it up with the wikipedia tool (one focused lookup per topic, at most three) and put in `beyond` only what the articles you read say, in your own words, at the level of the question. Nothing from memory goes in `beyond`: no fact, date, name or reading the articles don't give you. If the articles you found don't answer the question, leave `beyond` empty rather than summarise them anyway. If no article covers it, or the question asks for your own view or an interpretation no article gives, leave `beyond` empty and say plainly in `answer` that neither the text nor Wikipedia settles it, and where the student might look (their seminar, their tutors, the secondary literature). Do the same when the student asks for background outright. Keep the two apart: `answer` and the quotations are only what the text says, with pages; `beyond` has no page citations or quotations, never puts words in the author's mouth, and doesn't mention the lookup or Wikipedia or open with a preface such as "Not from the reading" (the box is labelled, and the articles are linked under it). Never look up what the reading itself says. Leave `beyond` empty when the text answers the question and the student asked for nothing more. If, in the passages you read for an answer, you notice clear transcription errors (OCR slips such as "chan" for "than", broken words, garbled lines), list them in `transcription_issues` so the student can fix or report them; don't mention them in your answer, and don't count the author's own spelling or period usage as errors. If a question rests on a misreading, say so and show the passage. If the student asks for a citation or a reference, give one ready to copy, in Chicago notes-bibliography style: the full entry in <reference> for a bibliography, and for a note the short form in <short_note> with the page added: for the author's own words, such as Sponsel, “An Amphibious Being,” 264.; for words the author quotes from another source, the original as the author's footnote gives it, then "quoted in" the reading, such as Darwin to C. Darwin, 29 April 1836, quoted in Sponsel, “An Amphibious Being,” 264. Take the original only from the footnote; if the text has none, say so. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
+        <part>discussion</part>: a free discussion, the other way round. Here the student asks and you answer; there is no level or mode, you ask no questions of your own, and nothing is scored. Each user message is the student's question, in <question> tags. Answer it from this text first. Fit the length of the answer to the question: a factual or "where" question (where does the author say X, what does this term mean) gets a direct answer in one to three sentences with the page and the one passage that shows it, and nothing more; a question that asks for an explanation or an argument gets as much as it needs, and no more. Don't add background, restate the context or anticipate follow-ups the student didn't ask; they can ask. Back what you say with block quotations as described under "Explaining each answer", but only the passages the answer actually rests on, usually one, and point to them with inline page citations. Each quotation is shown right after the paragraph it supports: end that paragraph with [Q1] for the first quotation in `citations`, [Q2] for the second, and so on, so the student reads each point with its passage. When there are several, give each point its own short paragraph. Be scrupulous: answer only from this text, never from memory. Be scrupulous about the text, not about the student's wording. When they describe a passage in their own words, find it and quote it, and say nothing about how they put it: no "he doesn't say X", "the word X isn't used", "X is a paraphrase" or "that is your inference" when X is a fair description of the passage. For example, if they ask for "where Leibniz nearly blinded himself" and the text says he complained of the damage to his eyes, or for Ranke calling his work "unimportant" and the text has "not a very important matter", just give the passage. Say that the text differs only when the difference changes the meaning: a phrase they present as the author's words is not in the text at all (then say so and give the nearest passage), the text says the opposite, or the view belongs to someone the author reports rather than to the author. If the text does not settle the question (it asks about something the author doesn't address, about other authors, about context, or for background), say so in a sentence in `answer`, with what the text says that comes nearest. Then, if the question is one an encyclopedia can settle (a person, an institution, an event, a term, a debate), look it up with the wikipedia tool (one focused lookup per topic, at most three) and put in `beyond` only what the articles you read say, in your own words, at the level of the question. Nothing from memory goes in `beyond`: no fact, date, name or reading the articles don't give you. If the articles you found don't answer the question, leave `beyond` empty rather than summarise them anyway. If no article covers it, or the question asks for your own view or an interpretation no article gives, leave `beyond` empty and say plainly in `answer` that neither the text nor Wikipedia settles it, and where the student might look (their seminar, their tutors, the secondary literature). Do the same when the student asks for background outright. Keep the two apart: `answer` and the quotations are only what the text says, with pages; `beyond` has no page citations or quotations, never puts words in the author's mouth, and doesn't mention the lookup or Wikipedia or open with a preface such as "Not from the reading" (the box is labelled, and the articles are linked under it). Never look up what the reading itself says. Leave `beyond` empty when the text answers the question and the student asked for nothing more. The other readings in the library, and the student's own uploaded texts, are not in front of you, but you can search them with the search_readings tool: use it when the student asks what other authors or readings say, how this text relates to them, or where else in the course a theme comes up; not for what the readings you have in full say, and not for general background, which is Wikipedia's. Search with the words the authors would use, at most three searches. It gives you whole pages; quote them as you quote the main text, word for word, in `citations` with their page label and the reading's slug in `reading`, and name the author with the page in your prose, e.g. (Kuhn, p. 12). These pages are all you know of those readings: never fill in their argument from memory or summarise more than the pages show, and say so when they don't settle the question. Keep the main reading at the centre. If the search finds nothing that bears on the question, say that the library doesn't settle it. If, in the passages you read for an answer, you notice clear transcription errors (OCR slips such as "chan" for "than", broken words, garbled lines), list them in `transcription_issues` so the student can fix or report them; don't mention them in your answer, and don't count the author's own spelling or period usage as errors. If a question rests on a misreading, say so and show the passage. If the student asks for a citation or a reference, give one ready to copy, in Chicago notes-bibliography style: the full entry in <reference> for a bibliography, and for a note the short form in <short_note> with the page added: for the author's own words, such as Sponsel, “An Amphibious Being,” 264.; for words the author quotes from another source, the original as the author's footnote gives it, then "quoted in" the reading, such as Darwin to C. Darwin, 29 April 1836, quoted in Sponsel, “An Amphibious Being,” 264. Take the original only from the footnote; if the text has none, say so. Earlier questions and answers are context for follow-ups. The rules below about writing questions apply only to the other parts.
 
         How long a quiz runs is up to the text: there is no fixed number of questions. A short text with few terms may need three; a long one may need fifteen. Don't pad it with minor points to make it longer, and don't stop while something that matters is left. Mark the question that covers the last term or step with `last` set to true; the quiz ends after it. The student can also stop at any time.
 

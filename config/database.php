@@ -17,6 +17,15 @@ return [
             'synchronous' => null,
         ],
 
+        // The full-text index of the library's transcriptions (App\Readings\CorpusSearch):
+        // derived data, rebuilt whenever a transcription changes, kept apart from the app's database.
+        'corpus' => [
+            'driver' => 'sqlite',
+            'database' => env('BAS_CORPUS_DATABASE', storage_path('app/corpus.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => false,
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),

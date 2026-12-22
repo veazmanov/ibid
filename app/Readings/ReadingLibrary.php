@@ -2,12 +2,17 @@
 
 namespace App\Readings;
 
+use App\Models\User;
+use App\Models\UserText;
 use Illuminate\Support\Collection;
 
 class ReadingLibrary
 {
     /** @var Collection<string, Reading>|null */
     private ?Collection $readings = null;
+
+    /** @var Collection<string, array<string, mixed>>|null */
+    private ?Collection $courses = null;
 
     /** @var array<string, mixed>|null the decoded readings.json */
     private ?array $data = null;
@@ -59,7 +64,7 @@ class ReadingLibrary
      */
     public function courses(): Collection
     {
-        return collect($this->data()['courses'] ?? [])
+        return $this->courses ??= collect($this->data()['courses'] ?? [])
             ->mapWithKeys(fn (array $c) => [$c['slug'] => [
                 'title' => $c['title'],
                 'name' => $c['name'] ?? $c['title'],
@@ -130,7 +135,7 @@ class ReadingLibrary
      *
      * @return list<array{slug: string, label: string, title: string, collection: string}>
      */
-    public function attachable(\App\Models\User $user, string|array|null $except = null): array
+    public function attachable(User $user, string|array|null $except = null): array
     {
         $courses = $this->courses();
         $except = (array) $except;
@@ -169,7 +174,7 @@ class ReadingLibrary
      *
      * @return Collection<int, Reading>
      */
-    public function privateReadings(\App\Models\User $user): Collection
+    public function privateReadings(User $user): Collection
     {
         return $this->courses()
             ->filter(fn (array $c, string $slug) => $c['private'] && $user->canReadCourse($c, $slug))
@@ -180,8 +185,8 @@ class ReadingLibrary
     public function find(string $slug): ?Reading
     {
         // A reader's own upload. Who may use it is checked by courseFor().
-        if (($id = \App\Models\UserText::idFromSlug($slug)) !== null) {
-            return \App\Models\UserText::find($id)?->toReading();
+        if (($id = UserText::idFromSlug($slug)) !== null) {
+            return UserText::find($id)?->toReading();
         }
 
         return $this->all()->get($slug);
@@ -218,7 +223,7 @@ class ReadingLibrary
      * they can use it, else the first other collection it is listed in that
      * they can. Null when none lets them read it. Access is granted by any.
      */
-    public function visibleTo(\App\Models\User $user, Reading $reading): bool
+    public function visibleTo(User $user, Reading $reading): bool
     {
         if (str_starts_with($reading->course, 'own:')) {
             return $reading->course === 'own:'.$user->id;
@@ -229,7 +234,7 @@ class ReadingLibrary
     }
 
     /** As courseFor(), but answering 404 when no collection of it is visible, and 403 when one is but none can be read. */
-    public function courseOrAbort(\App\Models\User $user, Reading $reading): string
+    public function courseOrAbort(User $user, Reading $reading): string
     {
         $slug = $this->courseFor($user, $reading);
         if ($slug === null) {
@@ -239,7 +244,7 @@ class ReadingLibrary
         return $slug;
     }
 
-    public function courseFor(\App\Models\User $user, Reading $reading): ?string
+    public function courseFor(User $user, Reading $reading): ?string
     {
         if (str_starts_with($reading->course, 'own:')) {
             return $reading->course === 'own:'.$user->id ? $reading->course : null;

@@ -2,6 +2,9 @@
 
 namespace App\Readings;
 
+use App\Models\User;
+use Illuminate\Support\Str;
+
 /**
  * One reading from the course list: its reference (shown in Chicago 17, notes and
  * bibliography) and, if we have it,
@@ -50,7 +53,7 @@ class Reading
      * public-domain work, else only admins (the rest is copyrighted). Never
      * here for a reader's own text, which has its own page.
      */
-    public function transcriptionOpenTo(?\App\Models\User $user): bool
+    public function transcriptionOpenTo(?User $user): bool
     {
         return $user !== null && $this->isAvailable() && ! str_starts_with($this->slug, 'own-')
             && ($this->publicDomain || $user->isAdmin());
@@ -128,12 +131,18 @@ class Reading
 
     private static function fold(string $text): string
     {
-        return mb_strtolower(\Illuminate\Support\Str::ascii(preg_replace('/\s+/u', ' ', $text)));
+        return mb_strtolower(Str::ascii(preg_replace('/\s+/u', ' ', $text)));
     }
 
     public function isAvailable(): bool
     {
         return $this->path !== null && is_file($this->path);
+    }
+
+    /** Changes whenever the transcription file does (its path, size and time), so an index of it can tell it is stale. */
+    public function textVersion(): ?string
+    {
+        return $this->isAvailable() ? $this->path.':'.filesize($this->path).':'.filemtime($this->path) : null;
     }
 
     /** @return array<string, string> e.g. ['p. 685' => '...'] */
